@@ -1,4 +1,5 @@
 ﻿using Toolbelt;
+using Toolbelt.Diagnostics;
 
 namespace BlazingStory.Build.Test._Fixtures;
 
@@ -7,6 +8,40 @@ namespace BlazingStory.Build.Test._Fixtures;
 /// </summary>
 internal class TestFixtureSpace : IDisposable
 {
+    // "dotnet test" can leak these to the test process, which pins child builds to the parent's SDK regardless of global.json.
+    private static readonly string[] _VariablesToClear = ["MSBuildSDKsPath", "MSBuildExtensionsPath", "MSBUILD_EXE_PATH", "DOTNET_HOST_PATH"];
+
+    /// <summary>
+    /// Configures the options of a child process that runs the .NET CLI in a fixture project.
+    /// </summary>
+    internal static void ConfigureXProcessOptions(XProcessOptions options)
+    {
+        options.WhenDisposing = XProcessTerminate.EntireProcessTree;
+
+        // A null value removes the variable from the child process environment.
+        foreach (var name in _VariablesToClear) options.EnvironmentVariables[name] = null!;
+    }
+
+    /// <summary>
+    /// Creates a working directory that contains the fixture test project files, and makes the specified project target the specified framework and use the specified SDK.
+    /// </summary>
+    internal static async ValueTask<TestFixtureSpace> CreateAsync(int targetFramework, int sdkVersion, bool allowPrerelease, string projectName)
+    {
+        var testFixtureSpace = new TestFixtureSpace(projectName);
+
+        // Rewrite the test app's .csproj to set TargetFramework and to refer to the BlazingStory project and MSBuild targets by absolute paths.
+        var appProjDir = testFixtureSpace.TestAppProjDir;
+        CsprojTools.Rewrite(appProjDir, $"net{targetFramework}.0", testFixtureSpace.BlazingStoryProjDir);
+
+        // Create global.json to set SDK version, and verify the used SDK version number.
+        testFixtureSpace.CreateGlobalJson($"{sdkVersion}.0.0", "latestMinor", allowPrerelease);
+        var dotnetVersion = await XProcess.Start("dotnet", "--version", appProjDir, ConfigureXProcessOptions).WaitForExitAsync();
+        var foundOutput = await dotnetVersion.WaitForOutputAsync(output => output.StartsWith($"{sdkVersion}.0"), millsecondsTimeout: 3000);
+        foundOutput.IsTrue(message: $"dotnetVersion.Output is: \"{dotnetVersion.Output}\"");
+        dotnetVersion.ExitCode.Is(0, message: dotnetVersion.Output);
+        return testFixtureSpace;
+    }
+
     /// <summary>
     /// The working directory that contains the fixture test project files.<br/>
     /// The working directory is created by copying the fixture directory into under the output folder of the test project.
@@ -15,9 +50,6 @@ internal class TestFixtureSpace : IDisposable
 
     /// <summary>The full path of the BlazingStory project directory.</summary>
     internal string BlazingStoryProjDir { get; }
-
-    /// <summary>The full path of the /Build/BlazingStory.targets file.</summary>
-    internal string BlazingStoryTargetsPath { get; }
 
     /// <summary>
     /// Get the full path of the appplication project directory
@@ -31,10 +63,9 @@ internal class TestFixtureSpace : IDisposable
     {
         var solutionDir = FileIO.FindContainerDirToAncestor("*.slnx");
         var fixtureDir = Path.Combine(solutionDir, "Tests", "Fixtures");
-        var blazingStoryProjDir = Path.Combine(solutionDir, "BlazingStory");
-        this.WorkDir = WorkDirectory.CreateCopyFrom(fixtureDir, file => file.Name is not "obj" and not "bin");
+        // A fixture's own global.json would override the one that CreateGlobalJson writes.
+        this.WorkDir = WorkDirectory.CreateCopyFrom(fixtureDir, file => file.Name is not "obj" and not "bin" and not "global.json");
         this.BlazingStoryProjDir = Path.Combine(solutionDir, "BlazingStory");
-        this.BlazingStoryTargetsPath = Path.Combine(this.BlazingStoryProjDir, "Build", "BlazingStory.targets");
         this.TestAppProjDir = Path.Combine(this.WorkDir, projectName);
     }
 
