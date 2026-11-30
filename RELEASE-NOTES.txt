@@ -1,3 +1,6 @@
+v.1.0.0-preview.98
+- Fix: Resolved an issue where `window.BlazingStory.getStoryIndex()` never returned a result in Blazor WebAssembly apps published with `dotnet publish`. (PR #158 contributed by @dibble-james)
+
 v.1.0.0-preview.97
 - Improve: Updated the .NET 11 support from the Release Candidate to the official release.
 
