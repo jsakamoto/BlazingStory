@@ -124,3 +124,17 @@ BuildWebCompiler2022 (Windows only, needs cmd.exe and Node) and Excubo.WebCompil
 tool download, no musl support) were tried and rejected in October 2026 in favor of this package.
 The `@import` rules in the `.scss` files are removed in Dart Sass 3.0, so a major upgrade of the
 package needs a move to `@use`.
+
+## Running the Build Tests
+
+`Tests/BlazingStory.Build.Test` builds, runs, and publishes fixture apps for many SDK and target
+framework combinations. By default, NUnit runs as many tests at once as there are logical processors.
+The builds then compete for the CPU, and the `dotnet run` tests fail because they wait only 30 seconds
+for the `Now listening on` output. Run this project with four test workers.
+
+```
+cd Tests/BlazingStory.Build.Test
+dotnet test --settings .settings/4-test-workers.runsettings
+```
+
+A full run takes about 4 to 9 minutes. On its first run, `StoryIndexAPITest` downloads Chromium for Playwright.
