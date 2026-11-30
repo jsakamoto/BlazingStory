@@ -27,11 +27,13 @@ internal class StoryIndexAPITest
     {
         // Given: a Blazing Story app published as Blazor WebAssembly, which trims the IL.
         using var testFixtureSpace = await TestFixtureSpace.CreateAsync(targetFramework, sdkVersion, allowPrerelease: false, "BlazingStoryApp3");
-        using var dotnetPublish = XProcess.Start("dotnet", "publish -c Release -p BlazorEnableCompression=false", testFixtureSpace.TestAppProjDir, TestFixtureSpace.ConfigureXProcessOptions);
+        // The ApplyCompressionNegotiation task of SDK 11.0.100 sometimes fails with a duplicate key while building BlazingStory.csproj, so turn compression off.
+        var artifactsPath = Path.Combine(testFixtureSpace.WorkDir, "artifacts");
+        using var dotnetPublish = XProcess.Start("dotnet", $"publish -c Release -p:CompressionEnabled=false --artifacts-path \"{artifactsPath}\"", testFixtureSpace.TestAppProjDir, TestFixtureSpace.ConfigureXProcessOptions);
         await dotnetPublish.WaitForExitAsync();
         dotnetPublish.ExitCode.Is(0, message: dotnetPublish.Output);
 
-        var webRootPath = Path.Combine(testFixtureSpace.TestAppProjDir, "bin", "Release", $"net{targetFramework}.0", "publish", "wwwroot");
+        var webRootPath = Path.Combine(artifactsPath, "publish", "BlazingStoryApp3", "release", "wwwroot");
         var listenUrl = $"http://localhost:{TcpNetwork.GetAvailableTCPv4Port()}";
         await using var server = await StaticFileServer.StartAsync(webRootPath, listenUrl);
 
