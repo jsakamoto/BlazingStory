@@ -127,8 +127,9 @@ package needs a move to `@use`.
 
 ## Running the E2E Tests
 
-`Tests/BlazingStory.E2E.Test` builds, runs, and publishes fixture apps for many SDK and target
-framework combinations. It checks the following things.
+`Tests/BlazingStory.E2E.Test` builds, runs, and publishes fixture apps, and then checks them from
+the outside. Most of the tests run for many SDK and target framework combinations. It checks the
+following things.
 
 - `BuildXmlDocCommentTest` checks that `BlazingStory/Build/BlazingStory.targets` puts the XML
   documentation comment files (`.xml`) into the build and publish output. This covers the files of the
@@ -138,7 +139,7 @@ framework combinations. It checks the following things.
   it checks in a browser that `BlazingStory.getStoryIndex()` returns the story index.
 - `AccessibilityPanelTest` opens stories of a published Blazor WebAssembly app in a browser, and
   checks that the Accessibility panel shows the axe results. One story renders a large table, so
-  its axe result is bigger than 512,000 bytes.
+  its axe result is bigger than 512,000 bytes. This test runs only for .NET 11 with the .NET 11 SDK.
 
 By default, NUnit runs as many tests at once as there are logical processors.
 The builds then compete for the CPU, and the `dotnet run` tests fail because they wait only 30 seconds
@@ -149,4 +150,5 @@ cd Tests/BlazingStory.E2E.Test
 dotnet test --settings .settings/4-test-workers.runsettings
 ```
 
-A full run takes about 4 to 9 minutes. On its first run, `StoryIndexAPITest` downloads Chromium for Playwright.
+A full run takes about 4 to 9 minutes. On the first run, the first test that uses a browser
+downloads Chromium for Playwright.
