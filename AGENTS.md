@@ -128,7 +128,16 @@ package needs a move to `@use`.
 ## Running the Build Tests
 
 `Tests/BlazingStory.Build.Test` builds, runs, and publishes fixture apps for many SDK and target
-framework combinations. By default, NUnit runs as many tests at once as there are logical processors.
+framework combinations. It checks two things.
+
+- `BuildXmlDocCommentTest` checks that `BlazingStory/Build/BlazingStory.targets` puts the XML
+  documentation comment files (`.xml`) into the build and publish output. This covers the files of the
+  app, of the libraries it refers to, and of the framework. The Docs pages read these files to show
+  the descriptions of components. The test runs for both Blazor WebAssembly and Blazor Server apps.
+- `StoryIndexAPITest` publishes a Blazing Story app as Blazor WebAssembly, which trims the IL. Then
+  it checks in a browser that `BlazingStory.getStoryIndex()` returns the story index.
+
+By default, NUnit runs as many tests at once as there are logical processors.
 The builds then compete for the CPU, and the `dotnet run` tests fail because they wait only 30 seconds
 for the `Now listening on` output. Run this project with four test workers.
 
