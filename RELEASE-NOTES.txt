@@ -1,3 +1,6 @@
+v.1.0.0-preview.99
+- Fix: Resolved an issue where the Accessibility panel showed no results for stories with a large DOM, such as a table with many rows. (Issue #159)
+
 v.1.0.0-preview.98
 - Fix: Resolved an issue where `window.BlazingStory.getStoryIndex()` never returned a result in Blazor WebAssembly apps published with `dotnet publish`. (PR #158 contributed by @dibble-james)
 
