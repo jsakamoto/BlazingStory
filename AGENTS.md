@@ -37,7 +37,7 @@ ProjectTemplate/               - dotnet templates (BlazingStory.ProjectTemplates
 Samples/                       - Sample applications
 Tests/
   BlazingStory.Test/           - Main test project
-  BlazingStory.Build.Test/     - Build-related test project
+  BlazingStory.E2E.Test/       - End-to-end tests that build and run fixture apps
   Fixtures/                    - Test fixture projects
 build/                         - Custom MSBuild .targets files
 docs/                          - Detailed procedures for agents (see "Task Guides" below)
@@ -125,9 +125,9 @@ tool download, no musl support) were tried and rejected in October 2026 in favor
 The `@import` rules in the `.scss` files are removed in Dart Sass 3.0, so a major upgrade of the
 package needs a move to `@use`.
 
-## Running the Build Tests
+## Running the E2E Tests
 
-`Tests/BlazingStory.Build.Test` builds, runs, and publishes fixture apps for many SDK and target
+`Tests/BlazingStory.E2E.Test` builds, runs, and publishes fixture apps for many SDK and target
 framework combinations. It checks two things.
 
 - `BuildXmlDocCommentTest` checks that `BlazingStory/Build/BlazingStory.targets` puts the XML
@@ -142,7 +142,7 @@ The builds then compete for the CPU, and the `dotnet run` tests fail because the
 for the `Now listening on` output. Run this project with four test workers.
 
 ```
-cd Tests/BlazingStory.Build.Test
+cd Tests/BlazingStory.E2E.Test
 dotnet test --settings .settings/4-test-workers.runsettings
 ```
 

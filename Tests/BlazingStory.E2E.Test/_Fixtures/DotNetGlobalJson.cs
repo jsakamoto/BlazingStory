@@ -1,6 +1,6 @@
 ﻿using System.Text.Json;
 
-namespace BlazingStory.Build.Test._Fixtures;
+namespace BlazingStory.E2E.Test._Fixtures;
 
 internal record DotNetSDKVersion(string Version, string RollForward, bool AllowPrerelease)
 {

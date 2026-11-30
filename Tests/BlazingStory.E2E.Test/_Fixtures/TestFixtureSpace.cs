@@ -1,7 +1,7 @@
 ﻿using Toolbelt;
 using Toolbelt.Diagnostics;
 
-namespace BlazingStory.Build.Test._Fixtures;
+namespace BlazingStory.E2E.Test._Fixtures;
 
 /// <summary>
 /// A class that provides a working directory that contains the fixture test project files.

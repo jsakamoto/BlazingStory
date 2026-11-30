@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Logging;
 
-namespace BlazingStory.Build.Test._Fixtures;
+namespace BlazingStory.E2E.Test._Fixtures;
 
 /// <summary>
 /// Provides a web server that serves the published files of a Blazor WebAssembly app.

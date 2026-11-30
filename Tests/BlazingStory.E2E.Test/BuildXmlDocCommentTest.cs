@@ -1,9 +1,9 @@
 using System.Xml.Linq;
 using System.Xml.XPath;
-using BlazingStory.Build.Test._Fixtures;
+using BlazingStory.E2E.Test._Fixtures;
 using Toolbelt.Diagnostics;
 
-namespace BlazingStory.Build.Test;
+namespace BlazingStory.E2E.Test;
 
 [Parallelizable(ParallelScope.Children)]
 internal class BuildXmlDocCommentTest

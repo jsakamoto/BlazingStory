@@ -1,6 +1,6 @@
 ﻿using System.Net.NetworkInformation;
 
-namespace BlazingStory.Build.Test._Fixtures;
+namespace BlazingStory.E2E.Test._Fixtures;
 
 /// <summary>
 /// Provides methods to work with TCP network operations.

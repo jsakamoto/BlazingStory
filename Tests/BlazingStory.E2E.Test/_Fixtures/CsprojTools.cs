@@ -1,6 +1,6 @@
 ﻿using System.Text.RegularExpressions;
 
-namespace BlazingStory.Build.Test._Fixtures;
+namespace BlazingStory.E2E.Test._Fixtures;
 
 internal static class CsprojTools
 {

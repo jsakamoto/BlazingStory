@@ -1,9 +1,9 @@
 using System.Text.Json;
-using BlazingStory.Build.Test._Fixtures;
+using BlazingStory.E2E.Test._Fixtures;
 using Microsoft.Playwright;
 using Toolbelt.Diagnostics;
 
-namespace BlazingStory.Build.Test;
+namespace BlazingStory.E2E.Test;
 
 internal class StoryIndexAPITest
 {
