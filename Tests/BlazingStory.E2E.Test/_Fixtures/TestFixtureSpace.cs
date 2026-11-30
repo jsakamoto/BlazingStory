@@ -78,6 +78,21 @@ internal class TestFixtureSpace : IDisposable
         File.WriteAllText(Path.Combine(this.WorkDir, "global.json"), globalJson);
     }
 
+    /// <summary>
+    /// Publishes the test app as Blazor WebAssembly in the Release configuration, and returns the full path of its published wwwroot folder.
+    /// </summary>
+    internal async ValueTask<string> PublishBlazorWasmAppAsync()
+    {
+        // The ApplyCompressionNegotiation task of SDK 11.0.100 sometimes fails with a duplicate key while building BlazingStory.csproj, so turn compression off.
+        var artifactsPath = Path.Combine(this.WorkDir, "artifacts");
+        using var dotnetPublish = XProcess.Start("dotnet", $"publish -c Release -p:CompressionEnabled=false --artifacts-path \"{artifactsPath}\"", this.TestAppProjDir, ConfigureXProcessOptions);
+        await dotnetPublish.WaitForExitAsync();
+        dotnetPublish.ExitCode.Is(0, message: dotnetPublish.Output);
+
+        var projectName = Path.GetFileName(this.TestAppProjDir);
+        return Path.Combine(artifactsPath, "publish", projectName, "release", "wwwroot");
+    }
+
     public void Dispose()
     {
         this.WorkDir.Dispose();
