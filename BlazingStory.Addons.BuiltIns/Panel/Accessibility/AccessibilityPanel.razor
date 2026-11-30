@@ -167,7 +167,8 @@
             // because the results can be quite big and this way we avoid loading the whole content in memory as a string.
             await using var response = await JSRuntime.InvokeAsync<IJSObjectReference>("fetch", resultObjectUrl);
             await using var blob = await response.InvokeAsync<IJSStreamReference>("blob");
-            using var stream = await blob.OpenReadStreamAsync();
+            // The result of a story with a large DOM goes over the default limit of 512,000 bytes (issue #159).
+            using var stream = await blob.OpenReadStreamAsync(maxAllowedSize: long.MaxValue);
             this._AxeResults = await JsonSerializer.DeserializeAsync<AxeResults>(stream, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
         }
         catch (JSDisconnectedException) { }
