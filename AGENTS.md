@@ -125,6 +125,22 @@ tool download, no musl support) were tried and rejected in October 2026 in favor
 The `@import` rules in the `.scss` files are removed in Dart Sass 3.0, so a major upgrade of the
 package needs a move to `@use`.
 
+## Story Templates for the Code View
+
+The "Show code" feature on the Docs pages shows the markup inside `<Template>` of each story. The
+`_BS_EmbedStoryTemplates` target in `BlazingStory/Build/BlazingStory.targets` cuts this markup out
+of the `.stories.razor` files at build time. It embeds one JSON resource for each stories component,
+which maps story names to their markup. The resource name is `BlazingStory.StoryTemplates/` followed
+by the full name of the component type, and `StoriesRazorSource.GetSourceCodeAsync` reads it at run time.
+
+The build cannot see the types that the Razor compiler makes, so the task computes the type name
+with the same rule. It uses the `TargetPath` metadata, the root namespace, and the `@namespace`
+directives in the file and in the `_Imports.razor` files above it. If a new SDK changes this rule,
+the Code view becomes empty, and `StoryTemplatesTest` in the E2E tests fails.
+
+Do not put file paths into the assembly for this feature. Older versions did that, and it showed
+the folder where the app was built.
+
 ## Running the E2E Tests
 
 `Tests/BlazingStory.E2E.Test` builds, runs, and publishes fixture apps, and then checks them from
@@ -140,6 +156,10 @@ following things.
 - `AccessibilityPanelTest` opens stories of a published Blazor WebAssembly app in a browser, and
   checks that the Accessibility panel shows the axe results. One story renders a large table, so
   its axe result is bigger than 512,000 bytes. This test runs only for .NET 11 with the .NET 11 SDK.
+- `StoryTemplatesTest` builds the `StoryTemplatesLib1` fixture. Its `.stories.razor` files are in
+  folders with unusual names, and some use `@namespace`. The test checks that the assembly has a
+  story template resource for every stories component, and that it does not contain the path of the
+  build folder.
 
 By default, NUnit runs as many tests at once as there are logical processors.
 The builds then compete for the CPU, and the `dotnet run` tests fail because they wait only 30 seconds

@@ -2,10 +2,10 @@ using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Text;
 using System.Text.Encodings.Web;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using BlazingStory.Abstractions;
 using BlazingStory.Internals.Models;
-using BlazingStory.Internals.Types;
 using BlazingStory.ToolKit.Extensions;
 using BlazingStory.ToolKit.Utils;
 
@@ -23,80 +23,20 @@ internal static class StoriesRazorSource
     /// </summary>
     internal static ValueTask<string> GetSourceCodeAsync(IStory story)
     {
-        var assemblyOfStoriesRazor = story.StoriesRazorDescriptor.TypeOfStoriesRazor.Assembly;
-        var projectMetadata = assemblyOfStoriesRazor.GetCustomAttribute<ProjectMetaDataAttribute>();
-        if (projectMetadata == null) return ValueTask.FromResult("");
+        // The "_BS_EmbedStoryTemplates" MSBuild target embeds the resource, a JSON object that maps story names to template markups.
+        const string prefix = "BlazingStory.StoryTemplates/";
+        var type = story.StoriesRazorDescriptor.TypeOfStoriesRazor;
+        var assembly = type.Assembly;
 
-        var relativePathOfRazor = story.StoriesRazorDescriptor.StoriesAttribute.FilePath.Substring(projectMetadata.ProjectDir.Length).TrimStart('/', '\\');
-        var resName = EmbeddedResourceNameHelper.CreateResourceName(projectMetadata.RootNamespace, relativePathOfRazor);
+        // Fall back to the class name alone, in case the build computed a namespace that differs from the Razor compiler's.
+        var resName = prefix + type.FullName;
+        if (assembly.GetManifestResourceInfo(resName) == null && assembly.GetManifestResourceNames().Where(n => n.StartsWith(prefix) && n.EndsWith("." + type.Name)).ToArray() is [var onlyOne]) resName = onlyOne;
 
-        using var resStream = assemblyOfStoriesRazor.GetManifestResourceStream(resName);
+        using var resStream = assembly.GetManifestResourceStream(resName);
         if (resStream == null) return ValueTask.FromResult("");
-        using var reader = new StreamReader(resStream);
-        var sourceOfRazor = reader.ReadToEnd();
-        resStream.Dispose();
-
-        var sourceOfStory = GetSourceOfStory(sourceOfRazor, story.Name);
-
-        return ValueTask.FromResult(sourceOfStory);
-    }
-
-    /// <summary>
-    /// Gets the source code of the given story from the given source code of the razor file.
-    /// </summary>
-    private static string GetSourceOfStory(string sourceOfRazor, string storyName)
-    {
-        const string closeStory = "</Story>";
-        const string openTemplate = "<Template>";
-        const string closeTemplate = "</Template>";
-        foreach (Match openStoryMatch in Regex.Matches(sourceOfRazor, "<Story[ \t]+[^>]+>"))
-        {
-            var nameAttrMatch = Regex.Match(openStoryMatch.Value, @"[ \t]+Name=((""(?<n1>[^""]+)"")|('(?<n2>[^']+)')|((?<n3>[^ \t]+)))");
-            if (!nameAttrMatch.Success) continue;
-            var name =
-                nameAttrMatch.Groups["n1"].Success ? nameAttrMatch.Groups["n1"].Value :
-                nameAttrMatch.Groups["n2"].Success ? nameAttrMatch.Groups["n2"].Value :
-                nameAttrMatch.Groups["n3"].Value;
-            if (name != storyName) continue;
-
-            var closeStoryIndex = sourceOfRazor.IndexOf(closeStory, openStoryMatch.Index + openStoryMatch.Length);
-            if (closeStoryIndex == -1) continue;
-
-            var openTemplateIndex = sourceOfRazor.IndexOf(openTemplate, openStoryMatch.Index + openStoryMatch.Length, closeStoryIndex - (openStoryMatch.Index + openStoryMatch.Length));
-            if (openTemplateIndex == -1) continue;
-
-            var closeTemplateIndex = sourceOfRazor.IndexOf(closeTemplate, openTemplateIndex + openTemplate.Length, closeStoryIndex - (openTemplateIndex + openTemplate.Length));
-            if (closeTemplateIndex == -1) continue;
-
-            var templateContents = sourceOfRazor.Substring(openTemplateIndex + openTemplate.Length, closeTemplateIndex - (openTemplateIndex + openTemplate.Length));
-            return Deindent(templateContents);
-        }
-        return "";
-    }
-
-    /// <summary>
-    /// Removes the minimum indent from all lines of the given text.
-    /// </summary>
-    private static string Deindent(string text)
-    {
-        // Split the text into lines with triming
-        var lines = text.Split('\n').Select(s => s.TrimEnd('\r')).ToList();
-
-        // Remove empty lines at the beginning and the end
-        while (lines.Any() && Regex.IsMatch(lines.First(), @"^[ \t]*$")) lines.RemoveAt(0);
-        for (var i = lines.Count - 1; i >= 0; i--)
-        {
-            if (Regex.IsMatch(lines[i], @"^[ \t]*$")) lines.RemoveAt(i);
-            else break;
-        }
-
-        // Find the minimum indent of all lines
-        var indentToTrim = lines
-            .Where(line => !Regex.IsMatch(line, @"^[ \t]*$"))
-            .Aggregate(int.MaxValue, (indent, line) => Math.Min(indent, Regex.Match(line, @"^[ \t]*").Length));
-
-        // Remove the minimum indent from all lines
-        return string.Join('\n', lines.Select(line => line.Substring(Math.Min(line.Length, indentToTrim))));
+        using var templates = JsonDocument.Parse(resStream);
+        var template = templates.RootElement.TryGetProperty(story.Name, out var value) ? value.GetString() : null;
+        return ValueTask.FromResult(template ?? "");
     }
 
     internal class UpdateSourceContext
