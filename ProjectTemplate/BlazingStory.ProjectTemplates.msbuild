@@ -12,7 +12,8 @@
   <Import Project="../VersionInfo.props" />
 
   <PropertyGroup>
-    <PackageVersion>$(Version)</PackageVersion>
+    <!-- Hotfix of the templates only. Remove ".1" in the next release. -->
+    <PackageVersion>$(Version).1</PackageVersion>
     <!-- SDK 11+ reads $version$ from the nuspec in _GetOutputItemsFromPack, before any GenerateNuspec hook runs. -->
     <NuspecProperties>version=$(PackageVersion)</NuspecProperties>
   </PropertyGroup>
