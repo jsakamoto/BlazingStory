@@ -20,7 +20,7 @@ Adding a new component story is simple:
 
 ### 📝Example Story File
 
-```html
+```razor
 @using YourNamespace.Components
 @attribute [Stories("Components/Button")]
 <Stories TComponent="Button">
