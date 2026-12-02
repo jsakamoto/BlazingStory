@@ -4,11 +4,11 @@
 
 <div class="@CssClass("code-view", new { this.Visible })" inert="@(!this.Visible)">
     <div class="code-view-inner">
-        @* Render the code only after the first open, so that Prism does not run for stories whose code is never shown. *@
+        @* Render the code only after the first open, so that code that is never shown is not highlighted. *@
         @if (this._ContentRendered)
         {
             <div class="code-view-content">
-                <CodeBlock CodeText="@this._CodeText" Language="html" />
+                <CodeBlock CodeText="@this._CodeText" Language="razor" />
 
                 <CornerButton Class="copy-button" OnClick="OnClickCopyButton">
                     @(this._Copied ? "Copied" : "Copy")
