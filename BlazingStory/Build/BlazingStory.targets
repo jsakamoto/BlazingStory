@@ -3,6 +3,14 @@
   <Import Project="$(MSBuildThisFileDirectory)CustomTasks\_BS_EmbedStoryTemplatesTask.targets" />
 
   <!--
+  MD2RazorGenerator renders the code blocks of Markdown pages with this component, which highlights them.
+  The condition lets an app set its own component in its project file, because this file is imported after it.
+  -->
+  <PropertyGroup>
+    <MD2RazorCodeBlockComponent Condition=" '$(MD2RazorCodeBlockComponent)' == '' ">global::BlazingStory.Internals.Pages.MarkdownPageBase.CodeBlock</MD2RazorCodeBlockComponent>
+  </PropertyGroup>
+
+  <!--
   Exclude iframe.html from static web asset pre-compression.
   .NET 10's MapStaticAssets pre-compresses HTML files (gzip), but Visual Studio's dev server
   applies additional compression on top of the already-compressed response, causing
