@@ -1,3 +1,11 @@
+v.1.0.0-preview.100
+- Feature: Added support for highlighting more languages, such as YAML, in the code blocks of Markdown pages. Register them with `AddPrismizorLanguageRegistry()` in `Program.cs`. Only HTML, CSS, JavaScript, Razor, and C# are highlighted by default, so register JSON and TypeScript too if you use them.
+- Improve: Changed the syntax highlighting from Prism.js, which ran in the browser, to Prismizor, which highlights the code while the page renders. The code blocks of Markdown pages need MD2RazorGenerator 1.3.0 or later to be highlighted.
+- Improve: Changed the "Show code" view on Docs pages to highlight the code of stories as Razor, including C# expressions.
+- Improve: Added a slide animation to the "Show code" view on Docs pages.
+- Improve: Updated the Model Context Protocol C# SDK of the MCP server to version 2.4.0.
+- Fix: Resolved an issue where the assemblies of Blazing Story apps contained the path of the folder where the app was built.
+
 v.1.0.0-preview.99
 - Fix: Resolved an issue where the Accessibility panel showed no results for stories with a large DOM, such as a table with many rows. (Issue #159)
 
