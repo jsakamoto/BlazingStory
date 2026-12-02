@@ -250,15 +250,15 @@
   ],
   "primaryOutputs": [
     {
-      "condition": "Solution || HostIdentifier == \"dotnetcli\" || HostIdentifier == \"dotnetcli-preview\"",
+      "condition": "Solution && !SolutionX && (HostIdentifier == \"dotnetcli\" || HostIdentifier == \"dotnetcli-preview\")",
       "path": "StoryServerApp.1.sln"
     },
     {
-      "condition": "SolutionX || HostIdentifier == \"dotnetcli\" || HostIdentifier == \"dotnetcli-preview\"",
+      "condition": "!Solution && SolutionX && (HostIdentifier == \"dotnetcli\" || HostIdentifier == \"dotnetcli-preview\")",
       "path": "StoryServerApp.1.slnx"
     },
     {
-      "condition": "!Soution && !SolutionX && HostIdentifier != \"dotnetcli\" && HostIdentifier != \"dotnetcli-preview\"",
+      "condition": "(Solution && SolutionX) || (!Solution && !SolutionX) || (HostIdentifier != \"dotnetcli\" && HostIdentifier != \"dotnetcli-preview\")",
       "path": "StoryServerApp.1.csproj"
     }
   ],
