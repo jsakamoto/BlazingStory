@@ -130,8 +130,8 @@
         if (!firstRender || this._Window is null) return;
         this._WindowMessageSubscription = await this._Window.SubscribeMessageAsync(OnMessageReceived);
 
-        // A result sent before this subscription is lost.
-        await this.RequestAxeRunAsync();
+        // A result sent before this subscription is lost, so ask for one. The preview frame scans again only if no scan is on the way.
+        await this.PostToPreviewFrameAsync(AccessibilityPanelAddon.Message.RequestAxeResult);
     }
 
     private async Task OnMessageReceived(string? message)
@@ -143,11 +143,11 @@
         await this.OnReceiveAxeResultAsync(body[..separatorIndex], navigationPath: body[(separatorIndex + 1)..]);
     }
 
-    private async Task RequestAxeRunAsync()
+    private async Task PostToPreviewFrameAsync(string message)
     {
         try
         {
-            if (this._Window is not null) await this._Window.PostMessageAsync(".preview-frame iframe", AccessibilityPanelAddon.Message.RunAxe);
+            if (this._Window is not null) await this._Window.PostMessageAsync(".preview-frame iframe", message);
         }
         // The preview frame is not in the page while the page is hidden (issue #157). It scans by itself once it is rendered.
         catch (JSException) { }
@@ -158,7 +158,7 @@
     {
         this._AxeResults = null;
         this.ResetExpansionStates();
-        await this.RequestAxeRunAsync();
+        await this.PostToPreviewFrameAsync(AccessibilityPanelAddon.Message.RunAxe);
     }
 
     private void ResetExpansionStates()

@@ -176,8 +176,12 @@ more than HTML, because it builds many regular expressions.
 The Accessibility panel runs in the manager window, and axe runs in the preview frame. The preview frame
 scans a story by itself when it renders it, and posts the result to the manager window together with the
 navigation path of the story (`IStory.NavigationPath`). The panel shows a result only when it belongs to
-the current story. The panel asks for a scan only once after it subscribes to the messages, and when the
-rerun button is clicked.
+the current story. Right after the panel subscribes to the messages, it asks for a result once
+(`RequestAxeResult`). If a scan is waiting or running, the preview frame does nothing, because that scan
+sends its result anyway. If nothing has rendered since the last scan, it sends the last result again
+without running axe. This is the usual case, because `Window.PostMessageAsync` waits 100 ms for the
+iframe, and a small story is scanned in that time. The rerun button (`RunAxe`) always makes the preview
+frame scan again.
 
 Do not make the panel poll the preview frame or wait for it with a timeout. `PreviewFrame` puts the
 iframe into the page only after `IntersectionView` reports it visible, and a hidden page, such as a

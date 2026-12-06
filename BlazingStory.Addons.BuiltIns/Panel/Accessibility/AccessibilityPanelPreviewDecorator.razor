@@ -21,6 +21,14 @@
 
     private int _MillisecondsDelay = 100;
 
+    private bool _ScanWaiting;
+
+    private int _RenderCount;
+
+    private int _PostedRenderCount = -1;
+
+    private IStory? _PostedStory;
+
     private bool _Scanning;
 
     private CancellationTokenSource? _cts;
@@ -41,13 +49,33 @@
         {
             this._WindowMessageSubscription = await this._Window.SubscribeMessageAsync(OnMessageReceived);
         }
+        this._RenderCount++;
         this.ScheduleScan();
     }
 
-    private Task OnMessageReceived(string? message)
+    private async Task OnMessageReceived(string? message)
     {
         if (message == AccessibilityPanelAddon.Message.RunAxe) this.ScheduleScan();
-        return Task.CompletedTask;
+        else if (message == AccessibilityPanelAddon.Message.RequestAxeResult)
+        {
+            // A waiting or running scan sends its result anyway.
+            if (this._ScanWaiting || this._Scanning) return;
+
+            // Nothing has rendered since the last scan, so its result is still current.
+            if (this._PostedRenderCount == this._RenderCount && this._PostedStory is not null)
+            {
+                try { await this.PostResultAsync(await this._JSModule.InvokeAsync<string>("createLastResultUrl"), this._PostedStory); }
+                catch (JSDisconnectedException) { }
+                catch (ObjectDisposedException) { }
+            }
+            else this.ScheduleScan();
+        }
+    }
+
+    private async ValueTask PostResultAsync(string resultObjectUrl, IStory story)
+    {
+        if (this._Window is null) return;
+        await this._Window.PostMessageAsync("parent", AccessibilityPanelAddon.Message.AxeResult + resultObjectUrl + " " + story.NavigationPath);
     }
 
     /// <summary>
@@ -58,6 +86,7 @@
         this._cts?.Cancel();
         this._cts?.Dispose();
         this._cts = new CancellationTokenSource();
+        this._ScanWaiting = true;
         _ = this.ScanLaterAsync(this._Scanning ? 200 : this._MillisecondsDelay, this._cts.Token);
     }
 
@@ -66,6 +95,7 @@
         try
         {
             await Task.Delay(millisecondsDelay, token);
+            this._ScanWaiting = false;
             this._MillisecondsDelay = 10;
 
             if (this.HostViewMode is not ViewMode.Story) return;
@@ -77,9 +107,12 @@
             try
             {
                 var story = this.Story;
+                var renderCount = this._RenderCount;
                 var resultObjectUrl = await this._JSModule.InvokeAsync<string>("run");
-                if (story is null || this._Window is null) return;
-                await this._Window.PostMessageAsync("parent", AccessibilityPanelAddon.Message.AxeResult + resultObjectUrl + " " + story.NavigationPath);
+                if (story is null) return;
+                await this.PostResultAsync(resultObjectUrl, story);
+                this._PostedRenderCount = renderCount;
+                this._PostedStory = story;
             }
             finally { this._Scanning = false; }
         }
