@@ -171,6 +171,24 @@ itself is empty, but keep it, because the project files of apps refer to it with
 The Razor grammar is large. On Blazor WebAssembly, the first Razor highlighting takes about 0.1 seconds
 more than HTML, because it builds many regular expressions.
 
+## Accessibility Panel
+
+The Accessibility panel runs in the manager window, and axe runs in the preview frame. The preview frame
+scans a story by itself when it renders it, and posts the result to the manager window together with the
+title and the name of the story. The panel shows a result only when it belongs to the current story.
+The panel asks for a scan only once after it subscribes to the messages, and when the rerun button is
+clicked.
+
+Do not make the panel poll the preview frame or wait for it with a timeout. `PreviewFrame` puts the
+iframe into the page only after `IntersectionView` reports it visible, and a hidden page, such as a
+background tab, never reports it. An older version waited 3 seconds and then threw, which stopped the
+whole app (issue #157).
+
+Only the preview frame inside the canvas page scans. The Docs pages use the same preview frames with
+`viewMode=story`, and a pooled iframe moves between the Docs pages and the canvas page, so the preview
+checks where its iframe element is before each scan. This also keeps axe out of a canvas opened in a
+new tab and out of visual regression tests.
+
 ## Running the E2E Tests
 
 `Tests/BlazingStory.E2E.Test` builds, runs, and publishes fixture apps, and then checks them from
@@ -185,7 +203,9 @@ following things.
   it checks in a browser that `BlazingStory.getStoryIndex()` returns the story index.
 - `AccessibilityPanelTest` opens stories of a published Blazor WebAssembly app in a browser, and
   checks that the Accessibility panel shows the axe results. One story renders a large table, so
-  its axe result is bigger than 512,000 bytes. This test runs only for .NET 11 with the .NET 11 SDK.
+  its axe result is bigger than 512,000 bytes. It also checks that the results appear when the preview
+  frame is put into the page late, and that a Docs page does not load axe. This test runs only for
+  .NET 11 with the .NET 11 SDK.
 - `StoryTemplatesTest` builds the `StoryTemplatesLib1` fixture. Its `.stories.razor` files are in
   folders with unusual names, and some use `@namespace`. The test checks that the assembly has a
   story template resource for every stories component, and that it does not contain the path of the
