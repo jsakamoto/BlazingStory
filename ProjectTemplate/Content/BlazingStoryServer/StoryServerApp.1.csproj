@@ -13,7 +13,7 @@
     <!--#if McpServer -->
     <PackageReference Include="BlazingStory.McpServer" Version="1.0.0-preview.100" />
     <!--#endif -->
-    <PackageReference Include="MD2RazorGenerator" Version="1.3.0">
+    <PackageReference Include="MD2RazorGenerator" Version="1.3.1">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers</IncludeAssets>
     </PackageReference>
