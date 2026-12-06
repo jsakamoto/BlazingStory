@@ -6,12 +6,8 @@ const ensureAxeRuntimeModuleLoaded = async () => {
     await import(path);
 }
 
-// Docs pages use the same preview frames, and a pooled frame can move between them and the canvas, so check it every time.
-const isCanvasPreview = (): boolean => window.parent !== window && !!window.frameElement?.closest(".canvas-container");
+export const run = async (): Promise<string> => {
 
-export const run = async (): Promise<string | null> => {
-
-    if (!isCanvasPreview()) return null;
     await ensureAxeRuntimeModuleLoaded();
     axe.reset();
     axe.configure({

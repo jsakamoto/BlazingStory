@@ -9,6 +9,10 @@
     [CascadingParameter]
     protected IServiceProvider Services { get; init; } = default!;
 
+    // Docs pages use the same preview frames, and a pooled frame can move between them and the canvas page.
+    [CascadingParameter]
+    private ViewMode? HostViewMode { get; set; }
+
     private JSModule _JSModule;
 
     private Window? _Window;
@@ -64,6 +68,8 @@
             await Task.Delay(millisecondsDelay, token);
             this._MillisecondsDelay = 10;
 
+            if (this.HostViewMode is not ViewMode.Story) return;
+
             // axe can not run twice at the same time.
             if (this._Scanning) { this.ScheduleScan(); return; }
 
@@ -71,8 +77,8 @@
             try
             {
                 var story = this.Story;
-                var resultObjectUrl = await this._JSModule.InvokeAsync<string?>("run");
-                if (resultObjectUrl is null || story is null || this._Window is null) return;
+                var resultObjectUrl = await this._JSModule.InvokeAsync<string>("run");
+                if (story is null || this._Window is null) return;
                 await this._Window.PostMessageAsync("parent", AccessibilityPanelAddon.Message.AxeResult + resultObjectUrl + " " + story.NavigationPath);
             }
             finally { this._Scanning = false; }

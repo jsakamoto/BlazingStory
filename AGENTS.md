@@ -184,10 +184,26 @@ iframe into the page only after `IntersectionView` reports it visible, and a hid
 background tab, never reports it. An older version waited 3 seconds and then threw, which stopped the
 whole app (issue #157).
 
-Only the preview frame inside the canvas page scans. The Docs pages use the same preview frames with
-`viewMode=story`, and a pooled iframe moves between the Docs pages and the canvas page, so the preview
-checks where its iframe element is before each scan. This also keeps axe out of a canvas opened in a
-new tab and out of visual regression tests.
+Only the preview frame inside the canvas page scans. The preview decorator checks the cascaded `ViewMode?`
+(see "Which Page Shows a Preview Frame") before each scan. This also keeps axe out of a canvas opened in
+a new tab and out of visual regression tests.
+
+## Which Page Shows a Preview Frame
+
+The canvas page and the Docs pages show stories in the same kind of preview frame (`iframe.html` with
+`viewMode=story`). `PooledIFrame` also moves a loaded iframe between these pages without navigating it.
+So the URL cannot tell the code inside the frame which page shows it.
+
+Instead, the container of each page has a `data-bs-view-mode` attribute (`story` on the canvas page,
+`docs` on the Docs pages). `IFrame.razor.ts` reads it from `window.frameElement` when the frame starts,
+and again when `PooledIFrame` moves the frame (the `bs:poolediframe:attached` and
+`bs:poolediframe:released` events). `IFrame.razor` cascades the value as a public `ViewMode?`. It is
+`null` when no page of Blazing Story shows the frame, for example in a new tab, in the iframe pool, or
+in a page of another origin.
+
+`IFrame.razor` renders the story only after it gets the first value, so that `null` never means "not
+known yet". The same value also goes to `<body data-bs-parent-frame>` (`unknown` for `null`), which the
+CSS of the layout components uses.
 
 ## Running the E2E Tests
 
@@ -204,7 +220,8 @@ following things.
 - `AccessibilityPanelTest` opens stories of a published Blazor WebAssembly app in a browser, and
   checks that the Accessibility panel shows the axe results. One story renders a large table, so
   its axe result is bigger than 512,000 bytes. It also checks that the results appear when the preview
-  frame is put into the page late, and that a Docs page does not load axe. This test runs only for
+  frame is put into the page late, and that a Docs page and a preview frame opened in a new tab do not
+  load axe. This test runs only for
   .NET 11 with the .NET 11 SDK.
 - `StoryTemplatesTest` builds the `StoryTemplatesLib1` fixture. Its `.stories.razor` files are in
   folders with unusual names, and some use `@namespace`. The test checks that the assembly has a

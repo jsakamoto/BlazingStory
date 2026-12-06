@@ -107,5 +107,24 @@ internal class AccessibilityPanelTest
 
         // Then
         axeRequests.Count.Is(0, string.Join('\n', axeRequests));
+        (await page.FrameLocator(".preview-frame iframe >> nth=0").Locator("body").GetAttributeAsync("data-bs-parent-frame")).Is("docs");
+    }
+
+    [Test]
+    public async Task PreviewOpenedInNewTab_DoesNotLoadAxe_Test()
+    {
+        // Given
+        var page = await this._Browser.NewPageAsync();
+        var axeRequests = new List<string>();
+        page.Request += (_, request) => { if (request.Url.Contains("/axe.")) axeRequests.Add(request.Url); };
+
+        // When
+        await page.GotoAsync($"{this._ListenUrl}/iframe.html?viewMode=story&id=components-button--default");
+        await page.Locator(".preview-story-area").WaitForAsync(new() { State = WaitForSelectorState.Attached, Timeout = 30000 });
+        await page.WaitForTimeoutAsync(2000);
+
+        // Then
+        (await page.Locator("body").GetAttributeAsync("data-bs-parent-frame")).Is("unknown");
+        axeRequests.Count.Is(0, string.Join('\n', axeRequests));
     }
 }
