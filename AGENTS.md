@@ -41,6 +41,7 @@ Tests/
   Fixtures/                    - Test fixture projects
 build/                         - Custom MSBuild .targets files
 docs/                          - Detailed procedures for agents (see "Task Guides" below)
+  design/                      - Reasons behind the design (see "Design Notes" below)
 ```
 
 ## Task Guides
@@ -171,43 +172,17 @@ itself is empty, but keep it, because the project files of apps refer to it with
 The Razor grammar is large. On Blazor WebAssembly, the first Razor highlighting takes about 0.1 seconds
 more than HTML, because it builds many regular expressions.
 
-## Accessibility Panel
+## Design Notes
 
-The Accessibility panel runs in the manager window, and axe runs in the preview frame. The preview frame
-scans a story by itself when it renders it, and posts the result to the manager window together with the
-navigation path of the story (`IStory.NavigationPath`). The panel shows a result only when it belongs to
-the current story. Right after the panel subscribes to the messages, it asks for a result once
-(`RequestAxeResult`). If a scan is waiting or running, the preview frame does nothing, because that scan
-sends its result anyway. If nothing has rendered since the last scan, it sends the last result again
-without running axe. This is the usual case, because `Window.PostMessageAsync` waits 100 ms for the
-iframe, and a small story is scanned in that time. The rerun button (`RunAxe`) always makes the preview
-frame scan again.
+Some code looks odd or larger than needed, but each odd part fixes a real bug or a real waste. The
+documents below explain the reasons. Read the matching one before you change the code it covers.
 
-Do not make the panel poll the preview frame or wait for it with a timeout. `PreviewFrame` puts the
-iframe into the page only after `IntersectionView` reports it visible, and a hidden page, such as a
-background tab, never reports it. An older version waited 3 seconds and then threw, which stopped the
-whole app (issue #157).
-
-Only the preview frame inside the canvas page scans. The preview decorator checks the cascaded `ViewMode?`
-(see "Which Page Shows a Preview Frame") before each scan. This also keeps axe out of a canvas opened in
-a new tab and out of visual regression tests.
-
-## Which Page Shows a Preview Frame
-
-The canvas page and the Docs pages show stories in the same kind of preview frame (`iframe.html` with
-`viewMode=story`). `PooledIFrame` also moves a loaded iframe between these pages without navigating it.
-So the URL cannot tell the code inside the frame which page shows it.
-
-Instead, the container of each page has a `data-bs-view-mode` attribute (`story` on the canvas page,
-`docs` on the Docs pages). `IFrame.razor.ts` reads it from `window.frameElement` when the frame starts,
-and again when `PooledIFrame` moves the frame (the `bs:poolediframe:attached` and
-`bs:poolediframe:released` events). `IFrame.razor` cascades the value as a public `ViewMode?`. It is
-`null` when no page of Blazing Story shows the frame, for example in a new tab, in the iframe pool, or
-in a page of another origin.
-
-`IFrame.razor` renders the story only after it gets the first value, so that `null` never means "not
-known yet". The same value also goes to `<body data-bs-parent-frame>` (`unknown` for `null`), which the
-CSS of the layout components uses.
+| Area | Document |
+|---|---|
+| The Accessibility panel and how it gets axe results from the preview frame (no polling, issue #157) | [docs/design/accessibility-panel.md](docs/design/accessibility-panel.md) |
+| How code in a preview frame knows whether the canvas page or a Docs page shows it (the cascaded `ViewMode?`) | [docs/design/preview-frame-view-mode.md](docs/design/preview-frame-view-mode.md) |
+| Why `BlazingStoryApp`, `StoriesRazorDetector`, and `Stories` avoid re-rendering (`IHandleEvent`, `IsFixed`, `ShouldRender`) | [docs/design/story-rerendering.md](docs/design/story-rerendering.md) |
+| What happens when an addon panel throws (`ErrorBoundary` in `AddOnPanel`) | [docs/design/addon-panel-errors.md](docs/design/addon-panel-errors.md) |
 
 ## Running the E2E Tests
 
