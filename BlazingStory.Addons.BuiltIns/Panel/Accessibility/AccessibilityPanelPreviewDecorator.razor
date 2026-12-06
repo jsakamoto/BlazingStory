@@ -109,7 +109,13 @@
                 var story = this.Story;
                 var renderCount = this._RenderCount;
                 var resultObjectUrl = await this._JSModule.InvokeAsync<string>("run");
-                if (story is null) return;
+
+                // A render during the scan made this result old, and the next scan is already scheduled.
+                if (story is null || renderCount != this._RenderCount)
+                {
+                    await this.JSRuntime.InvokeVoidAsync("URL.revokeObjectURL", resultObjectUrl);
+                    return;
+                }
                 await this.PostResultAsync(resultObjectUrl, story);
                 this._PostedRenderCount = renderCount;
                 this._PostedStory = story;
