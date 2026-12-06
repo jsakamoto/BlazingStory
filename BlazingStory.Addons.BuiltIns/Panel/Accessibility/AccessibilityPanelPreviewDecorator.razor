@@ -17,7 +17,7 @@
 
     private int _MillisecondsDelay = 100;
 
-    private TaskCompletionSource _Ready = new();
+    private bool _Scanning;
 
     private CancellationTokenSource? _cts;
 
@@ -31,58 +31,64 @@
         this._Window = this.Services.GetRequiredService<Window>();
     }
 
-    protected override bool ShouldRender()
-    {
-        if (this._Ready.Task.IsCompleted) this._Ready = new TaskCompletionSource();
-        return base.ShouldRender();
-    }
-
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender && this._Window is not null)
         {
             this._WindowMessageSubscription = await this._Window.SubscribeMessageAsync(OnMessageReceived);
         }
-
-        _cts?.Cancel();
-        _cts?.Dispose();
-        _cts = new CancellationTokenSource();
-        _ = MarkThisComponentReadyAsync(_cts.Token);
+        this.ScheduleScan();
     }
 
-    private async Task OnMessageReceived(string? message)
+    private Task OnMessageReceived(string? message)
     {
-        if (message == AccessibilityPanelAddon.Message.AskReady)
-        {
-            await this._Ready.Task;
-            if (this._Window is not null) await this._Window.PostMessageAsync("parent", AccessibilityPanelAddon.Message.Ready);
-        }
-        else if (message == AccessibilityPanelAddon.Message.RunAxe)
-        {
-            var resultObjectUrl = await this._JSModule.InvokeAsync<string>("run");
-            if (this._Window is not null) await this._Window.PostMessageAsync("parent", AccessibilityPanelAddon.Message.AxeResult + resultObjectUrl);
-        }
+        if (message == AccessibilityPanelAddon.Message.RunAxe) this.ScheduleScan();
+        return Task.CompletedTask;
     }
 
-    private async Task MarkThisComponentReadyAsync(CancellationToken token)
+    /// <summary>
+    /// Scans the story after a short delay. Each call restarts the delay, so a burst of calls ends in one scan.
+    /// </summary>
+    private void ScheduleScan()
+    {
+        this._cts?.Cancel();
+        this._cts?.Dispose();
+        this._cts = new CancellationTokenSource();
+        _ = this.ScanLaterAsync(this._Scanning ? 200 : this._MillisecondsDelay, this._cts.Token);
+    }
+
+    private async Task ScanLaterAsync(int millisecondsDelay, CancellationToken token)
     {
         try
         {
-            await Task.Delay(this._MillisecondsDelay, token);
-            await this._JSModule.EnsureModuleAsync();
-            this._Ready.TrySetResult();
+            await Task.Delay(millisecondsDelay, token);
             this._MillisecondsDelay = 10;
+
+            // axe can not run twice at the same time.
+            if (this._Scanning) { this.ScheduleScan(); return; }
+
+            this._Scanning = true;
+            try
+            {
+                var story = this.Story;
+                var resultObjectUrl = await this._JSModule.InvokeAsync<string?>("run");
+                if (resultObjectUrl is null || story is null || this._Window is null) return;
+                await this._Window.PostMessageAsync("parent", AccessibilityPanelAddon.Message.AxeResult + resultObjectUrl + " " + AccessibilityPanelAddon.GetStoryKey(story));
+            }
+            finally { this._Scanning = false; }
         }
         catch (OperationCanceledException) { }
+        catch (JSDisconnectedException) { }
+        catch (ObjectDisposedException) { }
     }
 
     public async ValueTask DisposeAsync()
     {
         this._Window = null;
-        this._Ready.TrySetCanceled();
         this._WindowMessageSubscription?.Dispose();
-        _cts?.Cancel();
-        _cts?.Dispose();
+        this._cts?.Cancel();
+        this._cts?.Dispose();
+        this._cts = null;
         await this._JSModule.DisposeAsync();
     }
 }

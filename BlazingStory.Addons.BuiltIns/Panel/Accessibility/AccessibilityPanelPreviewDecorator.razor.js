@@ -2,7 +2,10 @@ const ensureAxeRuntimeModuleLoaded = async () => {
     const path = "../../js/axe.min.js";
     await import(path);
 };
+const isCanvasPreview = () => window.parent !== window && !!window.frameElement?.closest(".canvas-container");
 export const run = async () => {
+    if (!isCanvasPreview())
+        return null;
     await ensureAxeRuntimeModuleLoaded();
     axe.reset();
     axe.configure({
