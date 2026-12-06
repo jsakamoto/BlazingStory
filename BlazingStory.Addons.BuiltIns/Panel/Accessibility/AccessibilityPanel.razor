@@ -107,9 +107,22 @@
         if (this._PrevStory == this.Story) return;
         this._PrevStory = this.Story;
 
-        // The preview frame scans each story by itself, and its result may arrive before this panel knows the story.
-        this._AxeResults = this.Story is not null && this._LatestStoryKey == AccessibilityPanelAddon.GetStoryKey(this.Story) ? this._LatestAxeResults : null;
         this.ResetExpansionStates();
+
+        // The preview frame scans each story by itself, and its result may arrive before this panel knows the story.
+        if (this.IsLatestResultFor(this.Story)) this._AxeResults = this._LatestAxeResults;
+        else _ = this.ClearAxeResultsLaterAsync(this.Story);
+    }
+
+    private bool IsLatestResultFor(IStory? story) => story is not null && this._LatestStoryKey == AccessibilityPanelAddon.GetStoryKey(story);
+
+    // Keep the previous result for a moment, so that the panel does not flash empty when the new result comes soon.
+    private async Task ClearAxeResultsLaterAsync(IStory? story)
+    {
+        await Task.Delay(100);
+        if (this.Story != story || this.IsLatestResultFor(story)) return;
+        this._AxeResults = null;
+        this.StateHasChanged();
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -179,7 +192,7 @@
             if (sequence != this._ReceiveSequence) return;
             this._LatestStoryKey = storyKey;
             this._LatestAxeResults = axeResults;
-            if (this.Story is not null && storyKey == AccessibilityPanelAddon.GetStoryKey(this.Story)) this._AxeResults = axeResults;
+            if (this.IsLatestResultFor(this.Story)) this._AxeResults = axeResults;
         }
         catch (JSDisconnectedException) { }
         finally
