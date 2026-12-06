@@ -1,13 +1,13 @@
 ﻿@using System.Reflection;
 
 <div style="display:none;">
-    <CascadingValue Value="this.StoriesStore">
+    <CascadingValue Value="this.StoriesStore" IsFixed>
         @{
         #pragma warning disable IL2111
         }
         @foreach (var storiesRazor in this._StoriesRazors)
         {
-            <CascadingValue @key="storiesRazor.TypeOfStoriesRazor.FullName" Value="storiesRazor">
+            <CascadingValue @key="storiesRazor.TypeOfStoriesRazor.FullName" Value="storiesRazor" IsFixed>
                 <DynamicComponent Type="storiesRazor.TypeOfStoriesRazor" />
             </CascadingValue>
         }
@@ -30,4 +30,7 @@
     {
         this._StoriesRazors = Services.StoriesRazorDetector.Detect(this.Assemblies);
     }
+
+    // Each re-render of a story re-renders the canvas frame and its preview decorators. Hot reload ignores this.
+    protected override bool ShouldRender() => false;
 }
