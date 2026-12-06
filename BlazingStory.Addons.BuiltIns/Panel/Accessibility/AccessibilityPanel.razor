@@ -91,7 +91,7 @@
 
     private ExpansionState _InconclusiveExpansionState = ExpansionState.CollapsedAll;
 
-    private string? _LatestStoryKey;
+    private string? _LatestNavigationPath;
 
     private AxeResults? _LatestAxeResults;
 
@@ -114,7 +114,7 @@
         else _ = this.ClearAxeResultsLaterAsync(this.Story);
     }
 
-    private bool IsLatestResultFor(IStory? story) => story is not null && this._LatestStoryKey == AccessibilityPanelAddon.GetStoryKey(story);
+    private bool IsLatestResultFor(IStory? story) => story is not null && this._LatestNavigationPath == story.NavigationPath;
 
     // Keep the previous result for a moment, so that the panel does not flash empty when the new result comes soon.
     private async Task ClearAxeResultsLaterAsync(IStory? story)
@@ -140,7 +140,7 @@
         var body = message.Substring(AccessibilityPanelAddon.Message.AxeResult.Length);
         var separatorIndex = body.IndexOf(' ');
         if (separatorIndex < 0) return;
-        await this.OnReceiveAxeResultAsync(body[..separatorIndex], storyKey: body[(separatorIndex + 1)..]);
+        await this.OnReceiveAxeResultAsync(body[..separatorIndex], navigationPath: body[(separatorIndex + 1)..]);
     }
 
     private async Task RequestAxeRunAsync()
@@ -174,7 +174,7 @@
     [DynamicDependency(PublicConstructors | PublicProperties, typeof(NodeResult))]
     [DynamicDependency(PublicConstructors | PublicProperties, typeof(CheckResult))]
     [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "AxeResults and all referenced types are preserved via [DynamicDependency].")]
-    private async Task OnReceiveAxeResultAsync(string resultObjectUrl, string storyKey)
+    private async Task OnReceiveAxeResultAsync(string resultObjectUrl, string navigationPath)
     {
         var sequence = ++this._ReceiveSequence;
         try
@@ -190,7 +190,7 @@
 
             // A newer result may have finished reading first.
             if (sequence != this._ReceiveSequence) return;
-            this._LatestStoryKey = storyKey;
+            this._LatestNavigationPath = navigationPath;
             this._LatestAxeResults = axeResults;
             if (this.IsLatestResultFor(this.Story)) this._AxeResults = axeResults;
         }

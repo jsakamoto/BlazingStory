@@ -175,9 +175,9 @@ more than HTML, because it builds many regular expressions.
 
 The Accessibility panel runs in the manager window, and axe runs in the preview frame. The preview frame
 scans a story by itself when it renders it, and posts the result to the manager window together with the
-title and the name of the story. The panel shows a result only when it belongs to the current story.
-The panel asks for a scan only once after it subscribes to the messages, and when the rerun button is
-clicked.
+navigation path of the story (`IStory.NavigationPath`). The panel shows a result only when it belongs to
+the current story. The panel asks for a scan only once after it subscribes to the messages, and when the
+rerun button is clicked.
 
 Do not make the panel poll the preview frame or wait for it with a timeout. `PreviewFrame` puts the
 iframe into the page only after `IntersectionView` reports it visible, and a hidden page, such as a

@@ -73,7 +73,7 @@
                 var story = this.Story;
                 var resultObjectUrl = await this._JSModule.InvokeAsync<string?>("run");
                 if (resultObjectUrl is null || story is null || this._Window is null) return;
-                await this._Window.PostMessageAsync("parent", AccessibilityPanelAddon.Message.AxeResult + resultObjectUrl + " " + AccessibilityPanelAddon.GetStoryKey(story));
+                await this._Window.PostMessageAsync("parent", AccessibilityPanelAddon.Message.AxeResult + resultObjectUrl + " " + story.NavigationPath);
             }
             finally { this._Scanning = false; }
         }
