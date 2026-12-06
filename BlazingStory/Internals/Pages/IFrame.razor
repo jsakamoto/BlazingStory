@@ -1,17 +1,62 @@
 @page "/iframe.html"
 @layout NullLayout
+@implements IAsyncDisposable
 @inject IJSRuntime JSRuntime
 
-<IdQueryRouter>
-    <CanvasFrame />
-</IdQueryRouter>
+@* The story is rendered only after the view mode is known, so that null always means "no page of the manager shows this frame". *@
+@if (this._HostViewModeKnown)
+{
+    <CascadingValue Value="this._HostViewMode">
+        <IdQueryRouter>
+            <CanvasFrame />
+        </IdQueryRouter>
+    </CascadingValue>
+}
 
 @code
 {
+    private readonly JSModule _JSModule;
+
+    private DotNetObjectReference<IFrame>? _DotNetRef;
+
+    private bool _HostViewModeKnown;
+
+    private BlazingStory.Addons.ViewMode? _HostViewMode;
+
+    private bool _CanvasFrameInitialized;
+
+    public IFrame()
+    {
+        this._JSModule = JSModuleFactory.Create(() => this.JSRuntime, "Internals/Pages/IFrame.razor.js");
+    }
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender) return;
-        await using var module = JSModuleFactory.Create(() => this.JSRuntime, "Internals/Pages/IFrame.razor.js");
-        await module.InvokeVoidAsync("initializeCanvasFrame");
+        if (firstRender)
+        {
+            this._DotNetRef = DotNetObjectReference.Create(this);
+            var viewMode = await this._JSModule.InvokeAsync<string?>("subscribeHostViewMode", this._DotNetRef);
+            this._HostViewModeKnown = true;
+            this.OnHostViewModeChanged(viewMode);
+        }
+        else if (this._HostViewModeKnown && !this._CanvasFrameInitialized)
+        {
+            this._CanvasFrameInitialized = true;
+            await this._JSModule.InvokeVoidAsync("initializeCanvasFrame");
+        }
+    }
+
+    [JSInvokable]
+    public void OnHostViewModeChanged(string? viewMode)
+    {
+        this._HostViewMode = Enum.TryParse<BlazingStory.Addons.ViewMode>(viewMode, ignoreCase: true, out var value) ? value : null;
+        this.StateHasChanged();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await this._JSModule.InvokeVoidIfConnectedAsync("unsubscribeHostViewMode");
+        await this._JSModule.DisposeAsync();
+        this._DotNetRef?.Dispose();
     }
 }

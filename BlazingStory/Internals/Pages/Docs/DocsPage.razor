@@ -8,7 +8,8 @@
 }
 <PageTitle>@this._PageTitle</PageTitle>
 
-<div class="docs-page stack vertical">
+@* Preview frames read data-bs-view-mode to know which page shows them. *@
+<div class="docs-page stack vertical" data-bs-view-mode="docs">
 
     <ToolBar Visible="this._Commands.ToolbarVisible?.Flag == true">
         @if (this._Commands.ShowSidebar?.Flag == false)
