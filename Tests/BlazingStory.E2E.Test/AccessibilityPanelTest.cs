@@ -58,4 +58,54 @@ internal class AccessibilityPanelTest
         try { await page.Locator(".a11y-panel .axe-result-view").First.WaitForAsync(new() { State = WaitForSelectorState.Attached, Timeout = 30000 }); }
         catch (TimeoutException) { Assert.Fail("The Accessibility panel showed no axe results. The browser output is:\n" + string.Join('\n', browserLogs)); }
     }
+
+    [Test]
+    public async Task ShowAxeResults_PreviewFrameAppearsLate_Test()
+    {
+        // Given: the preview frame is put into the page only after IntersectionObserver reports it, which a hidden page does not do (issue #157).
+        var page = await this._Browser.NewPageAsync();
+        var browserLogs = new List<string>();
+        page.Console += (_, message) => browserLogs.Add($"[{message.Type}] {message.Text}");
+        await page.AddInitScriptAsync("""
+            if (window === window.top) {
+                const IntersectionObserverOriginal = window.IntersectionObserver;
+                window.IntersectionObserver = class extends IntersectionObserverOriginal {
+                    constructor(callback, options) {
+                        super((entries, observer) => setTimeout(() => callback(entries, observer), Math.max(0, 7000 - performance.now())), options);
+                    }
+                };
+            }
+            """);
+
+        // When
+        await page.GotoAsync($"{this._ListenUrl}/?path=/story/components-button--default");
+
+        // Then
+        try { await page.Locator(".a11y-panel .axe-result-view").First.WaitForAsync(new() { State = WaitForSelectorState.Attached, Timeout = 30000 }); }
+        catch (TimeoutException) { Assert.Fail("The Accessibility panel showed no axe results. The browser output is:\n" + string.Join('\n', browserLogs)); }
+        (await page.Locator("#blazor-error-ui").IsVisibleAsync()).IsFalse(string.Join('\n', browserLogs));
+    }
+
+    [Test]
+    public async Task DocsPage_DoesNotLoadAxe_Test()
+    {
+        // Given
+        var page = await this._Browser.NewPageAsync();
+        var axeRequests = new List<string>();
+        page.Request += (_, request) => { if (request.Url.Contains("/axe.")) axeRequests.Add(request.Url); };
+
+        // When
+        await page.GotoAsync($"{this._ListenUrl}/?path=/docs/components-button--docs");
+        var previewFrames = page.Locator(".preview-frame iframe");
+        await previewFrames.Nth(1).WaitForAsync(new() { State = WaitForSelectorState.Attached, Timeout = 30000 });
+        for (var i = 0; i < 2; i++)
+        {
+            await page.FrameLocator(".preview-frame iframe >> nth=" + i).Locator(".preview-story-area").WaitForAsync(new() { State = WaitForSelectorState.Attached, Timeout = 30000 });
+        }
+        // The preview frames would start a scan about 100 ms after they render a story.
+        await page.WaitForTimeoutAsync(2000);
+
+        // Then
+        axeRequests.Count.Is(0, string.Join('\n', axeRequests));
+    }
 }
