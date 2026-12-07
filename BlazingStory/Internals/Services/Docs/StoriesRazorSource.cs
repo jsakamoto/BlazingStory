@@ -269,9 +269,22 @@ internal static class StoriesRazorSource
         {
             bool b => b ? "true" : "false",
             Enum e => e.GetType().Name + "." + e,
+            // Razor cannot convert a string literal to these types, so write C# expressions that compile.
+            DateOnly d => $"@(new DateOnly({d.Year}, {d.Month}, {d.Day}))",
+            TimeOnly t => $"@(new TimeOnly({t.Hour}, {t.Minute}, {t.Second}{Millisecond(t.Millisecond)}))",
+            DateTime dt => $"@(new DateTime({DateTimeArgs(dt)}))",
+            DateTimeOffset o => $"@(new DateTimeOffset({DateTimeArgs(o.DateTime)}, {OffsetExpression(o.Offset)}))",
             _ => value?.ToString() ?? "null"
         };
 
         return $"{name}={quote}{HtmlEncoder.Default.Encode(valueString)}{quote}";
     }
+
+    private static string Millisecond(int millisecond) => millisecond == 0 ? "" : $", {millisecond}";
+
+    private static string DateTimeArgs(DateTime dt) => $"{dt.Year}, {dt.Month}, {dt.Day}, {dt.Hour}, {dt.Minute}, {dt.Second}{Millisecond(dt.Millisecond)}";
+
+    private static string OffsetExpression(TimeSpan offset) => offset.Ticks % TimeSpan.TicksPerHour == 0
+        ? $"TimeSpan.FromHours({offset.Hours})"
+        : $"TimeSpan.FromMinutes({(int)offset.TotalMinutes})";
 }
