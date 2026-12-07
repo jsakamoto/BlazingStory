@@ -1,3 +1,7 @@
+v.1.0.0-preview.102
+- Feature: Added editors to the Controls panel for parameters of the `DateOnly`, `TimeOnly`, `DateTime`, and `DateTimeOffset` types, including their nullable forms. (Issue #149)
+- Fix: Resolved an issue where the "Show code" view of a Docs page showed date and time arguments as text that does not compile. It now shows them as C# expressions, such as `new DateOnly(2026, 6, 4)`.
+
 v.1.0.0-preview.101
 - Improve: Changed an addon panel to show an error message in its own area instead of stopping the whole app when the panel throws an exception.
 - Fix: Resolved an issue where the Accessibility panel could stop the whole app in some situations, such as when the browser tab was in the background. (Issue #157)
