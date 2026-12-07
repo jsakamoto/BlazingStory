@@ -1,15 +1,10 @@
 using BlazingStory.E2E.Test._Fixtures;
-using Microsoft.AspNetCore.Builder;
 using Microsoft.Playwright;
 
 namespace BlazingStory.E2E.Test;
 
 internal class CodeHighlightingTest
 {
-    private TestFixtureSpace _TestFixtureSpace = default!;
-
-    private WebApplication _Server = default!;
-
     private IPlaywright _Playwright = default!;
 
     private IBrowser _Browser = default!;
@@ -23,10 +18,8 @@ internal class CodeHighlightingTest
         var exitCode = Microsoft.Playwright.Program.Main(["install", "chromium"]);
         exitCode.Is(0);
 
-        this._TestFixtureSpace = await TestFixtureSpace.CreateAsync(targetFramework: 11, sdkVersion: 11, allowPrerelease: false, "BlazingStoryApp1");
-        var webRootPath = await this._TestFixtureSpace.PublishBlazorWasmAppAsync();
-        this._ListenUrl = $"http://localhost:{TcpNetwork.GetAvailableTCPv4Port()}";
-        this._Server = await StaticFileServer.StartAsync(webRootPath, this._ListenUrl);
+        var app = await SharedPublishedApp.GetAsync("BlazingStoryApp1", targetFramework: 11, sdkVersion: 11);
+        this._ListenUrl = app.ListenUrl;
 
         this._Playwright = await Playwright.CreateAsync();
         this._Browser = await this._Playwright.Chromium.LaunchAsync();
@@ -37,8 +30,6 @@ internal class CodeHighlightingTest
     {
         if (this._Browser is not null) await this._Browser.DisposeAsync();
         this._Playwright?.Dispose();
-        if (this._Server is not null) await this._Server.DisposeAsync();
-        this._TestFixtureSpace?.Dispose();
     }
 
     // "html" and "csharp" come from the language registry of Blazing Story, and "json" and "typescript" from the one of the app.
