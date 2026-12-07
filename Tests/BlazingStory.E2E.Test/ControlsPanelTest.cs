@@ -64,4 +64,24 @@ internal class ControlsPanelTest
         // Then
         await Assertions.Expect(value).ToHaveTextAsync("null");
     }
+
+    [TestCase("story", ".controls-panel")]
+    [TestCase("docs", ".docs-page .controls-panel")]
+    public async Task HiddenParameter_Test(string viewMode, string panelSelector)
+    {
+        // Given
+        var page = await this._Browser.NewPageAsync();
+        var browserLogs = new List<string>();
+        page.Console += (_, message) => browserLogs.Add($"[{message.Type}] {message.Text}");
+
+        // When
+        await page.GotoAsync($"{this._ListenUrl}/?path=/{viewMode}/examples-ui-hiddenparameter--{(viewMode == "docs" ? "docs" : "default")}");
+
+        // Then: the hidden parameter has no row, but its argument still goes to the component.
+        var rowNames = page.Locator($"{panelSelector} td.name > span:first-child");
+        try { await rowNames.First.WaitForAsync(new() { Timeout = 30000 }); }
+        catch (TimeoutException) { Assert.Fail("The Controls panel did not show up. The browser output is:\n" + string.Join('\n', browserLogs)); }
+        (await rowNames.AllTextContentsAsync()).Is("VisibleValue");
+        await Assertions.Expect(page.FrameLocator("iframe").First.Locator(".hidden-parameter .hidden-value")).ToHaveTextAsync("Hidden");
+    }
 }
