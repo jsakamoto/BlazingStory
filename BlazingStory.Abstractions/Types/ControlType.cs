@@ -26,7 +26,7 @@ public enum ControlType
     Color,
 
     /// <summary>
-    /// Uses no control. The parameter is still listed in the Controls panel, and its current value is shown as text, but it can not be edited.
+    /// Uses no control. The parameter is still listed in the Controls panel, and its current value is shown as text, but it cannot be edited.
     /// </summary>
     None
 }
