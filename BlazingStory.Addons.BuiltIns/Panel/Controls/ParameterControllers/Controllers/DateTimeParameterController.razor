@@ -13,13 +13,13 @@ else if (nullable)
         <NullInputRadio Name="@(this.Context.Key + "-value-type")" Checked="@(this.Context.Value is null)" OnChange="() => this.OnInputAsync(null)" />
         <label class="input-value">
             <input type="radio" name="@(this.Context.Key + "-value-type")" checked="@(this.Context.Value is not null)" @onchange="() => this.OnInputAsync(this.ParseOrNow())" />
-            <input type="@this._InputType" step="@this._Step" value="@this._Text" required="@(this.Context.Value is not null)" @onchange="this.OnChangeAsync" />
+            <input class="bs-basic-inputs datetime-input" type="@this._InputType" step="@this._Step" value="@this._Text" required="@(this.Context.Value is not null)" @onchange="this.OnChangeAsync" />
         </label>
     </div>
 }
 else
 {
-    <input type="@this._InputType" step="@this._Step" value="@this._Text" required @onchange="this.OnChangeAsync" />
+    <input class="bs-basic-inputs datetime-input" type="@this._InputType" step="@this._Step" value="@this._Text" required @onchange="this.OnChangeAsync" />
 }
 
 @code

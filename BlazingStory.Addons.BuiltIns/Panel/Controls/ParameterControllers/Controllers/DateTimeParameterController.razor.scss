@@ -13,3 +13,8 @@
         flex: 1;
     }
 }
+
+// Makes the native picker icon visible on a dark background.
+.preferes-color-scheme-dark .datetime-input {
+    color-scheme: dark;
+}

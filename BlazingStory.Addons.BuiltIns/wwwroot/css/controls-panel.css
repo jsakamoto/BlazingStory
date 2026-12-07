@@ -154,6 +154,10 @@
   flex: 1;
 }
 
+.preferes-color-scheme-dark .datetime-input {
+  color-scheme: dark;
+}
+
 .number-parameter-controller {
   display: flex;
   gap: 12px;
