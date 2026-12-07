@@ -45,6 +45,7 @@
             case Type t when t == typeof(bool): return typeof(BoolParameterController);
             case Type t when t.IsEnum: return typeof(EnumParameterController);
             case Type t when TypeUtility.IsNumericType(t): return typeof(NumberParameterController);
+            case Type t when t == typeof(DateOnly) || t == typeof(TimeOnly) || t == typeof(DateTime) || t == typeof(DateTimeOffset): return typeof(DateTimeParameterController);
             case Type t when IsArrayOrListType(t): return typeof(ArrayParameterController);
             case Type t when RenderFragmentKit.IsRenderFragment(t): return typeof(RenderFragmentParameterController);
             default: return typeof(UnsupportedParameterController);

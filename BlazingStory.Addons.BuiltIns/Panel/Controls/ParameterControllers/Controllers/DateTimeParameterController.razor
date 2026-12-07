@@ -1,0 +1,84 @@
+@using System.Globalization
+@inherits ParameterControllerBase
+@{
+    var nullable = this.Context.Parameter.TypeStructure.IsNullable;
+}
+@if (this.Context.Value is Unknown || (!nullable && this.Context.Value is null))
+{
+    <SquareButton OnClick="@(() => this.OnInputAsync(this.ParseOrNow()))">Set value</SquareButton>
+}
+else if (nullable)
+{
+    <div class="datetime-parameter-controller">
+        <NullInputRadio Name="@(this.Context.Key + "-value-type")" Checked="@(this.Context.Value is null)" OnChange="() => this.OnInputAsync(null)" />
+        <label class="input-value">
+            <input type="radio" name="@(this.Context.Key + "-value-type")" checked="@(this.Context.Value is not null)" @onchange="() => this.OnInputAsync(this.ParseOrNow())" />
+            <input type="@this._InputType" step="@this._Step" value="@this._Text" required="@(this.Context.Value is not null)" @onchange="this.OnChangeAsync" />
+        </label>
+    </div>
+}
+else
+{
+    <input type="@this._InputType" step="@this._Step" value="@this._Text" required @onchange="this.OnChangeAsync" />
+}
+
+@code
+{
+    private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
+
+    private Type _Type = typeof(object);
+
+    private string _InputType = "text";
+
+    private string? _Format;
+
+    private string? _Step;
+
+    private string _Text = "";
+
+    protected override void OnParametersSet()
+    {
+        base.OnParametersSet();
+        this._Type = this.Context.Parameter.TypeStructure.PrimaryType;
+        (this._InputType, this._Format, this._Step) =
+            this._Type == typeof(DateOnly) ? ("date", "yyyy-MM-dd", null) :
+            this._Type == typeof(TimeOnly) ? ("time", "HH:mm:ss", "1") :
+            ("datetime-local", "yyyy-MM-ddTHH:mm:ss", "1");
+
+        // An empty or unset value keeps the text that the input had before.
+        var text = this.Context.Value switch
+        {
+            DateOnly v => v.ToString(this._Format, Invariant),
+            TimeOnly v => v.ToString(this._Format, Invariant),
+            DateTime v => v.ToString(this._Format, Invariant),
+            DateTimeOffset v => v.ToString(this._Format, Invariant),
+            _ => null
+        };
+        if (text is not null) this._Text = text;
+    }
+
+    private object? Parse(string? text)
+    {
+        // Some browsers omit zero seconds ("14:35"), so parse leniently with the invariant culture.
+        if (string.IsNullOrEmpty(text)) return null;
+        var style = DateTimeStyles.None;
+        if (this._Type == typeof(DateOnly)) return DateOnly.TryParse(text, Invariant, style, out var d) ? d : null;
+        if (this._Type == typeof(TimeOnly)) return TimeOnly.TryParse(text, Invariant, style, out var t) ? t : null;
+        if (!DateTime.TryParse(text, Invariant, style, out var dt)) return null;
+        // Keep the offset and the kind of the current value, because the input has no time zone.
+        // The object cast keeps the ternary from implicitly converting DateTime to DateTimeOffset.
+        return this._Type == typeof(DateTimeOffset)
+            ? (object)new DateTimeOffset(dt, (this.Context.Value as DateTimeOffset?)?.Offset ?? TimeSpan.Zero)
+            : DateTime.SpecifyKind(dt, (this.Context.Value as DateTime?)?.Kind ?? DateTimeKind.Unspecified);
+    }
+
+    private object? ParseOrNow() => this.Parse(string.IsNullOrEmpty(this._Text) ? DateTime.Now.ToString(this._Format, Invariant) : this._Text);
+
+    private async Task OnChangeAsync(ChangeEventArgs args)
+    {
+        this._Text = args.Value?.ToString() ?? "";
+        var value = this.Parse(this._Text);
+        // Report null only for a cleared nullable input, and ignore text that does not parse.
+        if (value is not null || (this._Text == "" && this.Context.Parameter.TypeStructure.IsNullable)) await this.OnInputAsync(value);
+    }
+}
