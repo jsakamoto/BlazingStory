@@ -1,3 +1,7 @@
+v.1.0.0-preview.103
+- Feature: Added `ControlType.None`. It shows a parameter in the Controls panel with its current value as text, but with no editor. (Issue #36, PR #152 contributed by @WimVdSElia)
+- Feature: Added the `Hidden` parameter to `<ArgType>`. It hides a parameter from the Controls panel and the parameter table of the Docs page, while its argument is still passed to the component. (Issue #36)
+
 v.1.0.0-preview.102
 - Feature: Added editors to the Controls panel for parameters of the `DateOnly`, `TimeOnly`, `DateTime`, and `DateTimeOffset` types, including their nullable forms. (Issue #149)
 - Fix: Resolved an issue where the "Show code" view of a Docs page showed date and time arguments as text that does not compile. It now shows them as C# expressions, such as `new DateOnly(2026, 6, 4)`.
