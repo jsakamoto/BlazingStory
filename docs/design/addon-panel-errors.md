@@ -19,6 +19,8 @@ Before December 2026, an exception in any panel stopped the whole app. Issue #15
 
 ## Known limits
 
+- **The Docs page has no `ErrorBoundary` around the panels.** `DocsPage.razor` renders them directly, so an
+  exception in a panel on a Docs page still stops the app. Issue #161 tracks this.
 - **`ErrorBoundary` does not catch an exception thrown by `Dispose` or `DisposeAsync`.** Such an
   exception still stops the app. For example, if the JavaScript module of `ActionsPanel` fails to load,
   `ActionsPanel.DisposeAsync` tries to use it again and throws. This was found in December 2026 and is
