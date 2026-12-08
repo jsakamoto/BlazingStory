@@ -219,6 +219,26 @@ public class ParameterControllerTest
         cut.Markup.Normalize().Is("<span>-</span>");
     }
 
+    /// <summary>
+    /// Verifies that a parameter of a type with no editor shows a hyphen for a delegate value, instead of the delegate type name.
+    /// </summary>
+    [Test]
+    public void ParameterController_RenderHyphen_WhenTypeIsUnsupportedAndValueIsDelegate()
+    {
+        // Given
+        using var ctx = new BunitContext();
+        var parameter = CreateMockParameter(primaryType: typeof(Action));
+
+        // When
+        var cut = ctx.Render<ParameterController>(builder => builder
+            .Add(c => c.Key, "test-key")
+            .Add(c => c.Parameter, parameter)
+            .Add(c => c.Value, new Action(() => { })));
+
+        // Then
+        cut.Markup.Normalize().Is("<span>-</span>");
+    }
+
     // Helper method to create a mock IComponentParameter
     private static IComponentParameter CreateMockParameter(
         Type? primaryType = null,

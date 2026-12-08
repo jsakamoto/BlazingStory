@@ -50,7 +50,7 @@
             case Type t when t == typeof(DateOnly) || t == typeof(TimeOnly) || t == typeof(DateTime) || t == typeof(DateTimeOffset): return typeof(DateTimeParameterController);
             case Type t when IsArrayOrListType(t): return typeof(ArrayParameterController);
             case Type t when RenderFragmentKit.IsRenderFragment(t): return typeof(RenderFragmentParameterController);
-            default: return typeof(UnsupportedParameterController);
+            default: return typeof(NoneParameterController);
         };
     }
 
