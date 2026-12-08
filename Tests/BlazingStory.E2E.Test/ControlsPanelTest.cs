@@ -82,6 +82,6 @@ internal class ControlsPanelTest
         try { await rowNames.First.WaitForAsync(new() { Timeout = 30000 }); }
         catch (TimeoutException) { Assert.Fail("The Controls panel did not show up. The browser output is:\n" + string.Join('\n', browserLogs)); }
         (await rowNames.AllTextContentsAsync()).Is("VisibleValue");
-        await Assertions.Expect(page.FrameLocator("iframe").First.Locator(".hidden-parameter .hidden-value")).ToHaveTextAsync("Hidden");
+        await Assertions.Expect(page.Locator("iframe").First.ContentFrame.Locator(".hidden-parameter .hidden-value")).ToHaveTextAsync("Hidden");
     }
 }
