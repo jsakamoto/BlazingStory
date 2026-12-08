@@ -2,20 +2,28 @@
 @using static System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes
 
 <CascadingValue Value="@(new ParameterControllerContext(@Key, @Parameter, @Value, @OnInput))">
-    @if (this.Parameter.UserControllerFragment != null)
-    {
-        @this.Parameter.UserControllerFragment
-    }
-    else
-    {
-        {
+    @* One broken control, such as a custom controller of a user, must not stop the whole panel. *@
+    <ErrorBoundary @ref="this._ErrorBoundary">
+        <ChildContent>
+            @if (this.Parameter.UserControllerFragment != null)
+            {
+                @this.Parameter.UserControllerFragment
+            }
+            else
+            {
+                {
 #pragma warning disable IL2111
-        }
-        <DynamicComponent Type="@GetParameterControllerType()" />
-        {
+                }
+                <DynamicComponent Type="@GetParameterControllerType()" />
+                {
 #pragma warning restore IL2111
-        }
-    }
+                }
+            }
+        </ChildContent>
+        <ErrorContent Context="exception">
+            <span class="parameter-controller-error" title="@exception.Message">This control stopped because of an error.</span>
+        </ErrorContent>
+    </ErrorBoundary>
 </CascadingValue>
 
 @code
@@ -35,6 +43,17 @@
     /// <summary>Gets or sets the callback invoked when the user changes the parameter value.</summary>
     [Parameter]
     public EventCallback<ParameterInputEventArgs> OnInput { get; set; }
+
+    private ErrorBoundary? _ErrorBoundary;
+
+    private object? _PrevValue;
+
+    protected override void OnParametersSet()
+    {
+        // A stopped control tries again only when its value changes, so that it does not log the same error on every render.
+        if (!Equals(this._PrevValue, this.Value)) this._ErrorBoundary?.Recover();
+        this._PrevValue = this.Value;
+    }
 
     [return: DynamicallyAccessedMembers(PublicConstructors | PublicMethods | PublicProperties)]
     private Type GetParameterControllerType()

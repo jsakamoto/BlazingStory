@@ -239,6 +239,39 @@ public class ParameterControllerTest
         cut.Markup.Normalize().Is("<span>-</span>");
     }
 
+    /// <summary>
+    /// Verifies that an exception in a controller stops only that controller, and that the controller tries again when the value changes.
+    /// </summary>
+    [Test]
+    public void ParameterController_ShowErrorAndRecover_WhenControllerThrows()
+    {
+        // Given
+        using var ctx = new BunitContext();
+        var shouldThrow = true;
+        var customFragment = (RenderFragment)(builder =>
+        {
+            if (shouldThrow) throw new InvalidOperationException("Broken controller");
+            builder.AddContent(0, "Recovered");
+        });
+        var parameter = CreateMockParameter(userControllerFragment: customFragment);
+
+        // When
+        var cut = ctx.Render<ParameterController>(builder => builder
+            .Add(c => c.Key, "test-key")
+            .Add(c => c.Parameter, parameter)
+            .Add(c => c.Value, "value1"));
+
+        // Then
+        cut.Find(".parameter-controller-error").GetAttribute("title").Is("Broken controller");
+
+        // When
+        shouldThrow = false;
+        cut.Render(builder => builder.Add(c => c.Value, "value2"));
+
+        // Then
+        cut.Markup.Normalize().Is("Recovered");
+    }
+
     // Helper method to create a mock IComponentParameter
     private static IComponentParameter CreateMockParameter(
         Type? primaryType = null,
