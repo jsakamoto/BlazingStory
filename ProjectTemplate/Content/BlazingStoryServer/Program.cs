@@ -4,6 +4,8 @@ using BlazingStory.McpServer;
 #endif
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using StoryServerApp.1.Components.Pages;
+using Toolbelt.Blazor.Extensions.DependencyInjection;
+using Toolbelt.Blazor.Prismizor;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -13,6 +15,11 @@ builder.Services.AddRazorComponents()
 #if (McpServer)
 builder.Services.AddBlazingStoryMcpServer();
 #endif
+builder.Services.AddPrismizorLanguageRegistry(registry =>
+{
+    // Blazing Story highlights HTML, CSS, JavaScript, Razor, and C# in the code blocks of Markdown pages by itself.
+    // To highlight more languages, register them here. For example, registry.Register(PrismizorLanguages.Yaml, "yml");
+});
 
 var app = builder.Build();
 

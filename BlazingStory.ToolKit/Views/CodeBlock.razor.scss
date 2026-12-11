@@ -8,7 +8,7 @@ pre.code-block {
         font-size: var(--bs-text-size);
         color: var(--bs-code-text-color);
         color: var(--bs-code-text-color, #ededed);
-        // Prism syntax highlighting
+        // Syntax highlighting (the token classes of Prismizor)
         .token {
             &.punctuation {
                 color: var(--bs-code-punctuation-color, #ededed);
@@ -37,6 +37,18 @@ pre.code-block {
             &.comment {
                 color: var(--bs-code-comment-color, #57a64a);
                 font-style: italic;
+            }
+
+            &.keyword, &.number, &.boolean {
+                color: var(--bs-code-keyword-color, #b474dd);
+            }
+
+            &.string {
+                color: var(--bs-code-string-color, #e93f3b);
+            }
+
+            &.class-name {
+                color: var(--bs-code-class-name-color, #ffffb6);
             }
         }
     }

@@ -16,11 +16,11 @@ Adding a new component story is simple:
 2. **Implement your story** with the Stories component
 
 > [!Warning]  
-> Currently, The file name of the "stories" files must end with `.stories.razor`. This is a requirement of the naming convention for available the "Show code" feature in the "Docs" pages.
+> Currently, the file name of a "stories" file must end with `.stories.razor`. The "Show code" feature on the "Docs" pages needs this naming rule.
 
 ### 📝Example Story File
 
-```html
+```razor
 @using YourNamespace.Components
 @attribute [Stories("Components/Button")]
 <Stories TComponent="Button">

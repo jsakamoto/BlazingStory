@@ -1,10 +1,30 @@
 .code-view {
-    overflow-x: auto;
-    background-color: var(--bs-code-back-color);
-    padding: 20px;
+    display: grid;
+    grid-template-rows: 0fr;
+    // While the row animates, it is shorter than the grid, so keep it at the bottom.
+    align-content: end;
+    transition: grid-template-rows 0.2s ease-out;
+    overflow: hidden;
 
-    .copy-button {
-        color: var(--bs-code-copy-text-color);
-        background-color: var(--bs-code-copy-back-color);
+    &.visible {
+        grid-template-rows: 1fr;
+    }
+
+    .code-view-inner {
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+    }
+
+    .code-view-content {
+        position: relative;
+        background-color: var(--bs-code-back-color);
+        padding: 20px;
+
+        .copy-button {
+            color: var(--bs-code-copy-text-color);
+            background-color: var(--bs-code-copy-back-color);
+        }
     }
 }

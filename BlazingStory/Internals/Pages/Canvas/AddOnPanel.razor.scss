@@ -18,3 +18,10 @@
 .add-on-panel-pane.active {
     display: block;
 }
+
+.add-on-panel-error {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+}

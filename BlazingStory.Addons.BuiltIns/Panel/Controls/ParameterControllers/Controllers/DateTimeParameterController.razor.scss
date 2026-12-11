@@ -1,0 +1,20 @@
+.datetime-parameter-controller {
+    display: flex;
+    gap: 12px;
+    width: 100%;
+
+    label {
+        display: flex;
+        gap: 4px;
+        align-items: center;
+    }
+
+    .input-value {
+        flex: 1;
+    }
+}
+
+// Makes the native picker icon visible on a dark background.
+.preferes-color-scheme-dark .datetime-input {
+    color-scheme: dark;
+}

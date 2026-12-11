@@ -89,6 +89,7 @@ export const release = (containerElement: HTMLElement) => {
     }
     else {
         iframePoolElement.moveBefore(iframe, null);
+        iframe.contentWindow?.document.dispatchEvent(new Event('bs:poolediframe:released'));
         iframesInPool.push({
             iframe: iframe,
             TTLTimer: setTimeout(() => {

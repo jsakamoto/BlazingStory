@@ -1,4 +1,4 @@
-using System.Runtime.CompilerServices;
+using System.ComponentModel;
 
 namespace BlazingStory.Types;
 
@@ -14,18 +14,23 @@ public sealed class StoriesAttribute : Attribute
     public string? Title { get; init; }
 
     /// <summary>
-    /// Gets the source file path of the caller that applied this attribute.
-    /// </summary>
-    internal string FilePath { get; }
-
-    /// <summary>
     /// Initializes a new instance of the <see cref="StoriesAttribute"/> class.
     /// </summary>
     /// <param name="title">The title used to group and display the stories.</param>
-    /// <param name="callerFilePath">The file path of the caller, automatically provided by the compiler.</param>
-    public StoriesAttribute(string title, [CallerFilePath] string? callerFilePath = null)
+    public StoriesAttribute(string title)
     {
         this.Title = title;
-        this.FilePath = callerFilePath ?? string.Empty;
+    }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="StoriesAttribute"/> class.
+    /// This constructor is kept only so that assemblies built with older versions keep working.
+    /// </summary>
+    /// <param name="title">The title used to group and display the stories.</param>
+    /// <param name="callerFilePath">This value is ignored.</param>
+    [Obsolete("Use the constructor that takes only the title.")]
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public StoriesAttribute(string title, string? callerFilePath) : this(title)
+    {
     }
 }

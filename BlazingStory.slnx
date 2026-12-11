@@ -23,7 +23,7 @@
   </Folder>
   <Folder Name="/Tests/">
     <Project Path="Tests/BlazingStory.Addons.BuiltIns.Test/BlazingStory.Addons.BuiltIns.Test.csproj" />
-    <Project Path="Tests/BlazingStory.Build.Test/BlazingStory.Build.Test.csproj" />
+    <Project Path="Tests/BlazingStory.E2E.Test/BlazingStory.E2E.Test.csproj" />
     <Project Path="Tests/BlazingStory.McpServer.Test/BlazingStory.McpServer.Test.csproj" />
     <Project Path="Tests/BlazingStory.Test.Shared/BlazingStory.Test.Shared.csproj" />
     <Project Path="Tests/BlazingStory.Test/BlazingStory.Test.csproj" />
@@ -38,6 +38,7 @@
     <Project Path="Tests/Fixtures/EmptyBlazorWasmApp1/EmptyBlazorWasmApp1.csproj" />
     <Project Path="Tests/Fixtures/RazorClassLib1/RazorClassLib1.csproj" />
     <Project Path="Tests/Fixtures/RazorClassLib2/RazorClassLib2.csproj" />
+    <Project Path="Tests/Fixtures/StoryTemplatesLib1/StoryTemplatesLib1.csproj" />
     <Project Path="Tests/Fixtures/UserControllerStory1/UserControllerStory1.csproj" />
   </Folder>
   <Folder Name="/Tests/Fixtures/ToDoApp/">

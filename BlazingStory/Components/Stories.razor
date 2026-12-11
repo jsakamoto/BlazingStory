@@ -5,8 +5,8 @@
 @attribute [CascadingTypeParameter(nameof(TComponent))]
 
 <div class="display:none;">
-    <CascadingValue Value="this._StoryContainer">
-        <CascadingValue Value="this._ComponentParameters">
+    <CascadingValue Value="this._StoryContainer" IsFixed>
+        <CascadingValue Value="this._ComponentParameters" IsFixed>
             @ChildContent
         </CascadingValue>
     </CascadingValue>

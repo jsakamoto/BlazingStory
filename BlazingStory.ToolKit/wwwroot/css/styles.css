@@ -475,3 +475,12 @@ pre.code-block code .token.comment {
   color: var(--bs-code-comment-color, #57a64a);
   font-style: italic;
 }
+pre.code-block code .token.keyword, pre.code-block code .token.number, pre.code-block code .token.boolean {
+  color: var(--bs-code-keyword-color, #b474dd);
+}
+pre.code-block code .token.string {
+  color: var(--bs-code-string-color, #e93f3b);
+}
+pre.code-block code .token.class-name {
+  color: var(--bs-code-class-name-color, #ffffb6);
+}

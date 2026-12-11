@@ -5,9 +5,11 @@
 @using BlazingStory.Internals.JavaScriptAPI
 @using BlazingStory.Internals.Services.XmlDocComment;
 @using Toolbelt.Blazor.Extensions.DependencyInjection
+@using Toolbelt.Blazor.Prismizor
 @using static System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes
 
 @implements IAsyncDisposable
+@implements IHandleEvent
 
 @inject IServiceProvider GlobalServices
 @inject IJSRuntime JSRuntime
@@ -64,7 +66,7 @@
 
 <div class="default-background init-level-@(this._InitLevel)" @ontransitionend="OnDefaultBackgroundTransitionEnd"></div>
 
-<CascadingValue TValue="IServiceProvider" Value="this._ServiceScope?.ServiceProvider">
+<CascadingValue TValue="IServiceProvider" Value="this._ServiceScope?.ServiceProvider" IsFixed>
 
     <StoriesRazorDetector Assemblies="this.Assemblies" StoriesStore="this._StoriesStore" />
 
@@ -274,6 +276,15 @@
             .AddScoped<WebAssets>()
             .AddScoped<AddonManager>();
 
+        // The code views of Blazing Story fall back to these languages when the app does not register them.
+        services.AddSingleton(new PrismizorLanguageRegistryBuilder()
+            .Register(PrismizorLanguages.Markup, "html", "xml", "svg")
+            .Register(PrismizorLanguages.Css)
+            .Register(PrismizorLanguages.JavaScript, "js")
+            .Register(PrismizorLanguages.Cshtml, "razor")
+            .Register(PrismizorLanguages.CSharp, "cs")
+            .Build());
+
         if (OperatingSystem.IsBrowser())
             services.AddSingleton<IXmlDocComment, XmlDocCommentForWasm>();
         else
@@ -317,6 +328,9 @@
     {
         await this.JSRuntime.InvokeVoidAsync("BlazingStory._setReadyView");
     }
+
+    // The event handlers of this component change no state, and each re-render of it reaches the canvas frame.
+    Task IHandleEvent.HandleEventAsync(EventCallbackWorkItem callback, object? arg) => callback.InvokeAsync(arg);
 
     private async ValueTask UpdatePreferesColorSchemeAsync()
     {

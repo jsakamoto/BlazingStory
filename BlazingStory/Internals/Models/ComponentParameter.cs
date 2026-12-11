@@ -34,6 +34,8 @@ internal class ComponentParameter : IComponentParameter
 
     public RenderFragment? UserControllerFragment { get; set; }
 
+    public bool Hidden { get; set; }
+
     internal ComponentParameter(Type componentType, PropertyInfo propertyInfo, IXmlDocComment xmlDocComment)
     {
         this._ComponentType = componentType;

@@ -1,0 +1,17 @@
+@attribute [Stories("Examples/UI/DateTimeValues")]
+
+<Stories TComponent="DateTimeValues">
+
+    <Story Name="Default">
+        <Arguments>
+            <Arg For="_ => _!.DateOnlyValue" Value="new DateOnly(2026, 6, 4)" />
+            <Arg For="_ => _!.TimeOnlyValue" Value="new TimeOnly(14, 35, 9)" />
+            <Arg For="_ => _!.DateTimeValue" Value="new DateTime(2026, 6, 4, 14, 35, 9)" />
+            <Arg For="_ => _!.DateTimeOffsetValue" Value="new DateTimeOffset(2026, 6, 4, 14, 35, 9, TimeSpan.FromHours(9))" />
+        </Arguments>
+        <Template>
+            <DateTimeValues @attributes="context.Args" />
+        </Template>
+    </Story>
+
+</Stories>
