@@ -1,4 +1,5 @@
 import type { MessageArgument } from "@blazingstory/types/custom-messages";
+import type { DotNetObjectReference } from "@blazingstory/types/blazor";
 
 const keydown = "keydown";
 const pointerdown = "pointerdown";
@@ -7,6 +8,26 @@ const SessionStateKey = "IFrame.SessionState";
 type IFrameSessionState = {
     zoom: string
 }
+
+// No page marks the frame when it is opened by itself, is in the iframe pool, or is shown by a page of another origin.
+const getHostViewMode = (): string | null => window.frameElement?.closest("[data-bs-view-mode]")?.getAttribute("data-bs-view-mode") ?? null;
+
+let hostViewModeSubscription: AbortController | undefined;
+
+/**
+ * Tells the .NET side the view mode of the page that shows this frame now and each time the frame is moved.
+ */
+export const subscribeHostViewMode = (dotNetRef: DotNetObjectReference): string | null => {
+    hostViewModeSubscription?.abort();
+    hostViewModeSubscription = new AbortController();
+    const notify = () => void dotNetRef.invokeMethodAsync("OnHostViewModeChanged", getHostViewMode());
+    for (const type of ["bs:poolediframe:attached", "bs:poolediframe:released"]) {
+        document.addEventListener(type, notify, { signal: hostViewModeSubscription.signal });
+    }
+    return getHostViewMode();
+}
+
+export const unsubscribeHostViewMode = () => hostViewModeSubscription?.abort();
 
 /**
  * Initialize the canvas (preview) frame.
@@ -26,10 +47,7 @@ export const initializeCanvasFrame = () => {
 
     // Define a function to update the parent frame type (docs, story, or unknown) in the data attribute of the body element.
     const updateParentFrameType = () => {
-        const parentFrame = getParentFrame();
-        if (parentFrame?.closest(".docs-page")) body.dataset.bsParentFrame = "docs";
-        else if (parentFrame?.closest(".canvas-container")) body.dataset.bsParentFrame = "story";
-        else body.dataset.bsParentFrame = "unknown";
+        body.dataset.bsParentFrame = getHostViewMode() ?? "unknown";
     }
 
     // Define a function to restore the session state (e.g., zoom level) from the session storage and apply it to the body style.

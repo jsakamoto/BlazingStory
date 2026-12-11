@@ -52,6 +52,11 @@ public interface IComponentParameter
     RenderFragment? UserControllerFragment { get; set; }
 
     /// <summary>
+    /// Gets a value indicating whether this parameter is hidden from the Controls panel and the parameter table of the Docs page.
+    /// </summary>
+    bool Hidden => false;
+
+    /// <summary>
     /// Update summary property text of this parameter by reading a XML document comment file.
     /// </summary>
     ValueTask UpdateSummaryFromXmlDocCommentAsync();

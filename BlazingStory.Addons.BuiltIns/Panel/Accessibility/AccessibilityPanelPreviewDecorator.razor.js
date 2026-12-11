@@ -2,6 +2,7 @@ const ensureAxeRuntimeModuleLoaded = async () => {
     const path = "../../js/axe.min.js";
     await import(path);
 };
+let lastResult = new Blob();
 export const run = async () => {
     await ensureAxeRuntimeModuleLoaded();
     axe.reset();
@@ -31,6 +32,7 @@ export const run = async () => {
         passes: flattenTarget(result.passes),
         incomplete: flattenTarget(result.incomplete)
     });
-    const blob = new Blob([resultText], { type: 'text/plain' });
-    return URL.createObjectURL(blob);
+    lastResult = new Blob([resultText], { type: 'text/plain' });
+    return URL.createObjectURL(lastResult);
 };
+export const createLastResultUrl = () => URL.createObjectURL(lastResult);

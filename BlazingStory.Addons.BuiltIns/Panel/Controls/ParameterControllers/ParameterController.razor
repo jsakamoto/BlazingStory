@@ -2,20 +2,28 @@
 @using static System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes
 
 <CascadingValue Value="@(new ParameterControllerContext(@Key, @Parameter, @Value, @OnInput))">
-    @if (this.Parameter.UserControllerFragment != null)
-    {
-        @this.Parameter.UserControllerFragment
-    }
-    else
-    {
-        {
+    @* One broken control, such as a custom controller of a user, must not stop the whole panel. *@
+    <ErrorBoundary @ref="this._ErrorBoundary">
+        <ChildContent>
+            @if (this.Parameter.UserControllerFragment != null)
+            {
+                @this.Parameter.UserControllerFragment
+            }
+            else
+            {
+                {
 #pragma warning disable IL2111
-        }
-        <DynamicComponent Type="@GetParameterControllerType()" />
-        {
+                }
+                <DynamicComponent Type="@GetParameterControllerType()" />
+                {
 #pragma warning restore IL2111
-        }
-    }
+                }
+            }
+        </ChildContent>
+        <ErrorContent Context="exception">
+            <span class="parameter-controller-error" title="@exception.Message">This control stopped because of an error.</span>
+        </ErrorContent>
+    </ErrorBoundary>
 </CascadingValue>
 
 @code
@@ -36,18 +44,32 @@
     [Parameter]
     public EventCallback<ParameterInputEventArgs> OnInput { get; set; }
 
+    private ErrorBoundary? _ErrorBoundary;
+
+    private object? _PrevValue;
+
+    protected override void OnParametersSet()
+    {
+        // A stopped control tries again only when its value changes, so that it does not log the same error on every render.
+        if (!Equals(this._PrevValue, this.Value)) this._ErrorBoundary?.Recover();
+        this._PrevValue = this.Value;
+    }
+
     [return: DynamicallyAccessedMembers(PublicConstructors | PublicMethods | PublicProperties)]
     private Type GetParameterControllerType()
     {
+        if (this.Parameter.Control is ControlType.None) return typeof(NoneParameterController);
+
         switch (this.Parameter.TypeStructure.PrimaryType)
         {
             case Type t when t == typeof(string): return typeof(TextParameterController);
             case Type t when t == typeof(bool): return typeof(BoolParameterController);
             case Type t when t.IsEnum: return typeof(EnumParameterController);
             case Type t when TypeUtility.IsNumericType(t): return typeof(NumberParameterController);
+            case Type t when t == typeof(DateOnly) || t == typeof(TimeOnly) || t == typeof(DateTime) || t == typeof(DateTimeOffset): return typeof(DateTimeParameterController);
             case Type t when IsArrayOrListType(t): return typeof(ArrayParameterController);
             case Type t when RenderFragmentKit.IsRenderFragment(t): return typeof(RenderFragmentParameterController);
-            default: return typeof(UnsupportedParameterController);
+            default: return typeof(NoneParameterController);
         };
     }
 

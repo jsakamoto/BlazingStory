@@ -1,0 +1,198 @@
+<Project>
+
+  <!--
+  This task extracts the markup inside <Template> of each <Story> in "*.stories.razor" files, and writes it to a JSON file per stories component.
+  Each JSON file maps a story name to its template markup, and is embedded as a resource named after the full name of the component type.
+  The type name is computed from the same rule as the Razor compiler: the "TargetPath" metadata, the root namespace, and "@namespace" directives.
+  -->
+  <UsingTask TaskName="_BS_EmbedStoryTemplatesTask" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <RazorComponents ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="false" />
+      <RootNamespace ParameterType="System.String" Required="false" />
+      <OutputDir ParameterType="System.String" Required="true" />
+      <EmbeddedResources ParameterType="Microsoft.Build.Framework.ITaskItem[]" Output="true" />
+    </ParameterGroup>
+    <Task>
+      <Code Type="Class" Language="cs">
+        <![CDATA[
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Text.RegularExpressions;
+using Microsoft.Build.Framework;
+using Microsoft.Build.Utilities;
+
+public class _BS_EmbedStoryTemplatesTask : Task
+{
+    public ITaskItem[] RazorComponents { get; set; }
+
+    public string RootNamespace { get; set; }
+
+    [Required]
+    public string OutputDir { get; set; }
+
+    [Output]
+    public ITaskItem[] EmbeddedResources { get; set; }
+
+    public override bool Execute()
+    {
+        var components = (this.RazorComponents ?? new ITaskItem[0])
+            .Select(item => new { FullPath = item.GetMetadata("FullPath"), TargetPath = item.GetMetadata("TargetPath").Replace('\\', '/') })
+            .ToArray();
+        var namespaceOfImports = components
+            .Where(c => Path.GetFileName(c.TargetPath).Equals("_Imports.razor", StringComparison.OrdinalIgnoreCase))
+            .Select(c => new { Dir = GetDirectory(c.TargetPath), Namespace = FindDirective(StripComments(File.ReadAllText(c.FullPath)), "namespace") })
+            .Where(c => c.Namespace != null)
+            .ToArray();
+
+        Directory.CreateDirectory(this.OutputDir);
+        var outputs = new List<ITaskItem>();
+        foreach (var component in components)
+        {
+            if (!component.TargetPath.EndsWith(".stories.razor", StringComparison.OrdinalIgnoreCase) &&
+                !component.TargetPath.EndsWith(".story.razor", StringComparison.OrdinalIgnoreCase)) continue;
+
+            var source = File.ReadAllText(component.FullPath);
+            var templates = ExtractTemplates(source);
+            if (templates.Count == 0) continue;
+
+            var typeName = GetTypeName(component.TargetPath, StripComments(source), this.RootNamespace ?? "", namespaceOfImports.Select(i => Tuple.Create(i.Dir, i.Namespace)));
+            var json = "{" + string.Join(",", templates.Select(t => "\n" + ToJsonString(t.Key) + ":" + ToJsonString(t.Value))) + "\n}\n";
+            var outputPath = Path.Combine(this.OutputDir, outputs.Count + ".json");
+            if (!File.Exists(outputPath) || File.ReadAllText(outputPath) != json) File.WriteAllText(outputPath, json, new UTF8Encoding(false));
+
+            var output = new TaskItem(outputPath);
+            output.SetMetadata("LogicalName", "BlazingStory.StoryTemplates/" + typeName);
+            outputs.Add(output);
+        }
+
+        // Remove the files left from a previous build, so that they do not grow forever.
+        var outputPaths = new HashSet<string>(outputs.Select(o => Path.GetFullPath(o.ItemSpec)), StringComparer.OrdinalIgnoreCase);
+        foreach (var stale in Directory.GetFiles(this.OutputDir, "*.json").Where(f => !outputPaths.Contains(Path.GetFullPath(f)))) File.Delete(stale);
+
+        this.EmbeddedResources = outputs.ToArray();
+        return true;
+    }
+
+    private static string GetDirectory(string targetPath)
+    {
+        var index = targetPath.LastIndexOf('/');
+        return index == -1 ? "" : targetPath.Substring(0, index);
+    }
+
+    private static string StripComments(string source) => Regex.Replace(source, @"@\*.*?\*@", "", RegexOptions.Singleline);
+
+    private static string FindDirective(string source, string directive)
+    {
+        var match = Regex.Matches(source, @"^[ \t]*@" + directive + @"[ \t]+([^\s;]+)", RegexOptions.Multiline).Cast<Match>().LastOrDefault();
+        return match?.Groups[1].Value;
+    }
+
+    // Mirrors how the Razor compiler names a component class. The source must have no Razor comments.
+    private static string GetTypeName(string targetPath, string source,string rootNamespace, IEnumerable<Tuple<string, string>> namespaceOfImports)
+    {
+        var dir = GetDirectory(targetPath);
+        var ns = FindDirective(source, "namespace");
+        if (ns == null)
+        {
+            // The nearest _Imports.razor with @namespace wins, and the folders below it are appended.
+            var import = namespaceOfImports
+                .Where(i => i.Item1 == "" || dir == i.Item1 || dir.StartsWith(i.Item1 + "/"))
+                .OrderByDescending(i => i.Item1.Length)
+                .FirstOrDefault();
+            var baseNamespace = import?.Item2 ?? rootNamespace;
+            var subDir = import == null ? dir : dir.Substring(import.Item1.Length).TrimStart('/');
+            ns = string.Join(".", new[] { baseNamespace }.Concat(subDir.Split(new[] { '/' }, StringSplitOptions.RemoveEmptyEntries).Select(SanitizeIdentifier)).Where(s => s != ""));
+        }
+
+        var className = SanitizeIdentifier(Path.GetFileNameWithoutExtension(targetPath));
+        var typeParamCount = Regex.Matches(source, @"^[ \t]*@typeparam[ \t]+", RegexOptions.Multiline).Count;
+        if (typeParamCount > 0) className += "`" + typeParamCount;
+        return ns == "" ? className : ns + "." + className;
+    }
+
+    private static bool IsIdentifierStart(char c) => c == '_' || char.IsLetter(c) || CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.LetterNumber;
+
+    private static bool IsIdentifierPart(char c)
+    {
+        if (IsIdentifierStart(c) || char.IsDigit(c)) return true;
+        var category = CharUnicodeInfo.GetUnicodeCategory(c);
+        return category == UnicodeCategory.NonSpacingMark || category == UnicodeCategory.SpacingCombiningMark ||
+            category == UnicodeCategory.ConnectorPunctuation || category == UnicodeCategory.Format;
+    }
+
+    private static string SanitizeIdentifier(string name)
+    {
+        var builder = new StringBuilder(name.Length + 1);
+        if (name.Length > 0 && !IsIdentifierStart(name[0])) builder.Append('_');
+        foreach (var c in name) builder.Append(IsIdentifierPart(c) ? c : '_');
+        return builder.ToString();
+    }
+
+    private static Dictionary<string, string> ExtractTemplates(string source)
+    {
+        const string closeStory = "</Story>";
+        const string openTemplate = "<Template>";
+        const string closeTemplate = "</Template>";
+        var templates = new Dictionary<string, string>();
+        foreach (Match openStoryMatch in Regex.Matches(source, "<Story[ \t]+[^>]+>"))
+        {
+            var nameAttrMatch = Regex.Match(openStoryMatch.Value, @"[ \t]+Name=((""(?<n1>[^""]+)"")|('(?<n2>[^']+)')|((?<n3>[^ \t]+)))");
+            if (!nameAttrMatch.Success) continue;
+            var name =
+                nameAttrMatch.Groups["n1"].Success ? nameAttrMatch.Groups["n1"].Value :
+                nameAttrMatch.Groups["n2"].Success ? nameAttrMatch.Groups["n2"].Value :
+                nameAttrMatch.Groups["n3"].Value;
+            if (templates.ContainsKey(name)) continue;
+
+            var openStoryEnd = openStoryMatch.Index + openStoryMatch.Length;
+            var closeStoryIndex = source.IndexOf(closeStory, openStoryEnd);
+            if (closeStoryIndex == -1) continue;
+
+            var openTemplateIndex = source.IndexOf(openTemplate, openStoryEnd, closeStoryIndex - openStoryEnd);
+            if (openTemplateIndex == -1) continue;
+
+            var templateStart = openTemplateIndex + openTemplate.Length;
+            var closeTemplateIndex = source.IndexOf(closeTemplate, templateStart, closeStoryIndex - templateStart);
+            if (closeTemplateIndex == -1) continue;
+
+            templates[name] = Deindent(source.Substring(templateStart, closeTemplateIndex - templateStart));
+        }
+        return templates;
+    }
+
+    // Removes the blank lines at both ends, and the indent that all lines share.
+    private static string Deindent(string text)
+    {
+        var lines = text.Split('\n').Select(s => s.TrimEnd('\r')).ToList();
+        while (lines.Any() && Regex.IsMatch(lines.First(), @"^[ \t]*$")) lines.RemoveAt(0);
+        while (lines.Any() && Regex.IsMatch(lines.Last(), @"^[ \t]*$")) lines.RemoveAt(lines.Count - 1);
+
+        var indentToTrim = lines
+            .Where(line => !Regex.IsMatch(line, @"^[ \t]*$"))
+            .Aggregate(int.MaxValue, (indent, line) => Math.Min(indent, Regex.Match(line, @"^[ \t]*").Length));
+
+        return string.Join("\n", lines.Select(line => line.Substring(Math.Min(line.Length, indentToTrim))));
+    }
+
+    private static string ToJsonString(string text)
+    {
+        var builder = new StringBuilder("\"");
+        foreach (var c in text)
+        {
+            if (c == '"' || c == '\\') builder.Append('\\').Append(c);
+            else if (c < 0x20) builder.Append("\\u").Append(((int)c).ToString("x4"));
+            else builder.Append(c);
+        }
+        return builder.Append('"').ToString();
+    }
+}
+        ]]>
+      </Code>
+    </Task>
+  </UsingTask>
+
+</Project>

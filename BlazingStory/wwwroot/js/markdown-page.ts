@@ -1,7 +1,3 @@
-// Resolved via phantom stub — see BlazingStory/BlazingStory.Toolkit/js/README.md
-import { Prism } from "../../BlazingStory.ToolKit/js/prism.js";
-import { injectCopyButton } from "./copybutton.js";
-
 type HeadingInfo = {
     id: string;
     text: string;
@@ -9,19 +5,6 @@ type HeadingInfo = {
 };
 
 let disposeTableOfContentsScrollSpy: (() => void) | null = null;
-
-export const formatCodeBlock = (containerSelector: string): void => {
-    const containers = document.querySelectorAll(
-        containerSelector,
-    ) as NodeListOf<HTMLElement>;
-    containers.forEach((container) => {
-        injectCopyButton(container);
-        Prism.highlightElement(
-            container.querySelector("code") as HTMLElement,
-            false,
-        );
-    });
-};
 
 export const collectHeadings = (containerSelector: string): HeadingInfo[] => {
     const container = document.querySelector(

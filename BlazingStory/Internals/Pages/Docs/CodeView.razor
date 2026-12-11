@@ -2,16 +2,21 @@
 @implements IAsyncDisposable
 @inject IJSRuntime JSRuntime
 
-@if (this.Visible)
-{
-    <div class="code-view">
-        <CodeBlock CodeText="@this._CodeText" Language="html" />
+<div class="@CssClass("code-view", new { this.Visible })" inert="@(!this.Visible)">
+    <div class="code-view-inner">
+        @* Render the code only after the first open, so that code that is never shown is not highlighted. *@
+        @if (this._ContentRendered)
+        {
+            <div class="code-view-content">
+                <CodeBlock CodeText="@this._CodeText" Language="razor" />
 
-        <CornerButton Class="copy-button" OnClick="OnClickCopyButton">
-            @(this._Copied ? "Copied" : "Copy")
-        </CornerButton>
+                <CornerButton Class="copy-button" OnClick="OnClickCopyButton">
+                    @(this._Copied ? "Copied" : "Copy")
+                </CornerButton>
+            </div>
+        }
     </div>
-}
+</div>
 
 @code
 {
@@ -29,6 +34,13 @@
     private string? _CodeText;
 
     private bool _Copied = false;
+
+    private bool _ContentRendered = false;
+
+    protected override void OnParametersSet()
+    {
+        this._ContentRendered |= this.Visible;
+    }
 
     protected override async Task OnInitializedAsync()
     {

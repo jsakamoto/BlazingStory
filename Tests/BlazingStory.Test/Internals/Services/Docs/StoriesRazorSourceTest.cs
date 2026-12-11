@@ -7,6 +7,7 @@ using BlazingStory.Test.Shared._Fixtures.Components;
 using BlazingStory.Types;
 using BlazingStoryApp1.Stories;
 using Castle.Core.Internal;
+using Microsoft.AspNetCore.Components;
 using RazorClassLib1.Components.Button;
 using RazorClassLib1.Components.Rating;
 using static BlazingStory.Test._Fixtures.TestHelper;
@@ -295,4 +296,38 @@ internal class StoriesRazorSourceTest
             "    </ItemTemplate>\n" +
             "</SampleGenericComponent>\r\n");
     }
+
+
+    [Test]
+    public async Task UpdateSourceTextWithArgument_DateAndTime_Test()
+    {
+        // Given
+        var sourceText = "<DateTimeComponent @attributes=\"context.Args\" />";
+        var story = TestHelper.CreateStory<DateTimeComponent>();
+        await story.Context.AddOrUpdateArgumentAsync(nameof(DateTimeComponent.DateOnlyValue), new DateOnly(1971, 5, 4));
+        await story.Context.AddOrUpdateArgumentAsync(nameof(DateTimeComponent.TimeOnlyValue), new TimeOnly(23, 15, 9, 250));
+        await story.Context.AddOrUpdateArgumentAsync(nameof(DateTimeComponent.DateTimeValue), new DateTime(2026, 6, 4, 14, 35, 9));
+        await story.Context.AddOrUpdateArgumentAsync(nameof(DateTimeComponent.DateTimeOffsetValue), new DateTimeOffset(2026, 6, 4, 14, 35, 9, TimeSpan.FromMinutes(330)));
+
+        // When
+        var codeText = await StoriesRazorSource.UpdateSourceTextWithArgumentAsync(story, sourceText);
+
+        // Then
+        codeText.Is(
+            "<DateTimeComponent DateOnlyValue=\"@(new DateOnly(1971, 5, 4))\"\n" +
+            "                   TimeOnlyValue=\"@(new TimeOnly(23, 15, 9, 250))\"\n" +
+            "                   DateTimeValue=\"@(new DateTime(2026, 6, 4, 14, 35, 9))\"\n" +
+            "                   DateTimeOffsetValue=\"@(new DateTimeOffset(2026, 6, 4, 14, 35, 9, TimeSpan.FromMinutes(330)))\" />");
+    }
+}
+
+internal class DateTimeComponent
+{
+    [Parameter] public DateOnly? DateOnlyValue { get; set; }
+
+    [Parameter] public TimeOnly? TimeOnlyValue { get; set; }
+
+    [Parameter] public DateTime? DateTimeValue { get; set; }
+
+    [Parameter] public DateTimeOffset? DateTimeOffsetValue { get; set; }
 }

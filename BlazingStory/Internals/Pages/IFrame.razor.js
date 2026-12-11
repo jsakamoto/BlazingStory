@@ -1,6 +1,18 @@
 const keydown = "keydown";
 const pointerdown = "pointerdown";
 const SessionStateKey = "IFrame.SessionState";
+const getHostViewMode = () => window.frameElement?.closest("[data-bs-view-mode]")?.getAttribute("data-bs-view-mode") ?? null;
+let hostViewModeSubscription;
+export const subscribeHostViewMode = (dotNetRef) => {
+    hostViewModeSubscription?.abort();
+    hostViewModeSubscription = new AbortController();
+    const notify = () => void dotNetRef.invokeMethodAsync("OnHostViewModeChanged", getHostViewMode());
+    for (const type of ["bs:poolediframe:attached", "bs:poolediframe:released"]) {
+        document.addEventListener(type, notify, { signal: hostViewModeSubscription.signal });
+    }
+    return getHostViewMode();
+};
+export const unsubscribeHostViewMode = () => hostViewModeSubscription?.abort();
 export const initializeCanvasFrame = () => {
     const wnd = window;
     const doc = document;
@@ -11,13 +23,7 @@ export const initializeCanvasFrame = () => {
         body.style.removeProperty("min-height");
     const getParentFrame = () => [...wnd.parent.document.querySelectorAll('iframe')].find(f => f.contentWindow === wnd);
     const updateParentFrameType = () => {
-        const parentFrame = getParentFrame();
-        if (parentFrame?.closest(".docs-page"))
-            body.dataset.bsParentFrame = "docs";
-        else if (parentFrame?.closest(".canvas-container"))
-            body.dataset.bsParentFrame = "story";
-        else
-            body.dataset.bsParentFrame = "unknown";
+        body.dataset.bsParentFrame = getHostViewMode() ?? "unknown";
     };
     const restoreSessionState = () => {
         const sessionState = {

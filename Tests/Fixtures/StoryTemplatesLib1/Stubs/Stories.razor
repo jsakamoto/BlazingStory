@@ -1,0 +1,7 @@
+@* A stand-in for the Stories component of Blazing Story. *@
+@ChildContent
+
+@code {
+    [Parameter] public string? Title { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

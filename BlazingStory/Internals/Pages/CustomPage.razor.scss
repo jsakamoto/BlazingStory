@@ -315,7 +315,7 @@
                     font-family: inherit;
                     color: var(--bs-caption-text-color);
                     //
-                    // Prism syntax highlighting
+                    // Syntax highlighting (the token classes of Prismizor)
                     .token {
                         &.punctuation {
                             color: var(--bs-code-punctuation);
