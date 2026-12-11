@@ -140,6 +140,24 @@
   margin: 0;
 }
 
+.datetime-parameter-controller {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+}
+.datetime-parameter-controller label {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+.datetime-parameter-controller .input-value {
+  flex: 1;
+}
+
+.preferes-color-scheme-dark .datetime-input {
+  color-scheme: dark;
+}
+
 .number-parameter-controller {
   display: flex;
   gap: 12px;

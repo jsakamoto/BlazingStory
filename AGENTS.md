@@ -37,10 +37,11 @@ ProjectTemplate/               - dotnet templates (BlazingStory.ProjectTemplates
 Samples/                       - Sample applications
 Tests/
   BlazingStory.Test/           - Main test project
-  BlazingStory.Build.Test/     - Build-related test project
+  BlazingStory.E2E.Test/       - End-to-end tests that build and run fixture apps
   Fixtures/                    - Test fixture projects
 build/                         - Custom MSBuild .targets files
 docs/                          - Detailed procedures for agents (see "Task Guides" below)
+  design/                      - Reasons behind the design (see "Design Notes" below)
 ```
 
 ## Task Guides
@@ -124,3 +125,99 @@ BuildWebCompiler2022 (Windows only, needs cmd.exe and Node) and Excubo.WebCompil
 tool download, no musl support) were tried and rejected in October 2026 in favor of this package.
 The `@import` rules in the `.scss` files are removed in Dart Sass 3.0, so a major upgrade of the
 package needs a move to `@use`.
+
+## Story Templates for the Code View
+
+The "Show code" feature on the Docs pages shows the markup inside `<Template>` of each story. The
+`_BS_EmbedStoryTemplates` target in `BlazingStory/Build/BlazingStory.targets` cuts this markup out
+of the `.stories.razor` files at build time. It embeds one JSON resource for each stories component,
+which maps story names to their markup. The resource name is `BlazingStory.StoryTemplates/` followed
+by the full name of the component type, and `StoriesRazorSource.GetSourceCodeAsync` reads it at run time.
+
+The build cannot see the types that the Razor compiler makes, so the task computes the type name
+with the same rule. It uses the `TargetPath` metadata, the root namespace, and the `@namespace`
+directives in the file and in the `_Imports.razor` files above it. If a new SDK changes this rule,
+the Code view becomes empty, and `StoryTemplatesTest` in the E2E tests fails.
+
+Do not put file paths into the assembly for this feature. Older versions did that, and it showed
+the folder where the app was built.
+
+## Syntax Highlighting
+
+Blazing Story highlights code with [Prismizor](https://github.com/jsakamoto/Toolbelt.Blazor.Prismizor),
+a C# port of Prism.js. It runs while a component renders, so no JavaScript is involved. It makes the
+same token classes as Prism.js, and the `.scss` files of Blazing Story color them. No theme CSS of
+Prismizor is linked.
+
+There are two language registries (`IPrismizorLanguageRegistry`).
+
+- The app registers one in its `Program.cs` with `AddPrismizorLanguageRegistry`. It is optional. The
+  project templates call it with no languages, and a comment there shows how to add one.
+- `BlazingStoryApp.ConfigureServices` registers one in the service provider that `BlazingStoryApp`
+  builds and cascades. It has HTML, CSS, JavaScript, Razor, and C#. It is registered before the
+  `OnInitialize` callback on purpose, so that an app can replace it like any other internal service.
+
+`CompositeLanguageRegistry` in BlazingStory.ToolKit looks up a language name in the registry of the
+app first, and then in the registry of Blazing Story. If neither has it, the code stays plain. Both the
+ToolKit `CodeBlock` (the "Show code" view and the Accessibility panel) and `MarkdownPageBase.CodeBlock`
+(the code blocks of Markdown pages) use it.
+
+`BlazingStory.targets` sets the `MD2RazorCodeBlockComponent` MSBuild property of MD2RazorGenerator to
+`MarkdownPageBase.CodeBlock` only when the app has not set it. This file is imported after the project
+file, so this condition is what lets an app use its own component. `MarkdownPageBase.CodeBlock` is a
+nested class written in C#, because a `.razor` file cannot declare a nested type. `MarkdownPageBase`
+itself is empty, but keep it, because the project files of apps refer to it with
+`MD2RazorDefaultBaseClass`.
+
+The Razor grammar is large. On Blazor WebAssembly, the first Razor highlighting takes about 0.1 seconds
+more than HTML, because it builds many regular expressions.
+
+## Design Notes
+
+Some code looks odd or larger than needed, but each odd part fixes a real bug or a real waste. The
+documents below explain the reasons. Read the matching one before you change the code it covers.
+
+| Area | Document |
+|---|---|
+| The Accessibility panel and how it gets axe results from the preview frame (no polling, issue #157) | [docs/design/accessibility-panel.md](docs/design/accessibility-panel.md) |
+| How code in a preview frame knows whether the canvas page or a Docs page shows it (the cascaded `ViewMode?`) | [docs/design/preview-frame-view-mode.md](docs/design/preview-frame-view-mode.md) |
+| Why `BlazingStoryApp`, `StoriesRazorDetector`, and `Stories` avoid re-rendering (`IHandleEvent`, `IsFixed`, `ShouldRender`) | [docs/design/story-rerendering.md](docs/design/story-rerendering.md) |
+| What happens when an addon panel or one row of the Controls panel throws (`ErrorBoundary` in `AddOnPanel` and `ParameterController`) | [docs/design/addon-panel-errors.md](docs/design/addon-panel-errors.md) |
+
+## Running the E2E Tests
+
+`Tests/BlazingStory.E2E.Test` builds, runs, and publishes fixture apps, and then checks them from
+the outside. Most of the tests run for many SDK and target framework combinations. It checks the
+following things.
+
+- `BuildXmlDocCommentTest` checks that `BlazingStory/Build/BlazingStory.targets` puts the XML
+  documentation comment files (`.xml`) into the build and publish output. This covers the files of the
+  app, of the libraries it refers to, and of the framework. The Docs pages read these files to show
+  the descriptions of components. The test runs for both Blazor WebAssembly and Blazor Server apps.
+- `StoryIndexAPITest` publishes a Blazing Story app as Blazor WebAssembly, which trims the IL. Then
+  it checks in a browser that `BlazingStory.getStoryIndex()` returns the story index.
+- `AccessibilityPanelTest` opens stories of a published Blazor WebAssembly app in a browser, and
+  checks that the Accessibility panel shows the axe results. One story renders a large table, so
+  its axe result is bigger than 512,000 bytes. It also checks that the results appear when the preview
+  frame is put into the page late, and that a Docs page and a preview frame opened in a new tab do not
+  load axe. This test runs only for
+  .NET 11 with the .NET 11 SDK.
+- `StoryTemplatesTest` builds the `StoryTemplatesLib1` fixture. Its `.stories.razor` files are in
+  folders with unusual names, and some use `@namespace`. The test checks that the assembly has a
+  story template resource for every stories component, and that it does not contain the path of the
+  build folder.
+- `CodeHighlightingTest` publishes the `BlazingStoryApp1` fixture as Blazor WebAssembly. Then it checks
+  in a browser that the code blocks of a Markdown page and the "Show code" view of a Docs page are
+  highlighted. The Markdown page uses languages from both language registries.
+
+By default, NUnit runs as many tests at once as there are logical processors.
+The builds then compete for the CPU, and the `dotnet run` tests fail because they wait only 30 seconds
+for the `Now listening on` output. Run this project with four test workers.
+
+```
+cd Tests/BlazingStory.E2E.Test
+dotnet test --settings .settings/4-test-workers.runsettings
+```
+
+A full run takes about 4 to 9 minutes. On the first run, the first test that uses a browser
+downloads Chromium for Playwright.

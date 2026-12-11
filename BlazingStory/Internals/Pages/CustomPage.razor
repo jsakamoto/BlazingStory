@@ -66,7 +66,8 @@
     [CascadingParameter]
     protected QueryRouteData RouteData { get; init; } = default!;
 
-    private AddonManager AddonManager => this.Services.GetRequiredService<AddonManager>();
+    // Keep it, because Dispose runs after BlazingStoryApp disposes the service provider when a circuit ends.
+    private AddonManager? AddonManager;
 
     private readonly Subscriptions _Subscriptions = new();
 
@@ -93,12 +94,13 @@
             Fullscreen: commands[CommandType.GoFullScreen]);
         this._Subscriptions.Add(this._Commands.ToolbarVisible!.Subscribe(this.OnToggleToolbarVisible));
 
+        this.AddonManager = this.Services.GetRequiredService<AddonManager>();
         this.AddonManager.GlobalArgumentsChanged += OnGlobalArgumentsChanged;
     }
 
     private IEnumerable<ToolbarContentDescriptor> GetToolbarContents()
     {
-        return this.AddonManager.GetToolbarContents(BlazingStory.Addons.ViewMode.CustomPage);
+        return this.AddonManager?.GetToolbarContents(BlazingStory.Addons.ViewMode.CustomPage) ?? [];
     }
 
     private Dictionary<string, object?> GetGlobalArguments()
@@ -121,7 +123,7 @@
 
     public void Dispose()
     {
-        this.AddonManager.GlobalArgumentsChanged -= OnGlobalArgumentsChanged;
+        if (this.AddonManager is not null) this.AddonManager.GlobalArgumentsChanged -= OnGlobalArgumentsChanged;
         this._Subscriptions.Dispose();
     }
 }

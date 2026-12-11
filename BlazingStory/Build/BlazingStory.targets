@@ -1,5 +1,14 @@
 <Project>
   <Import Project="$(MSBuildThisFileDirectory)CustomTasks\_BS_ResolveAdditionalReferenceDocsTask.targets" />
+  <Import Project="$(MSBuildThisFileDirectory)CustomTasks\_BS_EmbedStoryTemplatesTask.targets" />
+
+  <!--
+  MD2RazorGenerator renders the code blocks of Markdown pages with this component, which highlights them.
+  The condition lets an app set its own component in its project file, because this file is imported after it.
+  -->
+  <PropertyGroup>
+    <MD2RazorCodeBlockComponent Condition=" '$(MD2RazorCodeBlockComponent)' == '' ">global::BlazingStory.Internals.Pages.MarkdownPageBase.CodeBlock</MD2RazorCodeBlockComponent>
+  </PropertyGroup>
 
   <!--
   Exclude iframe.html from static web asset pre-compression.
@@ -18,36 +27,17 @@
 
 
   <!--
-  This target is used to generate the BlazingStoryAssemblyInfo.cs file wihch contains project meta data such as project directory, root namespace.
+  This target embeds the template markup of each story in ".stories.razor" files to the assembly resources.
   This is required to the "Show Code" feature in the "Docs" pages.
+  It embeds no file paths, so the assembly does not reveal the folder where it was built.
   -->
-  <Target Name="_GenerateBlazingStoryAssemblyInfo" BeforeTargets="BeforeCompile;CoreCompile">
-
-    <PropertyGroup>
-      <BlazingStoryAssemblyInfoFile>$(IntermediateOutputPath)$(MSBuildProjectName).BlazingStoryAssemblyInfo.cs</BlazingStoryAssemblyInfoFile>
-    </PropertyGroup>
-
-    <ItemGroup>
-      <BlazingStoryAssemblyAttribute Include="BlazingStory.Internals.Types.ProjectMetaDataAttribute">
-        <_Parameter1>$(MSBuildProjectDirectory)</_Parameter1>
-        <_Parameter2>$(RootNamespace)</_Parameter2>
-      </BlazingStoryAssemblyAttribute>
-    </ItemGroup>
-
-    <WriteCodeFragment AssemblyAttributes="@(BlazingStoryAssemblyAttribute)" Language="$(Language)" OutputFile="$(BlazingStoryAssemblyInfoFile)">
-      <Output TaskParameter="OutputFile" ItemName="Compile" />
-    </WriteCodeFragment>
-  </Target>
-
-  <!--
-  This item group is used to embedd the ".stories.razor" story component files to the assembly resources.
-  This is required to the "Show Code" feature in the "Docs" pages.
-  -->
-  <Target Name="_EmbeddStoriesFilesAsResources" BeforeTargets="BeforeBuild">
-    <ItemGroup>
-      <EmbeddedResource Include="**\*.story.razor" />
-      <EmbeddedResource Include="**\*.stories.razor" />
-    </ItemGroup>
+  <Target Name="_BS_EmbedStoryTemplates" BeforeTargets="AssignTargetPaths" DependsOnTargets="PrepareForRazorComponentGenerate">
+    <_BS_EmbedStoryTemplatesTask
+      RazorComponents="@(RazorComponentWithTargetPath)"
+      RootNamespace="$(RootNamespace)"
+      OutputDir="$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)', 'BlazingStory', 'StoryTemplates'))">
+      <Output TaskParameter="EmbeddedResources" ItemName="EmbeddedResource" />
+    </_BS_EmbedStoryTemplatesTask>
   </Target>
 
   <!--

@@ -15,6 +15,10 @@
     [Parameter]
     public object? DefaultValue { get; set; }
 
+    /// <summary>Gets or sets a value indicating whether the parameter is hidden from the Controls panel and the parameter table of the Docs page. Its argument is still passed to the component.</summary>
+    [Parameter]
+    public bool Hidden { get; set; }
+
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
 
@@ -22,11 +26,13 @@
     {
         if (this.ComponentParameters == null) throw new InvalidOperationException($"The ComponentParameters cascading parameter is required.");
         var parameterName = ParameterExtractor.GetParameterName(this.For);
-        if (this.ComponentParameters.TryGetByName(parameterName, out var parameter))
+        var parameter = this.ComponentParameters.FirstOrDefault(p => p.Name == parameterName);
+        if (parameter != null)
         {
             parameter.Control = this.Control;
             parameter.DefaultValue = this.DefaultValue;
             parameter.UserControllerFragment = this.ChildContent;
+            parameter.Hidden = this.Hidden;
         }
     }
 }

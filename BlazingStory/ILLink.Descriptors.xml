@@ -4,6 +4,8 @@
     <type fullname="BlazingStory.Internals.Components.*" preserve="all" />
     <type fullname="BlazingStory.Internals.Pages.*" preserve="all" />
     <type fullname="BlazingStory.Internals.Events.Args.*" preserve="all" />
+    <type fullname="BlazingStory.Internals.JavaScriptAPI.StoryIndex" preserve="all" />
+    <type fullname="BlazingStory.Internals.JavaScriptAPI.StoryIndexEntry" preserve="all" />
   </assembly>
   <assembly fullname="BlazingStory.Addons.BuiltIns">
     <type fullname="BlazingStory.Addons.BuiltIns.Panel.Actions.ComponentActionEventArgs" preserve="all" />

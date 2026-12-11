@@ -963,6 +963,13 @@ a.menu-item.command-menu-item {
   display: block;
 }
 
+.add-on-panel-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+}
+
 .code-panel {
   position: absolute;
   inset: 0;
@@ -974,11 +981,27 @@ a.menu-item.command-menu-item {
 }
 
 .code-view {
-  overflow-x: auto;
+  display: grid;
+  grid-template-rows: 0fr;
+  align-content: end;
+  transition: grid-template-rows 0.2s ease-out;
+  overflow: hidden;
+}
+.code-view.visible {
+  grid-template-rows: 1fr;
+}
+.code-view .code-view-inner {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.code-view .code-view-content {
+  position: relative;
   background-color: var(--bs-code-back-color);
   padding: 20px;
 }
-.code-view .copy-button {
+.code-view .code-view-content .copy-button {
   color: var(--bs-code-copy-text-color);
   background-color: var(--bs-code-copy-back-color);
 }

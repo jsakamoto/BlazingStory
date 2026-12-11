@@ -1,0 +1,15 @@
+<dl class="hidden-parameter">
+    <dt>VisibleValue</dt>
+    <dd class="visible-value">@this.VisibleValue</dd>
+    <dt>HiddenValue</dt>
+    <dd class="hidden-value">@this.HiddenValue</dd>
+</dl>
+
+@code
+{
+    [Parameter]
+    public string? VisibleValue { get; set; }
+
+    [Parameter]
+    public string? HiddenValue { get; set; }
+}

@@ -14,7 +14,8 @@
                     @bind-SecondPaneSize:after="OnAddonPanelSizeChanged">
 
         <FirstPane>
-            <div class="canvas-container fill stack vertical">
+            @* Preview frames read data-bs-view-mode to know which page shows them. *@
+            <div class="canvas-container fill stack vertical" data-bs-view-mode="story">
 
                 @* -- Toolbar -- *@
                 <ToolBar Visible="this._ToolbarVisibleCommand?.Flag == true">

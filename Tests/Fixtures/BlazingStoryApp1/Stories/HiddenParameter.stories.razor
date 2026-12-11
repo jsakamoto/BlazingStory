@@ -1,0 +1,17 @@
+@attribute [Stories("Examples/UI/HiddenParameter")]
+
+<Stories TComponent="HiddenParameter">
+
+    <ArgType For="_ => _!.HiddenValue" Hidden="true" />
+
+    <Story Name="Default">
+        <Arguments>
+            <Arg For="_ => _!.VisibleValue" Value='"Visible"' />
+            <Arg For="_ => _!.HiddenValue" Value='"Hidden"' />
+        </Arguments>
+        <Template>
+            <HiddenParameter @attributes="context.Args" />
+        </Template>
+    </Story>
+
+</Stories>

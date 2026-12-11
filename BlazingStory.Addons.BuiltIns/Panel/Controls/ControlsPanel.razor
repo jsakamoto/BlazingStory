@@ -24,7 +24,7 @@
         </thead>
 
         <tbody>
-            @foreach (var parameter in this.GetParameters())
+            @foreach (var parameter in this.GetParameters().Where(p => !p.Hidden))
             {
                 var argumentValue = GetArgumentValue(parameter.Name);
                 var key = this.GetKey(parameter);
