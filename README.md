@@ -105,14 +105,6 @@ For details and the latest information, see the upstream repository: <https://gi
 
 .NET SDK 8 or later
 
-## ⚠️ Caveat
-
-Assembly files of a Blazing Story app embed the project file path as metadata.
-
-![](https://raw.githubusercontent.com/jsakamoto/BlazingStory/main/assets/readme-images/project-dir-in-assembly-metadata.png)
-
-If the project path must remain confidential, avoid using Blazing Story.
-
 ## 🙇 Disclaimer
 
 Blazing Story is a personal hobby project and a technical exhibition — it is **not** an officially derived product of Storybook. I plan to keep improving it, but it may be abandoned if I cannot spend enough time on it. Forks and community maintenance are welcome.

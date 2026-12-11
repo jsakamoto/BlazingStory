@@ -1,3 +1,4 @@
+@* The scan timing rules are explained in docs/design/accessibility-panel.md. *@
 @using Microsoft.Extensions.DependencyInjection
 @implements IAsyncDisposable
 @inject IJSRuntime JSRuntime
@@ -9,6 +10,10 @@
     [CascadingParameter]
     protected IServiceProvider Services { get; init; } = default!;
 
+    // Docs pages use the same preview frames, and a pooled frame can move between them and the canvas page.
+    [CascadingParameter]
+    private ViewMode? HostViewMode { get; set; }
+
     private JSModule _JSModule;
 
     private Window? _Window;
@@ -17,7 +22,15 @@
 
     private int _MillisecondsDelay = 100;
 
-    private TaskCompletionSource _Ready = new();
+    private bool _ScanWaiting;
+
+    private int _RenderCount;
+
+    private int _PostedRenderCount = -1;
+
+    private IStory? _PostedStory;
+
+    private bool _Scanning;
 
     private CancellationTokenSource? _cts;
 
@@ -31,58 +44,97 @@
         this._Window = this.Services.GetRequiredService<Window>();
     }
 
-    protected override bool ShouldRender()
-    {
-        if (this._Ready.Task.IsCompleted) this._Ready = new TaskCompletionSource();
-        return base.ShouldRender();
-    }
-
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender && this._Window is not null)
         {
             this._WindowMessageSubscription = await this._Window.SubscribeMessageAsync(OnMessageReceived);
         }
-
-        _cts?.Cancel();
-        _cts?.Dispose();
-        _cts = new CancellationTokenSource();
-        _ = MarkThisComponentReadyAsync(_cts.Token);
+        this._RenderCount++;
+        this.ScheduleScan();
     }
 
     private async Task OnMessageReceived(string? message)
     {
-        if (message == AccessibilityPanelAddon.Message.AskReady)
+        if (message == AccessibilityPanelAddon.Message.RunAxe) this.ScheduleScan();
+        else if (message == AccessibilityPanelAddon.Message.RequestAxeResult)
         {
-            await this._Ready.Task;
-            if (this._Window is not null) await this._Window.PostMessageAsync("parent", AccessibilityPanelAddon.Message.Ready);
-        }
-        else if (message == AccessibilityPanelAddon.Message.RunAxe)
-        {
-            var resultObjectUrl = await this._JSModule.InvokeAsync<string>("run");
-            if (this._Window is not null) await this._Window.PostMessageAsync("parent", AccessibilityPanelAddon.Message.AxeResult + resultObjectUrl);
+            // A waiting or running scan sends its result anyway.
+            if (this._ScanWaiting || this._Scanning) return;
+
+            // Nothing has rendered since the last scan, so its result is still current.
+            if (this._PostedRenderCount == this._RenderCount && this._PostedStory is not null)
+            {
+                try { await this.PostResultAsync(await this._JSModule.InvokeAsync<string>("createLastResultUrl"), this._PostedStory); }
+                catch (JSDisconnectedException) { }
+                catch (ObjectDisposedException) { }
+            }
+            else this.ScheduleScan();
         }
     }
 
-    private async Task MarkThisComponentReadyAsync(CancellationToken token)
+    private async ValueTask PostResultAsync(string resultObjectUrl, IStory story)
+    {
+        if (this._Window is null) return;
+        await this._Window.PostMessageAsync("parent", AccessibilityPanelAddon.Message.AxeResult + resultObjectUrl + " " + story.NavigationPath);
+    }
+
+    /// <summary>
+    /// Scans the story after a short delay. Each call restarts the delay, so a burst of calls ends in one scan.
+    /// </summary>
+    private void ScheduleScan()
+    {
+        this._cts?.Cancel();
+        this._cts?.Dispose();
+        this._cts = new CancellationTokenSource();
+        this._ScanWaiting = true;
+        _ = this.ScanLaterAsync(this._Scanning ? 200 : this._MillisecondsDelay, this._cts.Token);
+    }
+
+    private async Task ScanLaterAsync(int millisecondsDelay, CancellationToken token)
     {
         try
         {
-            await Task.Delay(this._MillisecondsDelay, token);
-            await this._JSModule.EnsureModuleAsync();
-            this._Ready.TrySetResult();
+            await Task.Delay(millisecondsDelay, token);
+            this._ScanWaiting = false;
             this._MillisecondsDelay = 10;
+
+            if (this.HostViewMode is not ViewMode.Story) return;
+
+            // axe can not run twice at the same time.
+            if (this._Scanning) { this.ScheduleScan(); return; }
+
+            this._Scanning = true;
+            try
+            {
+                var story = this.Story;
+                var renderCount = this._RenderCount;
+                var resultObjectUrl = await this._JSModule.InvokeAsync<string>("run");
+
+                // A render during the scan made this result old, and the next scan is already scheduled.
+                if (story is null || renderCount != this._RenderCount)
+                {
+                    await this.JSRuntime.InvokeVoidAsync("URL.revokeObjectURL", resultObjectUrl);
+                    return;
+                }
+                await this.PostResultAsync(resultObjectUrl, story);
+                this._PostedRenderCount = renderCount;
+                this._PostedStory = story;
+            }
+            finally { this._Scanning = false; }
         }
         catch (OperationCanceledException) { }
+        catch (JSDisconnectedException) { }
+        catch (ObjectDisposedException) { }
     }
 
     public async ValueTask DisposeAsync()
     {
         this._Window = null;
-        this._Ready.TrySetCanceled();
         this._WindowMessageSubscription?.Dispose();
-        _cts?.Cancel();
-        _cts?.Dispose();
+        this._cts?.Cancel();
+        this._cts?.Dispose();
+        this._cts = null;
         await this._JSModule.DisposeAsync();
     }
 }

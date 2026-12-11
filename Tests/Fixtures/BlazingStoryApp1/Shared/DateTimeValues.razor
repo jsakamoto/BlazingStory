@@ -1,0 +1,26 @@
+@using System.Globalization
+<dl class="date-time-values">
+    <dt>DateOnly</dt>
+    <dd class="date-only">@(this.DateOnlyValue?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "null")</dd>
+    <dt>TimeOnly</dt>
+    <dd class="time-only">@(this.TimeOnlyValue?.ToString("HH:mm:ss", CultureInfo.InvariantCulture) ?? "null")</dd>
+    <dt>DateTime</dt>
+    <dd class="date-time">@(this.DateTimeValue?.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture) ?? "null")</dd>
+    <dt>DateTimeOffset</dt>
+    <dd class="date-time-offset">@(this.DateTimeOffsetValue?.ToString("yyyy-MM-ddTHH:mm:sszzz", CultureInfo.InvariantCulture) ?? "null")</dd>
+</dl>
+
+@code
+{
+    [Parameter]
+    public DateOnly? DateOnlyValue { get; set; }
+
+    [Parameter]
+    public TimeOnly? TimeOnlyValue { get; set; }
+
+    [Parameter]
+    public DateTime? DateTimeValue { get; set; }
+
+    [Parameter]
+    public DateTimeOffset? DateTimeOffsetValue { get; set; }
+}

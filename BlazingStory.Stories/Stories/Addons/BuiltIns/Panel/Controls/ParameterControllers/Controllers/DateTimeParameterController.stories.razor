@@ -1,0 +1,339 @@
+@using BlazingStory.Addons.BuiltIns.Panel.Controls.ParameterControllers
+@attribute [Stories("Addons/BuiltIns/Panel/Controls/ParameterControllers/Controllers/DateTimeParameterController")]
+
+<Stories TComponent="DateTimeParameterController">
+
+    <Story Name="Nullable DateOnly - No Value">
+        <Template>
+            <Stack>
+                <CascadingValue Value="@(new ParameterControllerContext("key", NullableDateOnly, _ValueNullableDateOnlyNoValue, EventCallback.Factory.Create<ParameterInputEventArgs>(this, arg => _ValueNullableDateOnlyNoValue = arg.Value)))">
+                    <DateTimeParameterController />
+                </CascadingValue>
+                <ResetButton OnClick="() => _ValueNullableDateOnlyNoValue = Unknown.Value" />
+            </Stack>
+            @ValueDisplay(_ValueNullableDateOnlyNoValue)
+        </Template>
+    </Story>
+
+    <Story Name="Nullable DateOnly - Initial Value">
+        <Template>
+            <Stack>
+                <CascadingValue Value="@(new ParameterControllerContext("key", NullableDateOnly, _ValueNullableDateOnlyInitialValue, EventCallback.Factory.Create<ParameterInputEventArgs>(this, arg => _ValueNullableDateOnlyInitialValue = arg.Value)))">
+                    <DateTimeParameterController />
+                </CascadingValue>
+                <ResetButton OnClick="() => _ValueNullableDateOnlyInitialValue = new DateOnly(2026, 6, 4)" />
+            </Stack>
+            @ValueDisplay(_ValueNullableDateOnlyInitialValue)
+        </Template>
+    </Story>
+
+    <Story Name="Nullable DateOnly - Null Value">
+        <Template>
+            <Stack>
+                <CascadingValue Value="@(new ParameterControllerContext("key", NullableDateOnly, _ValueNullableDateOnlyNullValue, EventCallback.Factory.Create<ParameterInputEventArgs>(this, arg => _ValueNullableDateOnlyNullValue = arg.Value)))">
+                    <DateTimeParameterController />
+                </CascadingValue>
+                <ResetButton OnClick="() => _ValueNullableDateOnlyNullValue = null" />
+            </Stack>
+            @ValueDisplay(_ValueNullableDateOnlyNullValue)
+        </Template>
+    </Story>
+
+    <Story Name="Non Nullable DateOnly - No Value">
+        <Template>
+            <Stack>
+                <CascadingValue Value="@(new ParameterControllerContext("key", DateOnly, _ValueDateOnlyNoValue, EventCallback.Factory.Create<ParameterInputEventArgs>(this, arg => _ValueDateOnlyNoValue = arg.Value)))">
+                    <DateTimeParameterController />
+                </CascadingValue>
+                <ResetButton OnClick="() => _ValueDateOnlyNoValue = Unknown.Value" />
+            </Stack>
+            @ValueDisplay(_ValueDateOnlyNoValue)
+        </Template>
+    </Story>
+
+    <Story Name="Non Nullable DateOnly - Initial Value">
+        <Template>
+            <Stack>
+                <CascadingValue Value="@(new ParameterControllerContext("key", DateOnly, _ValueDateOnlyInitialValue, EventCallback.Factory.Create<ParameterInputEventArgs>(this, arg => _ValueDateOnlyInitialValue = arg.Value)))">
+                    <DateTimeParameterController />
+                </CascadingValue>
+                <ResetButton OnClick="() => _ValueDateOnlyInitialValue = new DateOnly(2026, 6, 4)" />
+            </Stack>
+            @ValueDisplay(_ValueDateOnlyInitialValue)
+        </Template>
+    </Story>
+
+    <Story Name="Non Nullable DateOnly - Null Value">
+        <Template>
+            <Stack>
+                <CascadingValue Value="@(new ParameterControllerContext("key", DateOnly, _ValueDateOnlyNullValue, EventCallback.Factory.Create<ParameterInputEventArgs>(this, arg => _ValueDateOnlyNullValue = arg.Value)))">
+                    <DateTimeParameterController />
+                </CascadingValue>
+                <ResetButton OnClick="() => _ValueDateOnlyNullValue = null" />
+            </Stack>
+            @ValueDisplay(_ValueDateOnlyNullValue)
+        </Template>
+    </Story>
+
+    <Story Name="Nullable TimeOnly - No Value">
+        <Template>
+            <Stack>
+                <CascadingValue Value="@(new ParameterControllerContext("key", NullableTimeOnly, _ValueNullableTimeOnlyNoValue, EventCallback.Factory.Create<ParameterInputEventArgs>(this, arg => _ValueNullableTimeOnlyNoValue = arg.Value)))">
+                    <DateTimeParameterController />
+                </CascadingValue>
+                <ResetButton OnClick="() => _ValueNullableTimeOnlyNoValue = Unknown.Value" />
+            </Stack>
+            @ValueDisplay(_ValueNullableTimeOnlyNoValue)
+        </Template>
+    </Story>
+
+    <Story Name="Nullable TimeOnly - Initial Value">
+        <Template>
+            <Stack>
+                <CascadingValue Value="@(new ParameterControllerContext("key", NullableTimeOnly, _ValueNullableTimeOnlyInitialValue, EventCallback.Factory.Create<ParameterInputEventArgs>(this, arg => _ValueNullableTimeOnlyInitialValue = arg.Value)))">
+                    <DateTimeParameterController />
+                </CascadingValue>
+                <ResetButton OnClick="() => _ValueNullableTimeOnlyInitialValue = new TimeOnly(14, 35, 9)" />
+            </Stack>
+            @ValueDisplay(_ValueNullableTimeOnlyInitialValue)
+        </Template>
+    </Story>
+
+    <Story Name="Nullable TimeOnly - Null Value">
+        <Template>
+            <Stack>
+                <CascadingValue Value="@(new ParameterControllerContext("key", NullableTimeOnly, _ValueNullableTimeOnlyNullValue, EventCallback.Factory.Create<ParameterInputEventArgs>(this, arg => _ValueNullableTimeOnlyNullValue = arg.Value)))">
+                    <DateTimeParameterController />
+                </CascadingValue>
+                <ResetButton OnClick="() => _ValueNullableTimeOnlyNullValue = null" />
+            </Stack>
+            @ValueDisplay(_ValueNullableTimeOnlyNullValue)
+        </Template>
+    </Story>
+
+    <Story Name="Non Nullable TimeOnly - No Value">
+        <Template>
+            <Stack>
+                <CascadingValue Value="@(new ParameterControllerContext("key", TimeOnly, _ValueTimeOnlyNoValue, EventCallback.Factory.Create<ParameterInputEventArgs>(this, arg => _ValueTimeOnlyNoValue = arg.Value)))">
+                    <DateTimeParameterController />
+                </CascadingValue>
+                <ResetButton OnClick="() => _ValueTimeOnlyNoValue = Unknown.Value" />
+            </Stack>
+            @ValueDisplay(_ValueTimeOnlyNoValue)
+        </Template>
+    </Story>
+
+    <Story Name="Non Nullable TimeOnly - Initial Value">
+        <Template>
+            <Stack>
+                <CascadingValue Value="@(new ParameterControllerContext("key", TimeOnly, _ValueTimeOnlyInitialValue, EventCallback.Factory.Create<ParameterInputEventArgs>(this, arg => _ValueTimeOnlyInitialValue = arg.Value)))">
+                    <DateTimeParameterController />
+                </CascadingValue>
+                <ResetButton OnClick="() => _ValueTimeOnlyInitialValue = new TimeOnly(14, 35, 0)" />
+            </Stack>
+            @ValueDisplay(_ValueTimeOnlyInitialValue)
+        </Template>
+    </Story>
+
+    <Story Name="Non Nullable TimeOnly - Null Value">
+        <Template>
+            <Stack>
+                <CascadingValue Value="@(new ParameterControllerContext("key", TimeOnly, _ValueTimeOnlyNullValue, EventCallback.Factory.Create<ParameterInputEventArgs>(this, arg => _ValueTimeOnlyNullValue = arg.Value)))">
+                    <DateTimeParameterController />
+                </CascadingValue>
+                <ResetButton OnClick="() => _ValueTimeOnlyNullValue = null" />
+            </Stack>
+            @ValueDisplay(_ValueTimeOnlyNullValue)
+        </Template>
+    </Story>
+
+    <Story Name="Nullable DateTime - No Value">
+        <Template>
+            <Stack>
+                <CascadingValue Value="@(new ParameterControllerContext("key", NullableDateTime, _ValueNullableDateTimeNoValue, EventCallback.Factory.Create<ParameterInputEventArgs>(this, arg => _ValueNullableDateTimeNoValue = arg.Value)))">
+                    <DateTimeParameterController />
+                </CascadingValue>
+                <ResetButton OnClick="() => _ValueNullableDateTimeNoValue = Unknown.Value" />
+            </Stack>
+            @ValueDisplay(_ValueNullableDateTimeNoValue)
+        </Template>
+    </Story>
+
+    <Story Name="Nullable DateTime - Initial Value">
+        <Template>
+            <Stack>
+                <CascadingValue Value="@(new ParameterControllerContext("key", NullableDateTime, _ValueNullableDateTimeInitialValue, EventCallback.Factory.Create<ParameterInputEventArgs>(this, arg => _ValueNullableDateTimeInitialValue = arg.Value)))">
+                    <DateTimeParameterController />
+                </CascadingValue>
+                <ResetButton OnClick="() => _ValueNullableDateTimeInitialValue = new DateTime(2026, 6, 4, 14, 35, 9)" />
+            </Stack>
+            @ValueDisplay(_ValueNullableDateTimeInitialValue)
+        </Template>
+    </Story>
+
+    <Story Name="Nullable DateTime - Null Value">
+        <Template>
+            <Stack>
+                <CascadingValue Value="@(new ParameterControllerContext("key", NullableDateTime, _ValueNullableDateTimeNullValue, EventCallback.Factory.Create<ParameterInputEventArgs>(this, arg => _ValueNullableDateTimeNullValue = arg.Value)))">
+                    <DateTimeParameterController />
+                </CascadingValue>
+                <ResetButton OnClick="() => _ValueNullableDateTimeNullValue = null" />
+            </Stack>
+            @ValueDisplay(_ValueNullableDateTimeNullValue)
+        </Template>
+    </Story>
+
+    <Story Name="Non Nullable DateTime - No Value">
+        <Template>
+            <Stack>
+                <CascadingValue Value="@(new ParameterControllerContext("key", DateTime, _ValueDateTimeNoValue, EventCallback.Factory.Create<ParameterInputEventArgs>(this, arg => _ValueDateTimeNoValue = arg.Value)))">
+                    <DateTimeParameterController />
+                </CascadingValue>
+                <ResetButton OnClick="() => _ValueDateTimeNoValue = Unknown.Value" />
+            </Stack>
+            @ValueDisplay(_ValueDateTimeNoValue)
+        </Template>
+    </Story>
+
+    <Story Name="Non Nullable DateTime - Initial Value">
+        <Template>
+            <Stack>
+                <CascadingValue Value="@(new ParameterControllerContext("key", DateTime, _ValueDateTimeInitialValue, EventCallback.Factory.Create<ParameterInputEventArgs>(this, arg => _ValueDateTimeInitialValue = arg.Value)))">
+                    <DateTimeParameterController />
+                </CascadingValue>
+                <ResetButton OnClick="() => _ValueDateTimeInitialValue = new DateTime(2026, 6, 4, 14, 35, 0)" />
+            </Stack>
+            @ValueDisplay(_ValueDateTimeInitialValue)
+        </Template>
+    </Story>
+
+    <Story Name="Non Nullable DateTime - Null Value">
+        <Template>
+            <Stack>
+                <CascadingValue Value="@(new ParameterControllerContext("key", DateTime, _ValueDateTimeNullValue, EventCallback.Factory.Create<ParameterInputEventArgs>(this, arg => _ValueDateTimeNullValue = arg.Value)))">
+                    <DateTimeParameterController />
+                </CascadingValue>
+                <ResetButton OnClick="() => _ValueDateTimeNullValue = null" />
+            </Stack>
+            @ValueDisplay(_ValueDateTimeNullValue)
+        </Template>
+    </Story>
+
+    <Story Name="Nullable DateTimeOffset - No Value">
+        <Template>
+            <Stack>
+                <CascadingValue Value="@(new ParameterControllerContext("key", NullableDateTimeOffset, _ValueNullableDateTimeOffsetNoValue, EventCallback.Factory.Create<ParameterInputEventArgs>(this, arg => _ValueNullableDateTimeOffsetNoValue = arg.Value)))">
+                    <DateTimeParameterController />
+                </CascadingValue>
+                <ResetButton OnClick="() => _ValueNullableDateTimeOffsetNoValue = Unknown.Value" />
+            </Stack>
+            @ValueDisplay(_ValueNullableDateTimeOffsetNoValue)
+        </Template>
+    </Story>
+
+    <Story Name="Nullable DateTimeOffset - Initial Value">
+        <Template>
+            <Stack>
+                <CascadingValue Value="@(new ParameterControllerContext("key", NullableDateTimeOffset, _ValueNullableDateTimeOffsetInitialValue, EventCallback.Factory.Create<ParameterInputEventArgs>(this, arg => _ValueNullableDateTimeOffsetInitialValue = arg.Value)))">
+                    <DateTimeParameterController />
+                </CascadingValue>
+                <ResetButton OnClick="() => _ValueNullableDateTimeOffsetInitialValue = new DateTimeOffset(2026, 6, 4, 14, 35, 9, TimeSpan.FromHours(9))" />
+            </Stack>
+            @ValueDisplay(_ValueNullableDateTimeOffsetInitialValue)
+        </Template>
+    </Story>
+
+    <Story Name="Nullable DateTimeOffset - Null Value">
+        <Template>
+            <Stack>
+                <CascadingValue Value="@(new ParameterControllerContext("key", NullableDateTimeOffset, _ValueNullableDateTimeOffsetNullValue, EventCallback.Factory.Create<ParameterInputEventArgs>(this, arg => _ValueNullableDateTimeOffsetNullValue = arg.Value)))">
+                    <DateTimeParameterController />
+                </CascadingValue>
+                <ResetButton OnClick="() => _ValueNullableDateTimeOffsetNullValue = null" />
+            </Stack>
+            @ValueDisplay(_ValueNullableDateTimeOffsetNullValue)
+        </Template>
+    </Story>
+
+    <Story Name="Non Nullable DateTimeOffset - No Value">
+        <Template>
+            <Stack>
+                <CascadingValue Value="@(new ParameterControllerContext("key", DateTimeOffset, _ValueDateTimeOffsetNoValue, EventCallback.Factory.Create<ParameterInputEventArgs>(this, arg => _ValueDateTimeOffsetNoValue = arg.Value)))">
+                    <DateTimeParameterController />
+                </CascadingValue>
+                <ResetButton OnClick="() => _ValueDateTimeOffsetNoValue = Unknown.Value" />
+            </Stack>
+            @ValueDisplay(_ValueDateTimeOffsetNoValue)
+        </Template>
+    </Story>
+
+    <Story Name="Non Nullable DateTimeOffset - Initial Value">
+        <Template>
+            <Stack>
+                <CascadingValue Value="@(new ParameterControllerContext("key", DateTimeOffset, _ValueDateTimeOffsetInitialValue, EventCallback.Factory.Create<ParameterInputEventArgs>(this, arg => _ValueDateTimeOffsetInitialValue = arg.Value)))">
+                    <DateTimeParameterController />
+                </CascadingValue>
+                <ResetButton OnClick="() => _ValueDateTimeOffsetInitialValue = new DateTimeOffset(2026, 6, 4, 14, 35, 0, TimeSpan.FromHours(9))" />
+            </Stack>
+            @ValueDisplay(_ValueDateTimeOffsetInitialValue)
+        </Template>
+    </Story>
+
+    <Story Name="Non Nullable DateTimeOffset - Null Value">
+        <Template>
+            <Stack>
+                <CascadingValue Value="@(new ParameterControllerContext("key", DateTimeOffset, _ValueDateTimeOffsetNullValue, EventCallback.Factory.Create<ParameterInputEventArgs>(this, arg => _ValueDateTimeOffsetNullValue = arg.Value)))">
+                    <DateTimeParameterController />
+                </CascadingValue>
+                <ResetButton OnClick="() => _ValueDateTimeOffsetNullValue = null" />
+            </Stack>
+            @ValueDisplay(_ValueDateTimeOffsetNullValue)
+        </Template>
+    </Story>
+
+</Stories>
+
+@code
+{
+    private RenderFragment<object?> ValueDisplay = (value) => @<p>@(value is IFormattable f ? f.ToString(null, System.Globalization.CultureInfo.InvariantCulture) : value?.ToString()) (@(value?.GetType().Name ?? "null"))</p>;
+
+    private readonly IComponentParameter NullableDateOnly = SampleComponent.CreateParameter(nameof(SampleComponent.NullableDateOnly));
+    private object? _ValueNullableDateOnlyNoValue = Unknown.Value;
+    private object? _ValueNullableDateOnlyInitialValue = new DateOnly(2026, 6, 4);
+    private object? _ValueNullableDateOnlyNullValue = null;
+
+    private readonly IComponentParameter DateOnly = SampleComponent.CreateParameter(nameof(SampleComponent.DateOnly));
+    private object? _ValueDateOnlyNoValue = Unknown.Value;
+    private object? _ValueDateOnlyInitialValue = new DateOnly(2026, 6, 4);
+    private object? _ValueDateOnlyNullValue = null;
+
+    private readonly IComponentParameter NullableTimeOnly = SampleComponent.CreateParameter(nameof(SampleComponent.NullableTimeOnly));
+    private object? _ValueNullableTimeOnlyNoValue = Unknown.Value;
+    private object? _ValueNullableTimeOnlyInitialValue = new TimeOnly(14, 35, 9);
+    private object? _ValueNullableTimeOnlyNullValue = null;
+
+    private readonly IComponentParameter TimeOnly = SampleComponent.CreateParameter(nameof(SampleComponent.TimeOnly));
+    private object? _ValueTimeOnlyNoValue = Unknown.Value;
+    private object? _ValueTimeOnlyInitialValue = new TimeOnly(14, 35, 0);
+    private object? _ValueTimeOnlyNullValue = null;
+
+    private readonly IComponentParameter NullableDateTime = SampleComponent.CreateParameter(nameof(SampleComponent.NullableDateTime));
+    private object? _ValueNullableDateTimeNoValue = Unknown.Value;
+    private object? _ValueNullableDateTimeInitialValue = new DateTime(2026, 6, 4, 14, 35, 9);
+    private object? _ValueNullableDateTimeNullValue = null;
+
+    private readonly IComponentParameter DateTime = SampleComponent.CreateParameter(nameof(SampleComponent.DateTime));
+    private object? _ValueDateTimeNoValue = Unknown.Value;
+    private object? _ValueDateTimeInitialValue = new DateTime(2026, 6, 4, 14, 35, 0);
+    private object? _ValueDateTimeNullValue = null;
+
+    private readonly IComponentParameter NullableDateTimeOffset = SampleComponent.CreateParameter(nameof(SampleComponent.NullableDateTimeOffset));
+    private object? _ValueNullableDateTimeOffsetNoValue = Unknown.Value;
+    private object? _ValueNullableDateTimeOffsetInitialValue = new DateTimeOffset(2026, 6, 4, 14, 35, 9, TimeSpan.FromHours(9));
+    private object? _ValueNullableDateTimeOffsetNullValue = null;
+
+    private readonly IComponentParameter DateTimeOffset = SampleComponent.CreateParameter(nameof(SampleComponent.DateTimeOffset));
+    private object? _ValueDateTimeOffsetNoValue = Unknown.Value;
+    private object? _ValueDateTimeOffsetInitialValue = new DateTimeOffset(2026, 6, 4, 14, 35, 0, TimeSpan.FromHours(9));
+    private object? _ValueDateTimeOffsetNullValue = null;
+}

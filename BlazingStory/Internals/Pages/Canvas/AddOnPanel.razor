@@ -30,7 +30,19 @@
                 <CascadingValue Name="Story" Value="this.Story">
                     <CascadingValue @key="panel.Id" Value="panel">
                         <div class="@CssClass("add-on-panel-pane", new { Active = _ActivePanel == panel })">
-                            <DynamicComponent Type="panel.ComponentType" />
+                            @* An exception in an addon panel must not stop the whole app. *@
+                            <ErrorBoundary @ref="this._ErrorBoundaries[panel.Id]">
+                                <ChildContent>
+                                    <DynamicComponent Type="panel.ComponentType" />
+                                </ChildContent>
+                                <ErrorContent>
+                                    <PanelTitle>@panel.Name</PanelTitle>
+                                    <div class="add-on-panel-error">
+                                        <span>This panel stopped because of an error.</span>
+                                        <IconButton Icon="SvgIconType.Reload" Title="Retry" OnClick="() => this._ErrorBoundaries[panel.Id].Recover()" />
+                                    </div>
+                                </ErrorContent>
+                            </ErrorBoundary>
                         </div>
                     </CascadingValue>
                 </CascadingValue>
@@ -63,6 +75,10 @@
 
     private PanelDescriptor? _ActivePanel;
 
+    private readonly Dictionary<Guid, ErrorBoundary> _ErrorBoundaries = [];
+
+    private IStory? _PrevStory;
+
     private SvgIconType ToggleOrientationButtonIcon => this.SplitterOrientation switch
     {
         SplitterOrientation.Horizontal => SvgIconType.RightSidePane,
@@ -73,6 +89,14 @@
     {
         this._Commands = this.Services.GetRequiredService<CommandService>();
         this._ActivePanel = this.GetPanels().FirstOrDefault();
+    }
+
+    protected override void OnParametersSet()
+    {
+        // Give a panel that stopped by an error another chance when the story changes.
+        if (this._PrevStory == this.Story) return;
+        this._PrevStory = this.Story;
+        foreach (var errorBoundary in this._ErrorBoundaries.Values) errorBoundary.Recover();
     }
 
     private IEnumerable<PanelDescriptor> GetPanels()

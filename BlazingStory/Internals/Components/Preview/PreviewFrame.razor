@@ -113,6 +113,8 @@
         static string ToFormattedString(object? obj) => obj switch
         {
             null => "(null)",
+            // The default format of TimeOnly drops the seconds.
+            TimeOnly t => t.ToString("O", CultureInfo.InvariantCulture),
             IFormattable f => f.ToString(format: null, formatProvider: CultureInfo.InvariantCulture),
             _ => obj.ToString() ?? ""
         };

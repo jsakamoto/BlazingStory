@@ -1,0 +1,51 @@
+<table>
+    <thead>
+        <tr>
+            <th>Select</th>
+            <th>No.</th>
+            <th>Name</th>
+            <th>Category</th>
+            <th>Price</th>
+            <th>Quantity</th>
+            <th>Status</th>
+            <th>Note</th>
+            <th>Detail</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        @for (var i = 1; i <= this.RowCount; i++)
+        {
+            var id = $"select-{i}";
+            <tr>
+                <td><input type="checkbox" id="@id" /><label for="@id">Select row @i</label></td>
+                <td>@i</td>
+                <td><strong>Item @i</strong></td>
+                <td><span>Category @(i % 5)</span></td>
+                <td><span>@(i * 100) JPY</span></td>
+                <td><input type="number" aria-label="Quantity of item @i" value="@i" /></td>
+                <td>
+                    <select aria-label="Status of item @i">
+                        <option>Active</option>
+                        <option>Inactive</option>
+                    </select>
+                </td>
+                <td><em>Note for item @i</em></td>
+                <td><a href="#item-@i">Show the detail of item @i</a></td>
+                <td>
+                    <button type="button">Edit item @i</button>
+                    <button type="button">Delete item @i</button>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@code
+{
+    /// <summary>
+    /// The number of rows in the table.
+    /// </summary>
+    [Parameter]
+    public int RowCount { get; set; } = 50;
+}

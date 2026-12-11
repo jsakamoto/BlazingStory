@@ -1,40 +1,42 @@
-@implements IAsyncDisposable
-@inject IJSRuntime JSRuntime
+@inject IServiceProvider AppServices
 
-<pre @key="_RenderGen" class="code-block"><code @ref="_CodeElementRef" class="@($"language-{Language}")">@this.CodeText</code></pre>
+<pre class="code-block"><code class="@($"language-{Language}")">@this._HighlightedCode</code></pre>
 
 @code
 {
+    /// <summary>
+    /// The code to show with syntax highlighting.
+    /// </summary>
     [Parameter]
     public string? CodeText { get; set; }
 
+    /// <summary>
+    /// The name of the language of the code, such as "html" or "razor". The code stays plain if the language is not registered.
+    /// </summary>
     [Parameter]
     public string? Language { get; set; } = "html";
 
-    private int _RenderGen = 0;
+    /// <summary>
+    /// The service provider that the Blazing Story app builds and cascades. It has the languages that Blazing Story needs.
+    /// </summary>
+    [CascadingParameter]
+    internal IServiceProvider? BlazingStoryServices { get; init; }
 
-    private ElementReference _CodeElementRef;
+    private CompositeLanguageRegistry _LanguageRegistry = default!;
 
-    private readonly JSModule _JSModule;
+    private (string? CodeText, string? Language)? _HighlightedFor;
 
-    public CodeBlock()
+    private MarkupString _HighlightedCode;
+
+    protected override void OnInitialized()
     {
-        this._JSModule = JSModuleFactory.Create(() => this.JSRuntime, "js/prism.js");
+        this._LanguageRegistry = new(this.AppServices, this.BlazingStoryServices);
     }
 
-    protected override bool ShouldRender()
+    protected override void OnParametersSet()
     {
-        this._RenderGen++;
-        return true;
-    }
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        await this._JSModule.InvokeVoidAsync("Prism.highlightElement", _CodeElementRef);
-    }
-
-    public async ValueTask DisposeAsync()
-    {
-        await _JSModule.DisposeAsync();
+        if (this._HighlightedFor == (this.CodeText, this.Language)) return;
+        this._HighlightedFor = (this.CodeText, this.Language);
+        this._HighlightedCode = this._LanguageRegistry.Highlight(this.CodeText ?? "", this.Language);
     }
 }

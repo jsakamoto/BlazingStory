@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <!-- Its .stories.razor files cover the folder and file names that the Razor compiler turns into identifiers in a special way. -->
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <Import Project="..\..\..\BlazingStory\Build\BlazingStory.targets" />
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="..\StoryTemplatesLib1.Linked\Linked.stories.razor" Link="Stories\Linked\Linked.stories.razor" />
+  </ItemGroup>
+
+</Project>

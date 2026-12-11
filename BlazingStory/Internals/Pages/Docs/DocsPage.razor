@@ -8,7 +8,8 @@
 }
 <PageTitle>@this._PageTitle</PageTitle>
 
-<div class="docs-page stack vertical">
+@* Preview frames read data-bs-view-mode to know which page shows them. *@
+<div class="docs-page stack vertical" data-bs-view-mode="docs">
 
     <ToolBar Visible="this._Commands.ToolbarVisible?.Flag == true">
         @if (this._Commands.ShowSidebar?.Flag == false)
@@ -130,7 +131,8 @@
 
     private readonly Subscriptions _Subscriptions = new();
 
-    private AddonManager AddonManager => this.Services.GetRequiredService<AddonManager>();
+    // Keep it, because Dispose runs after BlazingStoryApp disposes the service provider when a circuit ends.
+    private AddonManager? AddonManager;
 
     protected override async Task OnParametersSetAsync()
     {
@@ -161,6 +163,7 @@
 
     protected override void OnInitialized()
     {
+        this.AddonManager = this.Services.GetRequiredService<AddonManager>();
         this.AddonManager.GlobalArgumentsChanged += OnGlobalArgumentsChanged;
 
         var commands = this.Services.GetRequiredService<CommandService>();
@@ -184,12 +187,12 @@
 
     private IEnumerable<ToolbarContentDescriptor> GetToolbarContents()
     {
-        return this.AddonManager.GetToolbarContents(ViewMode.Docs);
+        return this.AddonManager?.GetToolbarContents(ViewMode.Docs) ?? [];
     }
 
     private IEnumerable<PanelDescriptor> GetPanels()
     {
-        return this.AddonManager.GetPanels(ViewMode.Docs);
+        return this.AddonManager?.GetPanels(ViewMode.Docs) ?? [];
     }
 
     private Dictionary<string, object?> GetGlobalArguments()
@@ -218,7 +221,7 @@
 
     public void Dispose()
     {
-        this.AddonManager.GlobalArgumentsChanged -= OnGlobalArgumentsChanged;
+        if (this.AddonManager is not null) this.AddonManager.GlobalArgumentsChanged -= OnGlobalArgumentsChanged;
         this._Subscriptions.Dispose();
         if (this._StoryComponent != null)
         {
