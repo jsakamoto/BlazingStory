@@ -10,6 +10,10 @@ Do not commit unless the user asks. When the user asks, the release commit messa
 
 Change `<Version>` in `VersionInfo.props` at the repository root.
 
+`ProjectTemplate/BlazingStory.ProjectTemplates.msbuild` may have a second `<PackageVersion>` line with a
+`Condition` on `$(Version)`. It was added to re-release only the project templates, for example as
+`1.0.0-preview.103.1`. It no longer applies after the version changes, but remove it.
+
 The `VersionInfo.cs` files in `BlazingStory`, `BlazingStory.ToolKit`, and `BlazingStory.Addons.BuiltIns`
 are generated from `VersionInfo.props` during the build. Do not edit them by hand. They are committed,
 so include them in the release commit. `GetBuildTimestamp()` in `BlazingStory/VersionInfo.cs` also
