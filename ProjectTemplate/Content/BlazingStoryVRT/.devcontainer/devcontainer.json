@@ -1,6 +1,8 @@
 {
   "name": "storyvrt",
   "image": "mcr.microsoft.com/playwright:v1.66.0-noble",
+  // Docker on Linux does not define host.docker.internal by itself.
+  "runArgs": ["--add-host=host.docker.internal:host-gateway"],
   "features": {
     //#if (SnapshotsStorage == "aws")
     "ghcr.io/devcontainers/features/aws-cli:1": {},
