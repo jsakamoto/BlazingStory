@@ -16,7 +16,7 @@ export default async function generateStoryIndex(config: FullConfig): Promise<vo
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ ignoreHTTPSErrors: true });
-    await page.goto(new URL("/", baseURL).href);
+    await page.goto(new URL("./", baseURL).href);
     await page.waitForFunction(() => typeof BlazingStory !== "undefined");
     const index = await page.evaluate(() => BlazingStory.getStoryIndex());
 

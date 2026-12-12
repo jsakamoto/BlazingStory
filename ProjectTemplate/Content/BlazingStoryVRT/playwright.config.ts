@@ -1,6 +1,12 @@
 import { defineConfig } from "@playwright/test";
 import { vrtConfig } from "./vrt.config.ts";
 
+// Keep the deployment path when Playwright resolves story URLs.
+const baseURL = new URL(vrtConfig.baseURL);
+if (!baseURL.pathname.endsWith("/")) {
+  baseURL.pathname += "/";
+}
+
 export default defineConfig({
   testDir: "./tests",
   //#if (SnapshotsStorage != "none")
@@ -22,7 +28,7 @@ export default defineConfig({
   reporter: [["html", { open: "never" }]],
   use: {
     // In a container, scripts/host-relay.ts makes a localhost URL reach the host.
-    baseURL: vrtConfig.baseURL,
+    baseURL: baseURL.href,
     ignoreHTTPSErrors: true,
     viewport: { width: 900, height: 600 },
   },
