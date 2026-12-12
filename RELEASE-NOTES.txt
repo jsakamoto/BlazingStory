@@ -1,3 +1,6 @@
+v.1.0.0-preview.103.2
+- Fix: Resolved an issue where the visual regression tests of a project made from the VRT project template did not work with a Blazing Story app served under a subpath, such as a GitHub Pages project site. (PR #163 contributed by @laotoutou)
+
 v.1.0.0-preview.103
 - Feature: Added `ControlType.None`. It shows a parameter in the Controls panel with its current value as text, but with no editor. (Issue #36, PR #152 contributed by @WimVdSElia)
 - Feature: Added the `Hidden` parameter to `<ArgType>`. It hides a parameter from the Controls panel and the parameter table of the Docs page, while its argument is still passed to the component. (Issue #36)
