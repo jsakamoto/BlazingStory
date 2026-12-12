@@ -1,8 +1,8 @@
 ﻿using System.Text.Json;
 
-namespace BlazingStory.E2E.Test._Fixtures;
+namespace BlazingStory.E2E.Test.Shared;
 
-internal record DotNetSDKVersion(string Version, string RollForward, bool AllowPrerelease)
+public record DotNetSDKVersion(string Version, string RollForward, bool AllowPrerelease)
 {
     /// <summary>
     /// Returns the global.json text for this SDK version.

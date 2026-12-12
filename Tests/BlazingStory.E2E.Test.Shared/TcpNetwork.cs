@@ -1,11 +1,11 @@
 ﻿using System.Net.NetworkInformation;
 
-namespace BlazingStory.E2E.Test._Fixtures;
+namespace BlazingStory.E2E.Test.Shared;
 
 /// <summary>
 /// Provides methods to work with TCP network operations.
 /// </summary>
-internal static class TcpNetwork
+public static class TcpNetwork
 {
     /// <summary>
     /// Gets a free TCP port number.

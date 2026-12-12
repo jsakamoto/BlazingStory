@@ -2,7 +2,7 @@ using System.Runtime.Loader;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
-using BlazingStory.E2E.Test._Fixtures;
+using BlazingStory.E2E.Test.Shared;
 using Toolbelt.Diagnostics;
 
 namespace BlazingStory.E2E.Test;

@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using BlazingStory.E2E.Test.Shared;
 using Microsoft.AspNetCore.Builder;
 
 namespace BlazingStory.E2E.Test._Fixtures;

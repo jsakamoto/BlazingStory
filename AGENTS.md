@@ -38,6 +38,7 @@ Samples/                       - Sample applications
 Tests/
   BlazingStory.Test/           - Main test project
   BlazingStory.E2E.Test/       - End-to-end tests that build and run fixture apps
+  BlazingStory.E2E.Test.Shared/ - Helpers shared by the E2E tests and the VRT template test
   Fixtures/                    - Test fixture projects
 build/                         - Custom MSBuild .targets files
 docs/                          - Detailed procedures for agents (see "Task Guides" below)

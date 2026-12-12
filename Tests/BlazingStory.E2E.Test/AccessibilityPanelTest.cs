@@ -1,4 +1,4 @@
-using BlazingStory.E2E.Test._Fixtures;
+using BlazingStory.E2E.Test.Shared;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Playwright;
 

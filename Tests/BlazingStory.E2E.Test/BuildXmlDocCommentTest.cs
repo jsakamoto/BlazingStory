@@ -1,6 +1,6 @@
 using System.Xml.Linq;
 using System.Xml.XPath;
-using BlazingStory.E2E.Test._Fixtures;
+using BlazingStory.E2E.Test.Shared;
 using Toolbelt.Diagnostics;
 
 namespace BlazingStory.E2E.Test;

@@ -2,17 +2,17 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Logging;
 
-namespace BlazingStory.E2E.Test._Fixtures;
+namespace BlazingStory.E2E.Test.Shared;
 
 /// <summary>
 /// Provides a web server that serves the published files of a Blazor WebAssembly app.
 /// </summary>
-internal static class StaticFileServer
+public static class StaticFileServer
 {
     /// <summary>
     /// Starts a web server that serves the static files in the specified folder, and returns index.html for any other path.
     /// </summary>
-    internal static async ValueTask<WebApplication> StartAsync(string webRootPath, string listenUrl)
+    public static async ValueTask<WebApplication> StartAsync(string webRootPath, string listenUrl)
     {
         var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { WebRootPath = webRootPath });
         builder.WebHost.UseUrls(listenUrl);

@@ -1,5 +1,5 @@
 using System.Text.Json;
-using BlazingStory.E2E.Test._Fixtures;
+using BlazingStory.E2E.Test.Shared;
 using Microsoft.Playwright;
 
 namespace BlazingStory.E2E.Test;

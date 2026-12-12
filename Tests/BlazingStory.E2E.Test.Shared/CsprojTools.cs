@@ -1,13 +1,13 @@
 ﻿using System.Text.RegularExpressions;
 
-namespace BlazingStory.E2E.Test._Fixtures;
+namespace BlazingStory.E2E.Test.Shared;
 
-internal static class CsprojTools
+public static class CsprojTools
 {
     /// <summary>
     /// Rewrite the project file to change the target framework and the matching Blazor WebAssembly package versions, and the relative paths to the BlazingStory project and its BlazingStory.targets file into absolute paths.
     /// </summary>
-    internal static void Rewrite(string projDir, string targetFramework, string blazingStoryProjDir)
+    public static void Rewrite(string projDir, string targetFramework, string blazingStoryProjDir)
     {
         var blazingStoryTargetsPath = Path.Combine(blazingStoryProjDir, "Build", "BlazingStory.targets");
         var blazingStoryProjPath = Path.Combine(blazingStoryProjDir, "BlazingStory.csproj");
