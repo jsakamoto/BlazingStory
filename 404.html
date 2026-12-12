@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MyBlazorWasmApp1.Stories</title>
+    <base href="/BlazingStory/" />
+    <link href="_framework/dotnet.lyssrrz2ap.js" rel="preload" as="script" fetchpriority="high" crossorigin="anonymous" integrity="sha256-nXjRjGiq5Fwc43e715hDLRxfcsjuBojNTG/3qLVmBjA=" />
+    <!--
+    If you need to add <link> or <script> elements to include CSS or JavaScript files 
+    for canvas views of your Stories, 
+    YOU SHOULD DO THAT IN THE "iframe.html" FILE, NOT HERE.
+    -->
+    <link rel="stylesheet" href="css/blazor-ui.css" />
+    <script type="importmap">{
+  "imports": {
+    "./_content/BlazingStory/BlazingStory.lib.module.js": "./_content/BlazingStory/BlazingStory.ej9xdi73o4.lib.module.js",
+    "./_framework/dotnet.js": "./_framework/dotnet.lyssrrz2ap.js",
+    "./_framework/dotnet.native.js": "./_framework/dotnet.native.3n8y5qm9eh.js",
+    "./_framework/dotnet.runtime.js": "./_framework/dotnet.runtime.er77secmon.js"
+  },
+  "scopes": {},
+  "integrity": {
+    "./_content/BlazingStory/BlazingStory.ej9xdi73o4.lib.module.js": "sha256-ipOw4S/Bi5FeWvJPn8tRz9lI/2tKZ6Ah3oXKCEShnCI=",
+    "./_content/BlazingStory/BlazingStory.lib.module.js": "sha256-ipOw4S/Bi5FeWvJPn8tRz9lI/2tKZ6Ah3oXKCEShnCI=",
+    "./_framework/dotnet.js": "sha256-nXjRjGiq5Fwc43e715hDLRxfcsjuBojNTG/3qLVmBjA=",
+    "./_framework/dotnet.lyssrrz2ap.js": "sha256-nXjRjGiq5Fwc43e715hDLRxfcsjuBojNTG/3qLVmBjA=",
+    "./_framework/dotnet.native.3n8y5qm9eh.js": "sha256-P82ac4m8+DMnUqr2pC9eH6sP9kN17xdK/Zzh+OIhwi8=",
+    "./_framework/dotnet.native.js": "sha256-P82ac4m8+DMnUqr2pC9eH6sP9kN17xdK/Zzh+OIhwi8=",
+    "./_framework/dotnet.runtime.er77secmon.js": "sha256-9gh2lBvX2GO80YcJjiqlkvTqf7geSLspIBdC3d43do0=",
+    "./_framework/dotnet.runtime.js": "sha256-9gh2lBvX2GO80YcJjiqlkvTqf7geSLspIBdC3d43do0="
+  }
+}</script>
+</head>
+
+<body>
+    <div id="app">
+        <div class="loading-progress">
+            <svg>
+                <circle r="40%" cx="50%" cy="50%" />
+                <circle r="40%" cx="50%" cy="50%" />
+            </svg>
+            <div class="text"></div>
+            <img src="_content/BlazingStory/images/icon.min.svg" />
+        </div>
+    </div>
+
+    <div id="blazor-error-ui">
+        An unhandled error has occurred.
+        <a href="" class="reload">Reload</a>
+        <a class="dismiss">🗙</a>
+    </div>
+
+    <!--
+    If you need to add <script> elements to include JavaScript files for canvas views of your Stories, 
+    YOU SHOULD DO THAT IN THE "iframe.html" FILE, NOT HERE.
+    -->
+    <script src="_framework/blazor.webassembly.js" autostart="false"></script>
+    <script src="brotliloader.min.js" type="module"></script>
+</body>
+
+</html>
