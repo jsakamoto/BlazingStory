@@ -39,6 +39,7 @@ Tests/
   BlazingStory.Test/           - Main test project
   BlazingStory.E2E.Test/       - End-to-end tests that build and run fixture apps
   BlazingStory.E2E.Test.Shared/ - Helpers shared by the E2E tests and the VRT template test
+  BlazingStory.VRTTemplate.Test/ - Tests of the project that the VRT project template makes
   Fixtures/                    - Test fixture projects
 build/                         - Custom MSBuild .targets files
 docs/                          - Detailed procedures for agents (see "Task Guides" below)
@@ -233,3 +234,25 @@ listed only when a new major version is out. The tag of the Playwright image in 
 must match the version of `@playwright/test`, so update both together.
 
 To try it locally, run `dotnet .github/scripts/CheckVrtTemplateDeps.cs --dry-run` from the repository root.
+
+## Testing the VRT Project Template
+
+`Tests/BlazingStory.VRTTemplate.Test` makes a project from the VRT project template with no snapshot
+storage, and runs its VRT against the `BlazingStoryApp3` fixture. The fixture is published and served on
+the host, and the VRT runs in a container of the Playwright image that the project's `devcontainer.json`
+names. The test checks that the baselines are made, that the VRT passes, and that it fails after the
+CSS of the app changes. The cloud storage options are not run, because they need real accounts. Instead,
+another test makes a project for each storage option and runs `tsc --noEmit` on it in the same image.
+It is a separate project, so that a run of the E2E tests does not include it.
+
+It needs Docker. The first run downloads the Playwright image (about 2 GB).
+
+```
+cd Tests/BlazingStory.VRTTemplate.Test
+dotnet test
+```
+
+In a container, `localhost` is the container itself. So the VRT project relays a `localhost` URL to
+`host.docker.internal` (`scripts/host-relay.ts`). It does not rewrite the URL to `host.docker.internal`,
+because the browser treats a plain HTTP page as secure only on `localhost`, and the .NET WebAssembly
+runtime does not start on an insecure page.

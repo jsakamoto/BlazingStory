@@ -28,6 +28,7 @@
     <Project Path="Tests/BlazingStory.McpServer.Test/BlazingStory.McpServer.Test.csproj" />
     <Project Path="Tests/BlazingStory.Test.Shared/BlazingStory.Test.Shared.csproj" />
     <Project Path="Tests/BlazingStory.Test/BlazingStory.Test.csproj" />
+    <Project Path="Tests/BlazingStory.VRTTemplate.Test/BlazingStory.VRTTemplate.Test.csproj" />
   </Folder>
   <Folder Name="/Tests/Fixtures/">
     <Project Path="Tests/Fixtures/BlazingStoryApp1/BlazingStoryApp1.csproj" />
