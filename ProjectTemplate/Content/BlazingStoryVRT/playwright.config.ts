@@ -1,8 +1,5 @@
 import { defineConfig } from "@playwright/test";
-import { existsSync } from "node:fs";
 import { vrtConfig } from "./vrt.config.ts";
-
-const baseURL = vrtConfig.baseURL;
 
 export default defineConfig({
   testDir: "./tests",
@@ -24,9 +21,8 @@ export default defineConfig({
   workers: 4,
   reporter: [["html", { open: "never" }]],
   use: {
-    baseURL: existsSync("/.dockerenv") || existsSync("/run/.containerenv") ?
-      baseURL.replace("localhost", "host.docker.internal") :
-      baseURL,
+    // In a container, scripts/host-relay.ts makes a localhost URL reach the host.
+    baseURL: vrtConfig.baseURL,
     ignoreHTTPSErrors: true,
     viewport: { width: 900, height: 600 },
   },

@@ -8,19 +8,22 @@
 //      through such a check and Playwright would then silently create a fresh
 //      local baseline for any story whose team baseline was never downloaded.
 //      Skip with VRT_SKIP_CLOUD=1 (e.g. for offline work).
-//   2. Regenerate tests/stories.json from the running app (gen-stories.ts).
+//   2. In a container, start the relay to the host (host-relay.ts).
+//   3. Regenerate tests/stories.json from the running app (gen-stories.ts).
 //#else
-// It regenerates tests/stories.json from the running app (gen-stories.ts).
+// In a container, it starts the relay to the host (host-relay.ts). Then it
+// regenerates tests/stories.json from the running app (gen-stories.ts).
 //#endif
 
 import type { FullConfig } from "@playwright/test";
 import generateStoryIndex from "./gen-stories.ts";
+import { startHostRelay } from "./host-relay.ts";
 //#if (SnapshotsStorage != "none")
 import { pullMissingBaselines } from "./snapshot-sync.ts";
 import { storageAdapter } from "./snapshot-storage.ts";
 //#endif
 
-export default async function globalSetup(config: FullConfig): Promise<void> {
+export default async function globalSetup(config: FullConfig): Promise<() => Promise<void>> {
 //#if (SnapshotsStorage != "none")
   if (process.env.VRT_SKIP_CLOUD === "1") {
     console.log("[vrt-cloud] VRT_SKIP_CLOUD=1, skipping baseline download");
@@ -37,5 +40,10 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
     }
   }
 //#endif
+  const relay = await startHostRelay(config.projects[0].use.baseURL!);
   await generateStoryIndex(config);
+  // Playwright runs the returned function as the global teardown.
+  return async () => {
+    relay?.close();
+  };
 }

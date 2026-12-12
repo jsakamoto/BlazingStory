@@ -37,6 +37,6 @@ export const vrtConfig = {
 
   //#endif
   // Where the Blazing Story app under test is running, as seen from the host.
-  // Rewriting the hostname for in-container runs is playwright.config.ts's job.
+  // In a container, scripts/host-relay.ts relays a localhost URL to the host.
   baseURL: process.env.VRT_BASE_URL ?? "STORY_APP_BASE_URL",
 };

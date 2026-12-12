@@ -10,6 +10,8 @@ Visual Regression Testing (VRT) for a [Blazing Story](https://github.com/jsakamo
 
 Screenshots can vary slightly between machines and operating systems, so for stable, reproducible snapshots we recommend always running the VRT in the same container. For that purpose, this project ships a Dev Container configuration file (`.devcontainer/devcontainer.json`). If you use VS Code, just "Reopen in Container" for this folder, and you can run the VRT in a consistent container environment right away. This Dev Container also comes with the Google Cloud CLI (`gcloud`) pre-installed.
 
+Inside the container, `localhost` means the container itself, not your machine. So when the app URL uses `localhost`, each test run relays that port to the same port on your machine (`host.docker.internal`). The browser still opens `localhost`, which matters because a Blazor WebAssembly app does not start on a plain HTTP URL with any other host name. If the port is already in use in the container, the relay is skipped and the app there is tested. Set `VRT_SKIP_HOST_RELAY=1` to turn the relay off.
+
 ## Requirements
 
 - Node.js 24 or later
