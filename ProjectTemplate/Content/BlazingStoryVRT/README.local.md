@@ -61,7 +61,7 @@ npm test
 
 - Every test run reads the story index from the running app and generates one test per story. The story list is materialized into `tests/stories.json`; to refresh it without running any tests (e.g. after adding stories), run `npm run stories:gen`.
 - The baselines live in `tests/vrt.spec.ts-snapshots/` on this machine only. To accept an intentional UI change as the new baseline, run `npm run snapshots:update` again. Each file is named `<story id>-<platform>.png`, so a screenshot is only ever compared against a baseline captured on the same platform.
-- Every run writes an HTML report to `playwright-report/index.html`. When pixels differ, open it in a browser to compare the baseline, the new screenshot, and the diff. `npm run test:open` runs the tests and opens it in one step.
+- Every run writes an HTML report to `playwright-report/index.html`. When pixels differ, open it in a browser to compare the baseline, the new screenshot, and the diff. `npm run test:open` runs the tests, and when they fail, it serves the report on a local URL (`playwright show-report`). Press Ctrl+C to stop it.
 
 ## Tuning
 

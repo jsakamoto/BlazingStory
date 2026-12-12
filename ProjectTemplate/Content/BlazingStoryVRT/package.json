@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "test": "playwright test",
-    "test:open": "playwright test & start  \"\" \"playwright-report/index.html\"",
+    "test:open": "playwright test || playwright show-report",
     "snapshots:update": "playwright test --update-snapshots",
     //#if (SnapshotsStorage != "none")
     "snapshots:pull": "node scripts/snapshots-pull.ts",

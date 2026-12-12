@@ -69,7 +69,7 @@ npm test
 - Baselines missing locally are downloaded from the cloud storage automatically before every test run, which is convenient on CI or a fresh clone. You can also download them explicitly with `npm run snapshots:pull`.
 - After updating baselines (`npm run snapshots:update`), upload them again with `npm run snapshots:push`.
 - The baselines live in `tests/vrt.spec.ts-snapshots/`: that is what `snapshots:pull` downloads into and what `snapshots:push` uploads from. Each file is named `<story id>-<platform>.png`, so a screenshot is only ever compared against a baseline captured on the same platform, and one bucket can hold the linux / win32 / darwin sets side by side.
-- Every run writes an HTML report to `playwright-report/index.html`. When pixels differ, open it in a browser to compare the baseline, the new screenshot, and the diff. `npm run test:open` runs the tests and opens it in one step.
+- Every run writes an HTML report to `playwright-report/index.html`. When pixels differ, open it in a browser to compare the baseline, the new screenshot, and the diff. `npm run test:open` runs the tests, and when they fail, it serves the report on a local URL (`playwright show-report`). Press Ctrl+C to stop it.
 
 ## Tuning
 
