@@ -1,0 +1,29 @@
+name: vrt-template-deps
+
+on:
+  schedule:
+    - cron: "0 0 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      # Checkout the code
+      - uses: actions/checkout@v7.0.1
+
+      # Install .NET SDK
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: "11.0.x"
+
+      # Open, update, or close the issue about the npm packages of the VRT project template
+      - name: Check the npm packages of the VRT project template
+        run: dotnet .github/scripts/CheckVrtTemplateDeps.cs
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

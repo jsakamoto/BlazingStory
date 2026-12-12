@@ -221,3 +221,14 @@ dotnet test --settings .settings/4-test-workers.runsettings
 
 A full run takes about 4 to 9 minutes. On the first run, the first test that uses a browser
 downloads Chromium for Playwright.
+
+## npm Packages of the VRT Project Template
+
+`ProjectTemplate/Content/BlazingStoryVRT` makes a Node.js project, and Dependabot cannot read its
+`package.json` because of the `//#if` lines for `dotnet new`. Instead, the `vrt-template-deps` workflow
+runs `.github/scripts/CheckVrtTemplateDeps.cs` every week. It opens or updates an issue that lists the
+outdated packages, and closes the issue when all of them are up to date. A package with a caret range is
+listed only when a new major version is out. The tag of the Playwright image in `.devcontainer/devcontainer.json`
+must match the version of `@playwright/test`, so update both together.
+
+To try it locally, run `dotnet .github/scripts/CheckVrtTemplateDeps.cs --dry-run` from the repository root.
