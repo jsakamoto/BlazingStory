@@ -7,7 +7,9 @@
       "node"
     ],
     "strict": true,
-    "esModuleInterop": true,
+    // Node.js runs these .ts files by stripping the types, so allow only syntax it can strip.
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
     "skipLibCheck": true,
     "noEmit": true,
     "allowImportingTsExtensions": true

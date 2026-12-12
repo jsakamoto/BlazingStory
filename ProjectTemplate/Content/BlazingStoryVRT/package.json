@@ -15,17 +15,17 @@
   },
   "devDependencies": {
     //#if (SnapshotsStorage == "aws")
-    "@aws-sdk/client-s3": "^3.1089.0",
+    "@aws-sdk/client-s3": "^3.1189.0",
     //#endif
     //#if (SnapshotsStorage == "azure")
-    "@azure/identity": "^4.13.1",
-    "@azure/storage-blob": "^12.33.0",
+    "@azure/identity": "^4.14.1",
+    "@azure/storage-blob": "^12.34.0",
     //#endif
     //#if (SnapshotsStorage == "gcp")
-    "@google-cloud/storage": "^7.21.0",
+    "@google-cloud/storage": "^9.0.0",
     //#endif
-    "@playwright/test": "1.61.1",
-    "@types/node": "^26.0.0",
-    "typescript": "^5.8.0"
+    "@playwright/test": "1.66.0",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.0.2"
   }
 }

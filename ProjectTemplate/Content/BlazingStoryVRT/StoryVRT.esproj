@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.VisualStudio.JavaScript.Sdk/1.0.6098695">
+<Project Sdk="Microsoft.VisualStudio.JavaScript.Sdk/1.0.7204101">
   <PropertyGroup>
     <ShouldRunBuildScript>false</ShouldRunBuildScript>
   </PropertyGroup>

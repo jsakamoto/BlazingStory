@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { StoryIndexEntry } from "../types/blazing-story.js";
+import type { StoryIndexEntry } from "../types/blazing-story.ts";
 
 // tests/stories.json is written ahead of time by scripts/gen-stories.ts (from
 // Playwright's globalSetup). Reading it synchronously here lets each story be
