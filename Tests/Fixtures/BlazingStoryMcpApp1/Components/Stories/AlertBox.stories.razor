@@ -1,6 +1,6 @@
 ﻿@attribute [Stories("Components/AlertBox")]
 
-<Stories TComponent="AlertBox">
+<Stories TComponent="AlertBox" Tags="beta">
     <ArgType For="_ => _.Severity" Control="ControlType.Select" />
 
     <Story Name="Info">
@@ -16,7 +16,7 @@
         </Template>
     </Story>
 
-    <Story Name="Warning">
+    <Story Name="Warning" Tags="!beta, stable">
         <Description>
             A warning alert. Use it when something needs the user's attention but is not yet a failure.
         </Description>

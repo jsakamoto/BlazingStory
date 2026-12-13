@@ -6,4 +6,5 @@
 /// <param name="ComponentName">The name of the component.</param>
 /// <param name="ComponentType">The full name of the component type, including its namespace.</param>
 /// <param name="Summary">A brief description of the component's purpose and functionality.</param>
-public record ComponentSummary(string ComponentName, string ComponentType, string Summary);
+/// <param name="Tags">The tags of the component, such as "beta" or "experimental".</param>
+public record ComponentSummary(string ComponentName, string ComponentType, string Summary, IReadOnlyList<string> Tags);
