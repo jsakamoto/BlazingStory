@@ -1,8 +1,9 @@
+using BlazingStory.Abstractions;
 using BlazingStory.Types;
 
 namespace BlazingStory.Internals.Models;
 
-public class NavigationTreeItem : INavigationPath
+public class NavigationTreeItem : INavigationPath, INavigationItem
 {
     internal NavigationItemType Type { get; set; }
 
@@ -21,6 +22,25 @@ public class NavigationTreeItem : INavigationPath
     internal bool Expanded { get; set; } = false;
 
     internal List<NavigationTreeItem> SubItems { get; } = new();
+
+    internal NavigationTreeItem? Parent { get; set; }
+
+    internal IStory? Story { get; set; }
+
+    NavigationItemType INavigationItem.Type => this.Type;
+
+    string INavigationItem.Caption => this.Caption;
+
+    // The item of a container or a component has no navigation path of its own.
+    string INavigationItem.NavigationPath => this.NavigationPath == ""
+        ? Services.Navigation.NavigationPath.Create(string.Join('/', this.PathSegments.Append(this.Caption)))
+        : this.NavigationPath.Split('/', 3)[^1];
+
+    IReadOnlyList<string> INavigationItem.Tags => this.Tags;
+
+    INavigationItem? INavigationItem.Parent => this.Parent;
+
+    IStory? INavigationItem.Story => this.Story;
 
     internal NavigationTreeItem()
     {

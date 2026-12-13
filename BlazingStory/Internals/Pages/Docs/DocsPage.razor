@@ -22,12 +22,14 @@
         @{
 #pragma warning disable IL2111
         }
-        @foreach (var toolbarContent in this.GetToolbarContents())
-        {
-            <CascadingValue @key="toolbarContent.Id" Value="toolbarContent.Globals">
-                <DynamicComponent Type="toolbarContent.ComponentType" />
-            </CascadingValue>
-        }
+        <CascadingValue TValue="INavigationItem" Value="this._CurrentNavigationItem">
+            @foreach (var toolbarContent in this.GetToolbarContents())
+            {
+                <CascadingValue @key="toolbarContent.Id" Value="toolbarContent.Globals">
+                    <DynamicComponent Type="toolbarContent.ComponentType" />
+                </CascadingValue>
+            }
+        </CascadingValue>
         @{
 #pragma warning restore IL2111
         }
@@ -119,6 +121,8 @@
 
     private string? _CurrentNavigationPath;
 
+    private INavigationItem? _CurrentNavigationItem;
+
     private ElementReference _DocsMainElement;
 
     private bool _ResetScrollTopRequired = false;
@@ -149,6 +153,7 @@
             }
 
             this._CurrentNavigationPath = this.RouteData.Parameter;
+            this._CurrentNavigationItem = this.Services.GetRequiredService<NavigationService>().TryGetActiveNavigationItem(this.RouteData, out var item, out var _) ? item : null;
             var navigationPath = Regex.Replace(this.RouteData.Parameter, "--docs$", "");
             if (!this.StoriesStore.TryGetComponentByPath(navigationPath, out var component)) return;
 

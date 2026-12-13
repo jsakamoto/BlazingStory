@@ -1,4 +1,5 @@
-﻿using BlazingStory.Internals.Models;
+﻿using BlazingStory.Abstractions;
+using BlazingStory.Internals.Models;
 using BlazingStory.Internals.Services.Navigation;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;

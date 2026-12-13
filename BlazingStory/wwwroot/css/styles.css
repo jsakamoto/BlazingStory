@@ -555,6 +555,17 @@ body *:hover {
   position: absolute;
   left: 0;
 }
+.navigation-list .navigation-list-items .item .item-labels {
+  padding: 0 8px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.navigation-list .navigation-list-items .navigation-list-error {
+  padding: 6px 20px;
+  font-size: 13px;
+  color: var(--bs-dimmed-text-color);
+}
 .navigation-list .navigation-list-actions {
   margin-top: 8px;
 }
@@ -620,6 +631,13 @@ body *:hover {
 }
 .navigation-tree .caption .action .icon, .navigation-tree .caption .action .text {
   padding-top: 1.8px;
+}
+.navigation-tree .caption .action .item-labels {
+  margin-left: auto;
+  padding: 0 8px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
 .navigation-tree .caption .action:hover, .navigation-tree .caption button.action:focus {
   background-color: var(--bs-hover-light-back-color);

@@ -65,6 +65,19 @@
                     }
                 }
             }
+
+            .item-labels {
+                padding: 0 8px;
+                display: flex;
+                align-items: center;
+                gap: 4px;
+            }
+        }
+
+        .navigation-list-error {
+            padding: 6px 20px;
+            font-size: 13px;
+            color: var(--bs-dimmed-text-color);
         }
     }
 

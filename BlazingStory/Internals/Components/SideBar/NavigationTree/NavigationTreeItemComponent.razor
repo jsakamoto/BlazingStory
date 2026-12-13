@@ -1,4 +1,6 @@
-﻿@inject NavigationManager NavigationManager
+﻿@using BlazingStory.Addons
+@using BlazingStory.Addons.Internals
+@inject NavigationManager NavigationManager
 
 <div class="navigation-tree">
     @if (this.Item != null)
@@ -63,6 +65,11 @@
         <span class="text">
             @item.Caption
         </span>
+        @{ var itemLabels = this._AddonManager?.RenderItemLabels(item, ItemLabelLocation.NavigationTree); }
+        @if (itemLabels != null)
+        {
+            <span class="item-labels">@itemLabels</span>
+        }
     </text>
     ;
 
@@ -86,9 +93,12 @@
 
     private NavigationService? _NavigationService;
 
+    private AddonManager? _AddonManager;
+
     protected override void OnInitialized()
     {
         this._NavigationService = this.Services.GetRequiredService<NavigationService>();
+        this._AddonManager = this.Services.GetRequiredService<AddonManager>();
     }
 
     private async Task ToggleItemExpansion(NavigationTreeItem item)

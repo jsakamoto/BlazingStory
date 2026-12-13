@@ -1,3 +1,4 @@
+using BlazingStory.Abstractions;
 using System.Diagnostics.CodeAnalysis;
 using BlazingStory.Internals.Models;
 using BlazingStory.Types;
@@ -165,9 +166,16 @@ internal class NavigationService
     /// <summary>
     /// Returns the list of recently visited navigation items from history.
     /// </summary>
-    internal ValueTask<IEnumerable<NavigationListItem>> GetHistoryItemsAsync()
+    internal async ValueTask<IEnumerable<NavigationListItem>> GetHistoryItemsAsync()
     {
-        return this._NavigationHistory.GetItemsAsync();
+        var historyItems = await this._NavigationHistory.GetItemsAsync();
+        foreach (var historyItem in historyItems.Where(historyItem => historyItem.Item == null))
+        {
+            // A history item of a story shows its component, and its navigation path is the one of the first Docs or story.
+            var treeItem = this._Root.EnumAll().FirstOrDefault(item => item.NavigationPath == historyItem.NavigationPath);
+            historyItem.Item = historyItem.Type == NavigationItemType.Story ? treeItem?.Parent : treeItem;
+        }
+        return historyItems;
     }
 
     /// <summary>

@@ -46,6 +46,14 @@
             .icon, .text {
                 padding-top: 1.8px;
             }
+
+            .item-labels {
+                margin-left: auto;
+                padding: 0 8px;
+                display: flex;
+                align-items: center;
+                gap: 4px;
+            }
         }
 
         .action:hover, button.action:focus {
