@@ -54,7 +54,8 @@ internal class NavigationTreeBuilder
                 Type = NavigationItemType.Docs,
                 NavigationPath = "/docs/" + NavigationPath.Create(component.Title, "Docs"),
                 PathSegments = pathSegments,
-                Caption = "Docs"
+                Caption = "Docs",
+                Tags = component.Tags
             };
             componentNode.SubItems.Add(docsNode);
 
@@ -65,7 +66,8 @@ internal class NavigationTreeBuilder
                     Type = NavigationItemType.Story,
                     NavigationPath = "/story/" + story.NavigationPath,
                     PathSegments = pathSegments,
-                    Caption = story.Name
+                    Caption = story.Name,
+                    Tags = story.Tags
                 });
             componentNode.SubItems.AddRange(storyNodes);
         }

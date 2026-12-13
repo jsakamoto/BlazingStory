@@ -16,6 +16,8 @@ public class NavigationTreeItem : INavigationPath
 
     internal IEnumerable<string> PathSegments { get; set; } = Enumerable.Empty<string>();
 
+    internal IReadOnlyList<string> Tags { get; set; } = [];
+
     internal bool Expanded { get; set; } = false;
 
     internal List<NavigationTreeItem> SubItems { get; } = new();
