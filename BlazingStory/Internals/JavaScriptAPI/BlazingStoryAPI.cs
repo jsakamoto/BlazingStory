@@ -1,4 +1,5 @@
-﻿using BlazingStory.Internals.Models;
+﻿using BlazingStory.Abstractions;
+using BlazingStory.Internals.Models;
 using BlazingStory.Internals.Services.Navigation;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
@@ -58,6 +59,6 @@ internal class BlazingStoryAPI
             NavigationItemType.CustomPage => (string.Join("/", item.PathSegments.Append(item.Caption)), item.Caption, "docs"),
             _ => throw new InvalidOperationException($"Unexpected NavigationItemType: {item.Type}")
         };
-        return new StoryIndexEntry { Id = id, Title = title, Name = name, Type = type };
+        return new StoryIndexEntry { Id = id, Title = title, Name = name, Type = type, Tags = item.Tags };
     }
 }

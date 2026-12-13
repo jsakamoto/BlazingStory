@@ -1,10 +1,12 @@
 using System.Diagnostics.CodeAnalysis;
+using BlazingStory.Abstractions;
+using Microsoft.AspNetCore.Components;
 using static System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes;
 
 namespace BlazingStory.Addons.Internals;
 
 /// <summary>
-/// Manages the registration and retrieval of addon toolbar content, panels, and preview decorators.
+/// Manages the registration and retrieval of addon toolbar content, panels, preview decorators, and item labels.
 /// </summary>
 internal class AddonManager : IAddonBuilder, IDisposable
 {
@@ -13,6 +15,8 @@ internal class AddonManager : IAddonBuilder, IDisposable
     private readonly List<PanelDescriptor> _panels = [];
 
     private readonly List<PreviewDecoratorDescriptor> _previewDecorators = [];
+
+    private readonly List<ItemLabelDescriptor> _itemLabels = [];
 
     internal event EventHandler? GlobalArgumentsChanged;
 
@@ -46,6 +50,35 @@ internal class AddonManager : IAddonBuilder, IDisposable
     {
         var previewDecoratorDescriptor = new PreviewDecoratorDescriptor(typeof(TPreviewDecoratorComponent));
         this._previewDecorators.Add(previewDecoratorDescriptor);
+    }
+
+    void IAddonBuilder.AddItemLabel<[DynamicallyAccessedMembers(All)] TItemLabelComponent>(int order, Func<INavigationItem, ItemLabelLocation, bool> match)
+    {
+        // Keep the list sorted by order, and keep the registration order for the same order.
+        var index = this._itemLabels.FindLastIndex(x => x.Order <= order) + 1;
+        this._itemLabels.Insert(index, new ItemLabelDescriptor(order, match, typeof(TItemLabelComponent)));
+    }
+
+    /// <summary>
+    /// Returns a fragment that renders the item labels that match the given item and location, or <c>null</c> if none match.
+    /// </summary>
+    /// <param name="item">The navigation item to render the labels for.</param>
+    /// <param name="location">The place where the labels are rendered.</param>
+    internal RenderFragment? RenderItemLabels(INavigationItem item, ItemLabelLocation location)
+    {
+        var itemLabels = this._itemLabels.Where(x => x.Match(item, location)).ToArray();
+        if (itemLabels.Length == 0) return null;
+        return builder =>
+        {
+            foreach (var itemLabel in itemLabels)
+            {
+                builder.OpenComponent(0, itemLabel.ComponentType);
+                builder.SetKey(itemLabel);
+                builder.AddComponentParameter(1, nameof(IItemLabel.Item), item);
+                builder.AddComponentParameter(2, nameof(IItemLabel.Location), location);
+                builder.CloseComponent();
+            }
+        };
     }
 
     /// <summary>

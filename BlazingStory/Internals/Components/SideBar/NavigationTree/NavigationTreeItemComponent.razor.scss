@@ -1,10 +1,10 @@
 ﻿.navigation-tree {
-    min-width: 100%;
-    display: inline-flex;
+    // Keep the tree as wide as the sidebar, so that a long caption is cut off with an ellipsis instead.
+    display: flex;
     flex-direction: column;
 
     .navigation-tree-item {
-        display: inline-flex;
+        display: flex;
         flex-direction: column;
         overflow: hidden;
         border-radius: 4px;
@@ -33,8 +33,13 @@
             display: flex;
             flex-wrap: nowrap;
             flex: 1;
+            min-width: 0;
             appearance: none;
             text-decoration: none;
+
+            .chevron, .icon {
+                flex-shrink: 0;
+            }
 
             .icon {
                 svg {
@@ -45,6 +50,21 @@
 
             .icon, .text {
                 padding-top: 1.8px;
+            }
+
+            .text {
+                min-width: 0;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
+            .item-labels {
+                margin-left: auto;
+                flex-shrink: 0;
+                padding: 0 8px 0 6px;
+                display: flex;
+                align-items: center;
+                gap: 4px;
             }
         }
 
@@ -104,7 +124,7 @@
     }
 
     .expanded > .sub-items {
-        display: inline-flex;
+        display: flex;
         flex-direction: column;
     }
     //

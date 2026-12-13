@@ -52,10 +52,21 @@ internal class StoryIndexAPITest
         // Then
         storyIndexJson.IsNotNull(message: "getStoryIndex() did not resolve within 10 seconds. The browser output is:\n" + string.Join('\n', browserLogs));
         using var storyIndex = JsonDocument.Parse(storyIndexJson);
-        var entry = storyIndex.RootElement.GetProperty("entries").GetProperty("components-button--default");
+        var entries = storyIndex.RootElement.GetProperty("entries");
+        var entry = entries.GetProperty("components-button--default");
         entry.GetProperty("id").GetString().Is("components-button--default");
         entry.GetProperty("title").GetString().Is("Components/Button");
         entry.GetProperty("name").GetString().Is("Default");
         entry.GetProperty("type").GetString().Is("story");
+
+        // The tags must survive the trimming, in the same "tags" array as Storybook's index.json.
+        static string[] GetTags(JsonElement entry) => [.. entry.GetProperty("tags").EnumerateArray().Select(tag => tag.GetString() ?? "")];
+        GetTags(entry).Is("beta");
+        GetTags(entries.GetProperty("components-button--counter")).Is("new");
+        GetTags(entries.GetProperty("components-button--docs")).Is("beta");
+
+        // The [Obsolete] attribute of a component must also survive the trimming, for the automatic "deprecated" tag.
+        GetTags(entries.GetProperty("components-legacylabel--default")).Is("deprecated");
+        GetTags(entries.GetProperty("components-legacylabel--docs")).Is("deprecated");
     }
 }

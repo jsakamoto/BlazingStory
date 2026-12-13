@@ -3,7 +3,15 @@
 @inject ILogger<NavigationTree> Logger
 
 <div class="explorer-menu">
-    <NavigationTreeItemComponent Item="NavigationRoot" SubHeading="true" />
+    @* An exception in an item label of an addon must not stop the whole app. *@
+    <ErrorBoundary>
+        <ErrorContent>
+            <div style="padding: 6px 0; font-size: 13px;">The navigation tree stopped because of an error.</div>
+        </ErrorContent>
+        <ChildContent>
+            <NavigationTreeItemComponent Item="NavigationRoot" SubHeading="true" />
+        </ChildContent>
+    </ErrorBoundary>
 </div>
 
 @code {

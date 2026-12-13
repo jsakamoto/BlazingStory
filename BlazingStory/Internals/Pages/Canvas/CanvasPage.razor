@@ -35,12 +35,14 @@
                     @{
 #pragma warning disable IL2111
                     }
-                    @foreach (var toolbarContent in this.GetToolbarContents())
-                    {
-                        <CascadingValue @key="toolbarContent.Id" Value="toolbarContent.Globals">
-                            <DynamicComponent Type="toolbarContent.ComponentType" />
-                        </CascadingValue>
-                    }
+                    <CascadingValue TValue="INavigationItem" Value="this._CurrentNavigationItem">
+                        @foreach (var toolbarContent in this.GetToolbarContents())
+                        {
+                            <CascadingValue @key="toolbarContent.Id" Value="toolbarContent.Globals">
+                                <DynamicComponent Type="toolbarContent.ComponentType" />
+                            </CascadingValue>
+                        }
+                    </CascadingValue>
                     @{
 #pragma warning restore IL2111
                     }
@@ -133,6 +135,8 @@
 
     private Story? _CurrentStory = null;
 
+    private INavigationItem? _CurrentNavigationItem = null;
+
     private string AddonPanelLayoutKeyName => this.GetType().Name + "." + nameof(_AddonPanelLayout);
 
     private SvgIconType ToggleOrientationButtonIcon => this._AddonPanelLayout.SplitterOrientation switch
@@ -192,6 +196,7 @@
 
         var path = this.RouteData.Parameter;
         this._CurrentStory = this.StoriesStore.TryGetStoryByPath(path, out var story) ? story : null;
+        this._CurrentNavigationItem = this.Services.GetRequiredService<NavigationService>().TryGetActiveNavigationItem(this.RouteData, out var item, out var _) ? item : null;
 
         if (this._CurrentStory is not null) this._CurrentStory.Context.ArgumentChanged += Context_ArgumentChanged;
     }

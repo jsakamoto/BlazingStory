@@ -522,6 +522,7 @@ body *:hover {
 }
 .navigation-list .navigation-list-items .item .label {
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   font-size: 13px;
@@ -529,6 +530,8 @@ body *:hover {
 .navigation-list .navigation-list-items .item .label .title {
   font-weight: 600;
   color: var(--bs-text-color);
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .navigation-list .navigation-list-items .item .label .title .match {
   color: var(--bs-accent-color);
@@ -555,6 +558,18 @@ body *:hover {
   position: absolute;
   left: 0;
 }
+.navigation-list .navigation-list-items .item .item-labels {
+  flex-shrink: 0;
+  padding: 0 8px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.navigation-list .navigation-list-items .navigation-list-error {
+  padding: 6px 20px;
+  font-size: 13px;
+  color: var(--bs-dimmed-text-color);
+}
 .navigation-list .navigation-list-actions {
   margin-top: 8px;
 }
@@ -579,12 +594,11 @@ body *:hover {
 }
 
 .navigation-tree {
-  min-width: 100%;
-  display: inline-flex;
+  display: flex;
   flex-direction: column;
 }
 .navigation-tree .navigation-tree-item {
-  display: inline-flex;
+  display: flex;
   flex-direction: column;
   overflow: hidden;
   border-radius: 4px;
@@ -611,8 +625,12 @@ body *:hover {
   display: flex;
   flex-wrap: nowrap;
   flex: 1;
+  min-width: 0;
   appearance: none;
   text-decoration: none;
+}
+.navigation-tree .caption .action .chevron, .navigation-tree .caption .action .icon {
+  flex-shrink: 0;
 }
 .navigation-tree .caption .action .icon svg {
   padding: 0;
@@ -620,6 +638,19 @@ body *:hover {
 }
 .navigation-tree .caption .action .icon, .navigation-tree .caption .action .text {
   padding-top: 1.8px;
+}
+.navigation-tree .caption .action .text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.navigation-tree .caption .action .item-labels {
+  margin-left: auto;
+  flex-shrink: 0;
+  padding: 0 8px 0 6px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
 .navigation-tree .caption .action:hover, .navigation-tree .caption button.action:focus {
   background-color: var(--bs-hover-light-back-color);
@@ -669,7 +700,7 @@ body *:hover {
   display: none;
 }
 .navigation-tree .expanded > .sub-items {
-  display: inline-flex;
+  display: flex;
   flex-direction: column;
 }
 .navigation-tree {
@@ -1034,6 +1065,11 @@ a.menu-item.command-menu-item {
 }
 .docs-page .docs-main .docs-contents > .summary {
   margin: 16px 0;
+  font-size: 14px;
+  line-height: 24px;
+}
+.docs-page .docs-main .docs-contents > .obsolete-note {
+  margin: -8px 0 16px 0;
   font-size: 14px;
   line-height: 24px;
 }

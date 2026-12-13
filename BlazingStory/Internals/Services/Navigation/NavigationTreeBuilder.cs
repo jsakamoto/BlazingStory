@@ -1,4 +1,5 @@
-﻿using BlazingStory.Internals.Models;
+﻿using BlazingStory.Abstractions;
+using BlazingStory.Internals.Models;
 using BlazingStory.Types;
 
 namespace BlazingStory.Internals.Services.Navigation;
@@ -45,6 +46,8 @@ internal class NavigationTreeBuilder
             var segments = component.Title.Split('/');
             var componentNode = this.CreateOrGetNavigationTreeItem(root, pathSegments: Enumerable.Empty<string>(), segments);
             componentNode.Type = NavigationItemType.Component;
+            componentNode.Tags = component.Tags;
+            componentNode.ComponentType = component.TargetComponentType;
 
             var pathSegments = componentNode.PathSegments.Append(componentNode.Caption).ToArray();
 
@@ -54,7 +57,10 @@ internal class NavigationTreeBuilder
                 Type = NavigationItemType.Docs,
                 NavigationPath = "/docs/" + NavigationPath.Create(component.Title, "Docs"),
                 PathSegments = pathSegments,
-                Caption = "Docs"
+                Caption = "Docs",
+                Tags = component.Tags,
+                Parent = componentNode,
+                ComponentType = component.TargetComponentType
             };
             componentNode.SubItems.Add(docsNode);
 
@@ -65,7 +71,11 @@ internal class NavigationTreeBuilder
                     Type = NavigationItemType.Story,
                     NavigationPath = "/story/" + story.NavigationPath,
                     PathSegments = pathSegments,
-                    Caption = story.Name
+                    Caption = story.Name,
+                    Tags = story.Tags,
+                    Parent = componentNode,
+                    Story = story,
+                    ComponentType = component.TargetComponentType
                 });
             componentNode.SubItems.AddRange(storyNodes);
         }
@@ -95,7 +105,9 @@ internal class NavigationTreeBuilder
             {
                 Type = NavigationItemType.Container,
                 PathSegments = pathSegments,
-                Caption = head
+                Caption = head,
+                // An item at the top level has no parent, because the root is not shown.
+                Parent = pathSegments.Any() ? item : null
             };
             item.SubItems.Add(subItem);
         }

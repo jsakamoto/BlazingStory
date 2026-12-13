@@ -1,4 +1,5 @@
-﻿using BlazingStory.Internals.Models;
+﻿using BlazingStory.Abstractions;
+using BlazingStory.Internals.Models;
 using BlazingStory.Internals.Services.Navigation;
 using BlazingStory.Test._Fixtures;
 using BlazingStory.Test._Fixtures.Dummies;
@@ -106,6 +107,35 @@ internal class NavigationTreeBuilderTest
         selectSelectNode.NavigationPath.Is("/story/examples-select--select");
         selectSelectNode.SubItems.Count.Is(0);
         selectSelectNode.PathSegments.Is("Examples", "Select");
+    }
+
+    [Test]
+    public async Task Build_NavigationItems_Test()
+    {
+        // Given
+        await using var host = new TestHost();
+
+        // When
+        var root = new NavigationTreeBuilder().Build(GetExampleStories1(host.Services), [], [], null);
+
+        // Then
+        INavigationItem examplesItem = root.SubItems[0];
+        INavigationItem buttonItem = root.SubItems[0].SubItems[0];
+        INavigationItem docsItem = root.SubItems[0].SubItems[0].SubItems[0];
+        INavigationItem primaryItem = root.SubItems[0].SubItems[0].SubItems[2];
+
+        (examplesItem.Type, examplesItem.NavigationPath).Is((NavigationItemType.Container, "examples"));
+        examplesItem.Parent.IsNull();
+        examplesItem.Story.IsNull();
+        examplesItem.ComponentType.IsNull();
+        (buttonItem.ComponentType, docsItem.ComponentType, primaryItem.ComponentType).Is((typeof(Button), typeof(Button), typeof(Button)));
+        (buttonItem.Type, buttonItem.NavigationPath, buttonItem.Parent).Is((NavigationItemType.Component, "examples-button", examplesItem));
+        buttonItem.Tags.Is("beta");
+        (docsItem.Type, docsItem.NavigationPath, docsItem.Parent).Is((NavigationItemType.Docs, "examples-button--docs", buttonItem));
+        docsItem.Tags.Is("beta");
+        (primaryItem.Type, primaryItem.Caption, primaryItem.NavigationPath, primaryItem.Parent).Is((NavigationItemType.Story, "Primary Button", "examples-button--primary-button", buttonItem));
+        primaryItem.Tags.Is("new");
+        primaryItem.Story?.Name.Is("Primary Button");
     }
 
     [Test]

@@ -17,6 +17,7 @@ internal class StoriesToolTest
         var alertBox = components.Single(c => c.ComponentName == "AlertBox");
         alertBox.ComponentType.Is("BlazingStoryMcpApp1.Components.AlertBox");
         alertBox.Summary.Is("Displays a short, prominent message to the user.");
+        alertBox.Tags.Is("beta");
     }
 
     [Test]
@@ -56,6 +57,10 @@ internal class StoriesToolTest
         // The code snippet is the story's markup with the story's arguments applied.
         warning.CodeSnippet.Contains("<AlertBox").IsTrue();
         warning.CodeSnippet.Contains("Warning").IsTrue();
+
+        // A story inherits the tags of its component, and "!" removes an inherited one.
+        stories.Single(s => s.Name == "Info").Tags.Is("beta");
+        warning.Tags.Is("stable");
     }
 
     [Test]

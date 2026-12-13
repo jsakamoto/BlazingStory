@@ -26,7 +26,7 @@ internal class StoriesTool
     [McpServerTool(Name = "getComponents", UseStructuredContent = true)]
     [Description("""
         Retrieves metadata for all Razor components available in this UI catalog for Blazor applications.
-        For each component, it returns basic information such as the component’s name, type (e.g., layout, form, display), and a brief summary describing its purpose or function.
+        For each component, it returns basic information such as the component’s name, type (e.g., layout, form, display), a brief summary describing its purpose or function, and its tags (e.g., "beta").
         This tool provides a high-level overview of the components available in the catalog and is typically used to populate component lists, enable search or filter functionality, or generate documentation indexes.
         To explore a specific component in more depth, use the `getComponentParameters` tool to retrieve its configurable parameters, or the `getComponentStories` tool to see practical usage examples with code snippets.
         """)]
@@ -43,7 +43,8 @@ internal class StoriesTool
         (
             ComponentName: c.TargetComponentType.Name,
             ComponentType: c.TargetComponentType.FullName ?? "(unknown)",
-            Summary: c.Summary.Value
+            Summary: c.Summary.Value,
+            Tags: c.Tags
         ));
 
         return new(components);
@@ -92,7 +93,7 @@ internal class StoriesTool
     [McpServerTool(Name = "getComponentStories", UseStructuredContent = true)]
     [Description("""
         Retrieves all stories associated with a specific Razor component identified by its component name.
-        Each story typically represents a usage example or scenario for the component, and includes metadata such as the story name, title, description (explaining how and when to use the component in that context), and a code snippet demonstrating its usage.
+        Each story typically represents a usage example or scenario for the component, and includes metadata such as the story name, title, description (explaining how and when to use the component in that context), a code snippet demonstrating its usage, and its tags.
         This tool is useful for programmatically accessing component usage examples, generating documentation, or integrating component previews in design systems and developer tooling.
         It helps to provide concrete, contextual usage guidance beyond the raw parameter definitions, making it easier to understand the component’s behavior in real-world UI scenarios.
         """)]
@@ -118,7 +119,8 @@ internal class StoriesTool
                 s.Name,
                 s.Title,
                 Description: description,
-                CodeSnippet: transformedCodeText
+                CodeSnippet: transformedCodeText,
+                Tags: s.Tags
             );
         }).ToArray();
 

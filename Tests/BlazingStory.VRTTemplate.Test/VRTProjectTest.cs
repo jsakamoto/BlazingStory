@@ -145,6 +145,9 @@ public class VRTProjectTest
     {
         var stories = JsonNode.Parse(await ExecOrFailAsync(container, cancellationToken, "cat", "tests/stories.json"))!.AsArray();
         (stories.Count > 0).IsTrue();
+        // The tests of a VRT project can use the tags of each story.
+        var defaultButtonStory = stories.Single(story => story!["id"]!.GetValue<string>() == "components-button--default");
+        defaultButtonStory!["tags"]!.AsArray().Select(tag => tag!.GetValue<string>()).Is("beta");
         var baselines = await ExecOrFailAsync(container, cancellationToken, "ls", "tests/vrt.spec.ts-snapshots");
         baselines.Split('\n', StringSplitOptions.RemoveEmptyEntries).Length.Is(stories.Count, message: baselines);
     }

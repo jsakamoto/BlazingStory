@@ -35,6 +35,11 @@
     <SupportedPlatform Include="browser" />
     <InternalsVisibleTo Include="BlazingStory" />
     <InternalsVisibleTo Include="BlazingStory.Stories" />
+    <InternalsVisibleTo Include="BlazingStory.Test" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\BlazingStory.Abstractions\BlazingStory.Abstractions.csproj" />
   </ItemGroup>
 
   <ItemGroup Condition=" $([MSBuild]::VersionEquals($([MSBuild]::GetTargetFrameworkVersion('$(TargetFramework)')), '8.0')) ">

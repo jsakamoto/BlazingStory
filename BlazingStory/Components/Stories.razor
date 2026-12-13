@@ -30,6 +30,12 @@
     [Parameter]
     public Type? Layout { get; set; }
 
+    /// <summary>
+    /// Comma-separated tags of these stories (ex. "beta, experimental"). Every story inherits them. If the component has the <see cref="ObsoleteAttribute"/>, the stories also get the "deprecated" tag, and "!deprecated" removes it.
+    /// </summary>
+    [Parameter]
+    public string? Tags { get; set; }
+
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
 
@@ -39,7 +45,7 @@
 
     protected override void OnInitialized()
     {
-        this._StoryContainer = new StoryContainer(typeof(TComponent), this.Layout, this.StoriesRazorDescriptor, this.Services);
+        this._StoryContainer = new StoryContainer(typeof(TComponent), this.Layout, this.StoriesRazorDescriptor, this.Services, this.Tags);
         this.StoriesStore.RegisterStoryContainer(this._StoryContainer);
 
         var xmlDocComment = this.Services.GetRequiredService<IXmlDocComment>();

@@ -1,0 +1,22 @@
+<span class="color-badge color-badge-@(this.Color.ToString().ToLowerInvariant())" title="@this.Title">@this.Text</span>
+
+@code
+{
+    /// <summary>
+    /// The text to display inside the badge.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public string Text { get; set; } = "";
+
+    /// <summary>
+    /// The color of the badge.
+    /// </summary>
+    [Parameter]
+    public BadgeColor Color { get; set; }
+
+    /// <summary>
+    /// The tooltip text of the badge, or <see langword="null"/> for no tooltip.
+    /// </summary>
+    [Parameter]
+    public string? Title { get; set; }
+}

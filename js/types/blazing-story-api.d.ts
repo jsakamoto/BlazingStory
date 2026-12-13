@@ -12,7 +12,10 @@ export interface StoryIndexEntry {
     name: string,
 
     /** The kind of entry: a rendered story or a docs page. */
-    type: "docs" | "story"
+    type: "docs" | "story",
+
+    /** e.g. ["beta", "experimental"] */
+    tags: string[]
 }
 
 /** Represents the Storybook-compatible Story Index returned by {@link BlazingStoryAPI.getStoryIndex}. */

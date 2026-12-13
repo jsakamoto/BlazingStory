@@ -1,4 +1,6 @@
-﻿namespace BlazingStory.Internals.Models;
+﻿using BlazingStory.Abstractions;
+
+namespace BlazingStory.Internals.Models;
 
 public class NavigationListItem : INavigationPath
 {
@@ -16,10 +18,16 @@ public class NavigationListItem : INavigationPath
 
     public required IEnumerable<string> Segments;
 
+    /// <summary>
+    /// The navigation tree item that this item shows. It is not saved to the local storage with the history.
+    /// </summary>
+    internal INavigationItem? Item { get; set; }
+
     internal static NavigationListItem CreateFrom(int id, NavigationTreeItem treeItem)
     {
         return new NavigationListItem
         {
+            Item = treeItem,
             Id = id,
             Type = treeItem.Type,
             Caption = treeItem.Caption,

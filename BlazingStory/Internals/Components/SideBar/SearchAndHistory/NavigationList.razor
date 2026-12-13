@@ -1,37 +1,52 @@
+@using BlazingStory.Addons
+@using BlazingStory.Addons.Internals
 @using BlazingStory.Internals.Utils.TextSearch;
 <div class="navigation-list">
     <div class="navigation-list-items">
-        @if (this.Items != null)
-        {
-            @foreach (var item in this.Items)
-            {
-                var title = string.Join(" / ", item.Segments.Append(item.Caption));
-                var id = $"p:{item.Id}";
-                var iconType = this.GetIconType(item.Type);
-                var cssClass = this.GetCssClass(item.Type);
-                var captionFragments = TextSearchFragment.CreateFragments(item.Caption, this.Keywords ?? Array.Empty<string>());
+        @* An exception in an item label of an addon must not stop the whole app. *@
+        <ErrorBoundary>
+            <ErrorContent>
+                <div class="navigation-list-error">This list stopped because of an error.</div>
+            </ErrorContent>
+            <ChildContent>
+                @if (this.Items != null)
+                {
+                    @foreach (var item in this.Items)
+                    {
+                        var title = string.Join(" / ", item.Segments.Append(item.Caption));
+                        var id = $"p:{item.Id}";
+                        var iconType = this.GetIconType(item.Type);
+                        var cssClass = this.GetCssClass(item.Type);
+                        var captionFragments = TextSearchFragment.CreateFragments(item.Caption, this.Keywords ?? Array.Empty<string>());
+                        var itemLabels = item.Item == null ? null : this._AddonManager?.RenderItemLabels(item.Item, ItemLabelLocation.NavigationList);
 
-                <button @key="id" title="@title" class="item @cssClass" @onclick="@(()=> this.OnClickItem.InvokeAsync(item))" @onpointerenter="@(() => OnHover(id))" aria-selected="@IsSelected(id)">
-                    <SvgIcon Type="iconType" />
-                    <div class="label">
-                        <div class="title">
-                            @foreach (var fragment in captionFragments)
+                        <button @key="id" title="@title" class="item @cssClass" @onclick="@(()=> this.OnClickItem.InvokeAsync(item))" @onpointerenter="@(() => OnHover(id))" aria-selected="@IsSelected(id)">
+                            <SvgIcon Type="iconType" />
+                            <div class="label">
+                                <div class="title">
+                                    @foreach (var fragment in captionFragments)
+                                    {
+                                        <span class="@fragment.Type.ToString().ToLower()">
+                                            @fragment.Text
+                                        </span>
+                                    }
+                                </div>
+                                <div class="path">
+                                    @foreach (var segment in item.Segments)
+                                    {
+                                        <span>@segment</span>
+                                    }
+                                </div>
+                            </div>
+                            @if (itemLabels != null)
                             {
-                                <span class="@fragment.Type.ToString().ToLower()">
-                                    @fragment.Text
-                                </span>
+                                <span class="item-labels">@itemLabels</span>
                             }
-                        </div>
-                        <div class="path">
-                            @foreach (var segment in item.Segments)
-                            {
-                                <span>@segment</span>
-                            }
-                        </div>
-                    </div>
-                </button>
-            }
-        }
+                        </button>
+                    }
+                }
+            </ChildContent>
+        </ErrorBoundary>
     </div>
 
     <div class="navigation-list-actions">
@@ -60,7 +75,17 @@
     [Parameter]
     public IEnumerable<string>? Keywords { get; set; }
 
+    [CascadingParameter]
+    protected IServiceProvider Services { get; init; } = default!;
+
     private string? _LastHoveredId;
+
+    private AddonManager? _AddonManager;
+
+    protected override void OnInitialized()
+    {
+        this._AddonManager = this.Services.GetRequiredService<AddonManager>();
+    }
 
     public NavigationList()
     {
