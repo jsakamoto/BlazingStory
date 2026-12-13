@@ -16,7 +16,7 @@ public interface INavigationItem
     string Caption { get; }
 
     /// <summary>
-    /// Gets the navigation path of this item, which is also the ID in the story index (ex. "examples-button--primary").
+    /// Gets the navigation path of this item (ex. "examples-button--primary"). For a story, a Docs page, or a custom page, it is also the ID in the story index.
     /// </summary>
     string NavigationPath { get; }
 
