@@ -37,6 +37,11 @@ internal class Story : IStory
 
     public IStoryContext Context { get; }
 
+    /// <summary>
+    /// Gets the tags of this story, including the tags inherited from its Stories component and excluding the tags removed with "!".
+    /// </summary>
+    public IReadOnlyList<string> Tags { get; }
+
     [DynamicallyAccessedMembers(All)]
     internal readonly Type? StoriesLayout;
 
@@ -45,7 +50,7 @@ internal class Story : IStory
 
     internal readonly RenderFragment<IStoryContext> RenderFragment;
 
-    internal Story(StoriesRazorDescriptor storiesRazorDescriptor, Type componentType, string name, IStoryContext context, [DynamicallyAccessedMembers(All)] Type? storiesLayout, [DynamicallyAccessedMembers(All)] Type? storyLayout, RenderFragment<IStoryContext> renderFragment, RenderFragment? description)
+    internal Story(StoriesRazorDescriptor storiesRazorDescriptor, Type componentType, string name, IStoryContext context, [DynamicallyAccessedMembers(All)] Type? storiesLayout, [DynamicallyAccessedMembers(All)] Type? storyLayout, RenderFragment<IStoryContext> renderFragment, RenderFragment? description, IReadOnlyList<string>? tags = null)
     {
         this.StoriesRazorDescriptor = storiesRazorDescriptor ?? throw new ArgumentNullException(nameof(storiesRazorDescriptor));
         this.Title = this.StoriesRazorDescriptor.StoriesAttribute.Title ?? throw new ArgumentNullException(nameof(storiesRazorDescriptor));
@@ -57,5 +62,6 @@ internal class Story : IStory
         this.RenderFragment = renderFragment;
         this.NavigationPath = Services.Navigation.NavigationPath.Create(this.Title, this.Name);
         this.Description = description;
+        this.Tags = tags ?? [];
     }
 }

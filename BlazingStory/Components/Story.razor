@@ -39,6 +39,12 @@
     [Parameter]
     public Type? Layout { get; set; }
 
+    /// <summary>
+    /// Comma-separated tags of this story (ex. "!beta, stable"). A tag that starts with "!" removes that tag inherited from the Stories component. The "deprecated" tag is reserved by Blazing Story.
+    /// </summary>
+    [Parameter]
+    public string? Tags { get; set; }
+
     [Parameter]
     public RenderFragment? Arguments { get; set; }
 
@@ -65,7 +71,7 @@
             this.StoriesStore.RegisterStoryContainer(this.StoryContainer);
         }
 
-        this.StoryContainer.RegisterStory(this.Name, this._StoryContext, this.StoryContainer.Layout, this.Layout, this.Template, this.Description);
+        this.StoryContainer.RegisterStory(this.Name, this._StoryContext, this.StoryContainer.Layout, this.Layout, this.Template, this.Description, this.Tags);
     }
 
     /// <summary>

@@ -42,4 +42,9 @@ public interface IStory
     /// (ex. "examples-ui-button--primary")
     /// </summary>
     string NavigationPath { get; }
+
+    /// <summary>
+    /// Gets the tags of this story, including the tags inherited from its Stories component and excluding the tags removed with "!".
+    /// </summary>
+    IReadOnlyList<string> Tags => [];
 }
