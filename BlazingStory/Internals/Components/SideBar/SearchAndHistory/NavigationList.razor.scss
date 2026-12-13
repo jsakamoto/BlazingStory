@@ -26,6 +26,7 @@
 
             .label {
                 flex: 1;
+                min-width: 0;
                 display: flex;
                 flex-direction: column;
                 font-size: 13px;
@@ -33,6 +34,9 @@
                 .title {
                     font-weight: 600;
                     color: var(--bs-text-color);
+                    // Cut off a long caption with an ellipsis, so that the item labels stay in the row.
+                    overflow: hidden;
+                    text-overflow: ellipsis;
 
                     .match {
                         color: var(--bs-accent-color);
@@ -67,6 +71,7 @@
             }
 
             .item-labels {
+                flex-shrink: 0;
                 padding: 0 8px;
                 display: flex;
                 align-items: center;

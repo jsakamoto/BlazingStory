@@ -522,6 +522,7 @@ body *:hover {
 }
 .navigation-list .navigation-list-items .item .label {
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   font-size: 13px;
@@ -529,6 +530,8 @@ body *:hover {
 .navigation-list .navigation-list-items .item .label .title {
   font-weight: 600;
   color: var(--bs-text-color);
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .navigation-list .navigation-list-items .item .label .title .match {
   color: var(--bs-accent-color);
@@ -556,6 +559,7 @@ body *:hover {
   left: 0;
 }
 .navigation-list .navigation-list-items .item .item-labels {
+  flex-shrink: 0;
   padding: 0 8px;
   display: flex;
   align-items: center;
