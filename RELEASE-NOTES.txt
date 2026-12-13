@@ -1,3 +1,10 @@
+v.1.0.0-preview.104
+- Feature: Added tags to stories. Specify them with the `Tags` parameter of `<Stories>` and `<Story>`, and the tags are shown as badges in the sidebar and the toolbar. (Issue #78)
+- Feature: Added the tags of each story to the story index that `window.BlazingStory.getStoryIndex()` returns. (Issue #78)
+- Feature: Added a mechanism for addons to show labels, such as badges, next to the items of the sidebar. (Issue #78)
+- Feature: Added information to the results of the MCP server tools about whether a component or a parameter has the `[Obsolete]` attribute, and its message. (Issue #162)
+- Fix: Resolved an issue where a Blazor WebAssembly app did not start after an incremental build that followed a change of an XML documentation comment. (Issue #164)
+
 v.1.0.0-preview.103.2
 - Fix: Resolved an issue where the visual regression tests of a project made from the VRT project template did not work with a Blazing Story app served under a subpath, such as a GitHub Pages project site. (PR #163 contributed by @laotoutou)
 
