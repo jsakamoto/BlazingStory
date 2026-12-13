@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Reflection;
 using BlazingStory.Components;
 using BlazingStory.Internals.Services;
 using BlazingStory.Internals.Services.Docs;
@@ -26,7 +27,7 @@ internal class StoriesTool
     [McpServerTool(Name = "getComponents", UseStructuredContent = true)]
     [Description("""
         Retrieves metadata for all Razor components available in this UI catalog for Blazor applications.
-        For each component, it returns basic information such as the component’s name, type (e.g., layout, form, display), a brief summary describing its purpose or function, and its tags (e.g., "beta").
+        For each component, it returns basic information such as the component’s name, type (e.g., layout, form, display), a brief summary describing its purpose or function, its tags (e.g., "beta"), and whether it is obsolete with the message of the `[Obsolete]` attribute (an obsolete component should not be used in new code).
         This tool provides a high-level overview of the components available in the catalog and is typically used to populate component lists, enable search or filter functionality, or generate documentation indexes.
         To explore a specific component in more depth, use the `getComponentParameters` tool to retrieve its configurable parameters, or the `getComponentStories` tool to see practical usage examples with code snippets.
         """)]
@@ -44,7 +45,8 @@ internal class StoriesTool
             ComponentName: c.TargetComponentType.Name,
             ComponentType: c.TargetComponentType.FullName ?? "(unknown)",
             Summary: c.Summary.Value,
-            Tags: c.Tags
+            Tags: c.Tags,
+            Obsolete: ObsoleteStatus.From(c.TargetComponentType.GetCustomAttribute<ObsoleteAttribute>(inherit: false))
         ));
 
         return new(components);
@@ -53,7 +55,7 @@ internal class StoriesTool
     [McpServerTool(Name = "getComponentParameters", UseStructuredContent = true)]
     [Description("""
         Retrieves all parameters of a specific Razor component identified by its component name.
-        This includes detailed information for each parameter such as the parameter name, type, summary/description, and any available option values (e.g., for enum or select-type parameters).
+        This includes detailed information for each parameter such as the parameter name, type, summary/description, any available option values (e.g., for enum or select-type parameters), and whether the parameter is obsolete with the message of the `[Obsolete]` attribute (an obsolete parameter should not be used in new code).
         Use this tool to understand how to configure a given component programmatically or within markup by exploring its full parameter schema.
         This is especially useful for dynamically generating documentation, building design systems, or enabling component-level code generation.
         """)]
@@ -83,7 +85,8 @@ internal class StoriesTool
                 Type: typeStrings.FirstOrDefault() ?? "(unknown)",
                 p.Required,
                 Summary: p.Summary.Value,
-                ParameterOptions: typeStrings.Skip(1)
+                ParameterOptions: typeStrings.Skip(1),
+                Obsolete: ObsoleteStatus.From((p as BlazingStory.Internals.Models.ComponentParameter)?.Obsolete)
             );
         });
 

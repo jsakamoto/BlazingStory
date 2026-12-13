@@ -36,6 +36,8 @@ internal class ComponentParameter : IComponentParameter
 
     public bool Hidden { get; set; }
 
+    internal ObsoleteAttribute? Obsolete => this._PropertyInfo.GetCustomAttribute<ObsoleteAttribute>(inherit: false);
+
     internal ComponentParameter(Type componentType, PropertyInfo propertyInfo, IXmlDocComment xmlDocComment)
     {
         this._ComponentType = componentType;

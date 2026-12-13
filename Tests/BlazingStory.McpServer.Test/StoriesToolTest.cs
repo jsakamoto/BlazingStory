@@ -18,6 +18,10 @@ internal class StoriesToolTest
         alertBox.ComponentType.Is("BlazingStoryMcpApp1.Components.AlertBox");
         alertBox.Summary.Is("Displays a short, prominent message to the user.");
         alertBox.Tags.Is("beta");
+        alertBox.Obsolete.Is(new ObsoleteStatus(false, null));
+
+        // An obsolete component tells its message, which often tells what to use instead.
+        components.Single(c => c.ComponentName == "LegacyBanner").Obsolete.Is(new ObsoleteStatus(true, "Use the AlertBox component instead."));
     }
 
     [Test]
@@ -38,6 +42,11 @@ internal class StoriesToolTest
         var severity = parameters.Single(p => p.Name == "Severity");
         severity.Required.IsFalse();
         severity.ParameterOptions.Is("\"Info\"", "\"Warning\"", "\"Error\"");
+
+        // An obsolete parameter reports it with the message, or with no message when the attribute has none.
+        severity.Obsolete.Is(new ObsoleteStatus(false, null));
+        parameters.Single(p => p.Name == "Icon").Obsolete.Is(new ObsoleteStatus(true, "Use the Severity parameter instead."));
+        parameters.Single(p => p.Name == "Tooltip").Obsolete.Is(new ObsoleteStatus(true, null));
     }
 
     [Test]

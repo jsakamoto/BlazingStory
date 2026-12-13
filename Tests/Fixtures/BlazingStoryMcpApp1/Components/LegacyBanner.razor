@@ -1,0 +1,12 @@
+@attribute [Obsolete("Use the AlertBox component instead.")]
+
+<div class="legacy-banner">@this.Text</div>
+
+@code
+{
+    /// <summary>
+    /// The text of the banner.
+    /// </summary>
+    [Parameter]
+    public string? Text { get; set; }
+}
