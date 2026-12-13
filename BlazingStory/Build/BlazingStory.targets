@@ -98,6 +98,9 @@
         <RelativePath>_framework/%(Filename).xml</RelativePath>
       </_XmlDocComment>
 
+      <!-- The asset must be the source file. The copy in the output folder is still old when the SDK compresses it. See: Issue #164. -->
+      <_XmlDocComment Update="@(_XmlDocComment)" ContentRoot="%(RootDir)%(Directory)" />
+
     </ItemGroup>
 
     <DefineStaticWebAssets
@@ -109,7 +112,6 @@
       AssetTraitName="WasmResource"
       CopyToOutputDirectory="PreserveNewest"
       CopyToPublishDirectory="Never"
-      ContentRoot="$(OutputPath)wwwroot"
       BasePath="$(StaticWebAssetBasePath)"
     >
       <Output TaskParameter="Assets" ItemName="_BS_XmlDocCommentAsset" />

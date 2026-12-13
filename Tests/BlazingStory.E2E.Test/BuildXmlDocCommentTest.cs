@@ -1,3 +1,4 @@
+using System.Net;
 using System.Xml.Linq;
 using System.Xml.XPath;
 using BlazingStory.E2E.Test.Shared;
@@ -45,6 +46,38 @@ internal class BuildXmlDocCommentTest
         xdocCommentForFramework.XPathSelectElement("/doc/assembly/name").IsNotNull().Value.Is("Microsoft.AspNetCore.Components.Web");
 
         dotnetRun.Process.Kill(entireProcessTree: true);
+    }
+
+    [TestCaseSource(nameof(TestCases))]
+    public async Task BlazorWasm_IncrementalBuild_DotNetRun_Test(int targetFramework, int sdkVersion, bool allowPrerelease)
+    {
+        // Given
+        using var testFixtureSpace = await TestFixtureSpace.CreateAsync(targetFramework, sdkVersion, allowPrerelease, "EmptyBlazorWasmApp1");
+        await BuildAsync(testFixtureSpace.TestAppProjDir);
+
+        // When
+        var buttonRazorPath = Path.Combine(testFixtureSpace.WorkDir, "RazorClassLib1", "Components", "Button", "Button.razor");
+        File.WriteAllText(buttonRazorPath, File.ReadAllText(buttonRazorPath).Replace("Set a text that is button caption.", "Set a changed caption."));
+        await BuildAsync(testFixtureSpace.TestAppProjDir);
+
+        var listenUrl = $"http://localhost:{TcpNetwork.GetAvailableTCPv4Port()}";
+        using var dotnetRun = XProcess.Start("dotnet", $"run --no-build --urls {listenUrl}", testFixtureSpace.TestAppProjDir, TestFixtureSpace.ConfigureXProcessOptions);
+        var success = await dotnetRun.WaitForOutputAsync(output => output.TrimStart().StartsWith("Now listening on: http"), options => options.IdleTimeout = 30000);
+        success.IsTrue(message: dotnetRun.Output);
+
+        // Then: the compressed response, which a browser gets, must have the new content (Issue #164).
+        using var httpClient = new HttpClient(new HttpClientHandler { AutomaticDecompression = DecompressionMethods.GZip });
+        var xdocCommentForLib = await httpClient.GetStringAsync($"{listenUrl}/_framework/RazorClassLib1.xml");
+        xdocCommentForLib.Contains("Set a changed caption.").IsTrue(message: xdocCommentForLib);
+
+        dotnetRun.Process.Kill(entireProcessTree: true);
+    }
+
+    private static async ValueTask BuildAsync(string projectDir)
+    {
+        using var dotnetBuild = XProcess.Start("dotnet", "build", projectDir, TestFixtureSpace.ConfigureXProcessOptions);
+        await dotnetBuild.WaitForExitAsync();
+        dotnetBuild.ExitCode.Is(0, message: dotnetBuild.Output);
     }
 
     [TestCaseSource(nameof(TestCases))]
