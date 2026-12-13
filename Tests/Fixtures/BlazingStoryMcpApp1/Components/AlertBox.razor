@@ -22,4 +22,18 @@
     /// </summary>
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>
+    /// The icon name of the alert.
+    /// </summary>
+    [Parameter]
+    [Obsolete("Use the Severity parameter instead.")]
+    public string? Icon { get; set; }
+
+    /// <summary>
+    /// The tooltip of the alert.
+    /// </summary>
+    [Parameter]
+    [Obsolete]
+    public string? Tooltip { get; set; }
 }
