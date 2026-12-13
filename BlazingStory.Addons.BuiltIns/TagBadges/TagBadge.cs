@@ -28,8 +28,8 @@ public class TagBadge
     /// <param name="tag">The tag to match.</param>
     internal string? GetText(string tag)
     {
-        if (!this.Tag.EndsWith(":*")) return tag == this.Tag ? this.Text ?? tag : null;
+        if (!this.Tag.EndsWith(":*", StringComparison.Ordinal)) return tag == this.Tag ? this.Text ?? tag : null;
         var prefix = this.Tag[..^1];
-        return tag.Length > prefix.Length && tag.StartsWith(prefix) ? this.Text ?? tag[prefix.Length..] : null;
+        return tag.Length > prefix.Length && tag.StartsWith(prefix, StringComparison.Ordinal) ? this.Text ?? tag[prefix.Length..] : null;
     }
 }
