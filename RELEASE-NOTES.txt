@@ -1,3 +1,6 @@
+v.1.0.0-preview.104.1
+- Improve: Updated the agent skills in the project templates to cover story tags and the item label extension point of addons.
+
 v.1.0.0-preview.104
 - Feature: Added tags to stories. Specify them with the `Tags` parameter of `<Stories>` and `<Story>`, and the tags are shown as badges in the sidebar and the toolbar. (Issue #78)
 - Feature: Added the tags of each story to the story index that `window.BlazingStory.getStoryIndex()` returns. (Issue #78)
