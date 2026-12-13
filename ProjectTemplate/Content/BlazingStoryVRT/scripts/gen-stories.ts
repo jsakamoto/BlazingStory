@@ -22,7 +22,7 @@ export default async function generateStoryIndex(config: FullConfig): Promise<vo
 
     const stories = Object.values(index.entries)
       .filter((e) => e.type === "story")
-      .map(({ id, title, name, type }) => ({ id, title, name, type }));
+      .map(({ id, title, name, type, tags }) => ({ id, title, name, type, tags }));
 
     const out = join(import.meta.dirname, "..", "tests", "stories.json");
     writeFileSync(out, JSON.stringify(stories, null, 2) + "\n");

@@ -7,6 +7,8 @@ export interface StoryIndexEntry {
   title: string;
   name: string;
   type: "story" | "docs";
+  // Apps built with Blazing Story older than tag support do not return it.
+  tags?: string[];
 }
 
 export interface StoryIndex {
