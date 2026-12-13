@@ -3,12 +3,17 @@ using BlazingStory.Addons;
 using BlazingStory.Addons.Internals;
 using BlazingStory.Internals.Components.SideBar.NavigationTree;
 using BlazingStory.Internals.Components.SideBar.SearchAndHistory;
+using BlazingStory.Internals.Models;
+using BlazingStory.Internals.Services.Command;
 using BlazingStory.Internals.Services.Navigation;
 using BlazingStory.Test._Fixtures;
 using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.JSInterop;
+using NSubstitute;
+using Toolbelt.Blazor.Extensions.DependencyInjection;
 
 namespace BlazingStory.Test.Internals.Components.SideBar;
 
@@ -50,6 +55,13 @@ internal class ItemLabelTest
         [Parameter] public ItemLabelLocation Location { get; set; }
 
         protected override void BuildRenderTree(RenderTreeBuilder builder) => throw new InvalidOperationException("Broken item label");
+    }
+
+    private static ValueTask<IJSObjectReference> CreateJSObject()
+    {
+        var jsObject = Substitute.For<IJSObjectReference>();
+        jsObject.InvokeAsync<IJSObjectReference>(default!, default).ReturnsForAnyArgs(_ => CreateJSObject());
+        return ValueTask.FromResult(jsObject);
     }
 
     private static TestHost CreateHost(Action<IAddonBuilder> addItemLabels)
@@ -100,6 +112,48 @@ internal class ItemLabelTest
         cut.FindAll(".item-labels").Select(labels => string.Join(' ', labels.Children.Select(label => label.ClassName))).Is(
             "test-label-1 test-label-2",
             "test-label-1 test-label-2");
+    }
+
+    [Test]
+    public async Task NavigationTree_RendersItemLabelsOfSameOrderInRegistrationOrder_Test()
+    {
+        // Given
+        await using var host = CreateHost(addons =>
+        {
+            addons.AddItemLabel<TestItemLabel2>(order: 100, (item, _) => item.Type == NavigationItemType.Component);
+            addons.AddItemLabel<TestItemLabel1>(order: 100, (item, _) => item.Type == NavigationItemType.Component);
+        });
+
+        // When
+        var cut = await RenderTreeAsync(host);
+
+        // Then
+        cut.FindAll(".item-labels").Select(labels => string.Join(' ', labels.Children.Select(label => label.ClassName))).Is(
+            "test-label-2 test-label-1",
+            "test-label-2 test-label-1");
+    }
+
+    [Test]
+    public async Task NavigationTree_ItemLabelThrows_ShowsErrorInsteadOfTree_Test()
+    {
+        // Given
+        await using var host = new TestHost(services => services.AddScoped<AddonManager>().AddHotKeys2().AddScoped<CommandService>());
+        IAddonBuilder addons = host.Services.GetRequiredService<AddonManager>();
+        addons.AddItemLabel<ThrowingItemLabel>(order: 0, (_, _) => true);
+        // The hot keys of the commands keep JavaScript objects, and dispose them at the end.
+        host.Services.GetRequiredService<IJSRuntime>().InvokeAsync<IJSObjectReference>(default!, default).ReturnsForAnyArgs(_ => CreateJSObject());
+        // The navigation tree subscribes to these commands, which the main layout registers in the app.
+        CommandType[] commandTypes = [CommandType.PreviousComponent, CommandType.NextComponent, CommandType.PreviousStory, CommandType.NextStory, CommandType.CollapseAll];
+        await host.Services.GetRequiredService<CommandService>().Commands.EnsureInitializedAsync(() => commandTypes.Select(type => (type, new Command(type.ToString()))));
+        var root = host.Services.GetRequiredService<NavigationService>().BuildNavigationTree(TestHelper.GetExampleStories1(host.Services), [], [], null);
+        host.BunitContext.RenderTree.Add<CascadingValue<IServiceProvider>>(p => p.Add(p => p.Value, host.Services));
+        host.BunitContext.RenderTree.Add<CascadingValue<QueryRouteData>>(p => p.Add(p => p.Value, new QueryRouteData("docs", "examples-button--docs")));
+
+        // When
+        var cut = host.BunitContext.Render<NavigationTree>(p => p.Add(x => x.NavigationRoot, root));
+
+        // Then
+        cut.Find(".explorer-menu").TextContent.Trim().Is("The navigation tree stopped because of an error.");
     }
 
     [Test]

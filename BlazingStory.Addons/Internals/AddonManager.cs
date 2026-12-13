@@ -66,10 +66,11 @@ internal class AddonManager : IAddonBuilder, IDisposable
     /// <param name="location">The place where the labels are rendered.</param>
     internal RenderFragment? RenderItemLabels(INavigationItem item, ItemLabelLocation location)
     {
-        if (!this._itemLabels.Any(x => x.Match(item, location))) return null;
+        var itemLabels = this._itemLabels.Where(x => x.Match(item, location)).ToArray();
+        if (itemLabels.Length == 0) return null;
         return builder =>
         {
-            foreach (var itemLabel in this._itemLabels.Where(x => x.Match(item, location)))
+            foreach (var itemLabel in itemLabels)
             {
                 builder.OpenComponent(0, itemLabel.ComponentType);
                 builder.SetKey(itemLabel);
