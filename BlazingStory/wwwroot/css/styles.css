@@ -590,12 +590,11 @@ body *:hover {
 }
 
 .navigation-tree {
-  min-width: 100%;
-  display: inline-flex;
+  display: flex;
   flex-direction: column;
 }
 .navigation-tree .navigation-tree-item {
-  display: inline-flex;
+  display: flex;
   flex-direction: column;
   overflow: hidden;
   border-radius: 4px;
@@ -622,8 +621,12 @@ body *:hover {
   display: flex;
   flex-wrap: nowrap;
   flex: 1;
+  min-width: 0;
   appearance: none;
   text-decoration: none;
+}
+.navigation-tree .caption .action .chevron, .navigation-tree .caption .action .icon {
+  flex-shrink: 0;
 }
 .navigation-tree .caption .action .icon svg {
   padding: 0;
@@ -632,7 +635,14 @@ body *:hover {
 .navigation-tree .caption .action .icon, .navigation-tree .caption .action .text {
   padding-top: 1.8px;
 }
+.navigation-tree .caption .action .text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .navigation-tree .caption .action .item-labels {
+  margin-left: auto;
+  flex-shrink: 0;
   padding: 0 8px 0 6px;
   display: flex;
   align-items: center;
@@ -686,7 +696,7 @@ body *:hover {
   display: none;
 }
 .navigation-tree .expanded > .sub-items {
-  display: inline-flex;
+  display: flex;
   flex-direction: column;
 }
 .navigation-tree {

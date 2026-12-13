@@ -23,14 +23,14 @@
                     @if (item.Type is NavigationItemType.Container or NavigationItemType.Component)
                     {
                         @* .action *@
-                        <button class="action" tabindex="@tabIndex" @onclick="(() => ToggleItemExpansion(item))" style="@style">
+                        <button class="action" title="@item.Caption" tabindex="@tabIndex" @onclick="(() => ToggleItemExpansion(item))" style="@style">
                             @NavigationTreeItemContent(item)
                         </button>
                     }
                     else
                     {
                         @* .action *@
-                        <a href="@href" class="action" tabindex="@tabIndex" style="@style">
+                        <a href="@href" class="action" title="@item.Caption" tabindex="@tabIndex" style="@style">
                             @NavigationTreeItemContent(item)
                         </a>
                     }
