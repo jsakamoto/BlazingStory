@@ -196,6 +196,8 @@ following things.
   documentation comment files (`.xml`) into the build and publish output. This covers the files of the
   app, of the libraries it refers to, and of the framework. The Docs pages read these files to show
   the descriptions of components. The test runs for both Blazor WebAssembly and Blazor Server apps.
+  It also checks that the dev server sends the new content of an XML documentation file after an
+  incremental build, even in the compressed response (issue #164).
 - `StoryIndexAPITest` publishes a Blazing Story app as Blazor WebAssembly, which trims the IL. Then
   it checks in a browser that `BlazingStory.getStoryIndex()` returns the story index.
 - `AccessibilityPanelTest` opens stories of a published Blazor WebAssembly app in a browser, and
