@@ -1,0 +1,41 @@
+.color-badge {
+    display: inline-block;
+    padding: 1px 6px;
+    border: 1px solid var(--bs-color-badge-border);
+    border-radius: 3em;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 14px;
+    white-space: nowrap;
+    color: var(--bs-color-badge-text);
+    background-color: var(--bs-color-badge-back);
+
+    & + .color-badge {
+        margin-left: 4px;
+    }
+}
+
+// Each color has the background, border and text colors for the light and dark color schemes.
+@mixin badge-color($name, $back, $border, $text, $dark-back, $dark-border, $dark-text) {
+    .color-badge-#{$name} {
+        --bs-color-badge-back: #{$back};
+        --bs-color-badge-border: #{$border};
+        --bs-color-badge-text: #{$text};
+    }
+
+    .preferes-color-scheme-dark .color-badge-#{$name} {
+        --bs-color-badge-back: #{$dark-back};
+        --bs-color-badge-border: #{$dark-border};
+        --bs-color-badge-text: #{$dark-text};
+    }
+}
+
+@include badge-color(grey, #e3e6e8, #7c8a94, #2e3438, #3a3f43, #8a979f, #e3e6e8);
+@include badge-color(green, #b6f2bd, #2f9e44, #0b3d17, #1c4d26, #4fc366, #c9f7d0);
+@include badge-color(turquoise, #a6e7f5, #1f8aa8, #06323d, #134a57, #3cb8d6, #c6f1fa);
+@include badge-color(blue, #c2dbff, #2f6fd6, #0b2a5c, #1d3a66, #5b93ee, #d4e5ff);
+@include badge-color(purple, #dccfff, #7a4fd6, #2b155e, #3b2a66, #9b7af0, #e4dbff);
+@include badge-color(pink, #ffcceb, #c2418a, #4d0b31, #5c1f43, #e06aaa, #ffd9ef);
+@include badge-color(red, #ffc2b8, #d6452f, #4d0d05, #5c231a, #f06a55, #ffd6cf);
+@include badge-color(orange, #ffd699, #c77a0a, #4a2a00, #5c3a0a, #f0a23c, #ffe3bd);
+@include badge-color(yellow, #fff2a8, #b59a00, #3d3300, #4d4410, #d9bf2a, #fff5c2);

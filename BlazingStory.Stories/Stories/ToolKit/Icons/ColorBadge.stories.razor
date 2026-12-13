@@ -1,0 +1,29 @@
+@attribute [Stories("ToolKit/Icons/ColorBadge")]
+
+<Stories TComponent="ColorBadge" Layout="typeof(CenteredLayout)" Tags="new">
+
+    <ArgType For="_ => _.Color" Control="ControlType.Select" />
+
+    <Story Name="Default">
+
+        <Arguments>
+            <Arg For="_ => _.Text" Value='"Beta"' />
+            <Arg For="_ => _.Color" Value="BadgeColor.Purple" />
+        </Arguments>
+
+        <Template>
+            <ColorBadge @attributes="context.Args" />
+        </Template>
+
+    </Story>
+
+    <Story Name="All Colors">
+        <Template>
+            @foreach (var color in Enum.GetValues<BadgeColor>())
+            {
+                <ColorBadge Text="@color.ToString()" Color="color" />
+            }
+        </Template>
+    </Story>
+
+</Stories>

@@ -1,0 +1,16 @@
+<span class="color-badge color-badge-@(this.Color.ToString().ToLowerInvariant())">@this.Text</span>
+
+@code
+{
+    /// <summary>
+    /// The text to display inside the badge.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public string Text { get; set; } = "";
+
+    /// <summary>
+    /// The color of the badge.
+    /// </summary>
+    [Parameter]
+    public BadgeColor Color { get; set; }
+}
