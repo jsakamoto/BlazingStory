@@ -9,10 +9,6 @@
     white-space: nowrap;
     color: var(--bs-color-badge-text);
     background-color: var(--bs-color-badge-back);
-
-    & + .color-badge {
-        margin-left: 4px;
-    }
 }
 
 // Each color has the background, border and text colors for the light and dark color schemes.

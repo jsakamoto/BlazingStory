@@ -173,9 +173,6 @@ a.icon-button {
   color: var(--bs-color-badge-text);
   background-color: var(--bs-color-badge-back);
 }
-.color-badge + .color-badge {
-  margin-left: 4px;
-}
 
 .color-badge-grey {
   --bs-color-badge-back: #e3e6e8;

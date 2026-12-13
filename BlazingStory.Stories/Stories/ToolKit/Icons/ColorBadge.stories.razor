@@ -19,10 +19,12 @@
 
     <Story Name="All Colors">
         <Template>
-            @foreach (var color in Enum.GetValues<BadgeColor>())
-            {
-                <ColorBadge Text="@color.ToString()" Color="color" />
-            }
+            <div style="display: flex; gap: 4px;">
+                @foreach (var color in Enum.GetValues<BadgeColor>())
+                {
+                    <ColorBadge Text="@color.ToString()" Color="color" />
+                }
+            </div>
         </Template>
     </Story>
 
