@@ -45,4 +45,30 @@ internal class StoryContainerTest
         container.Tags.Is("beta", "new");
         container.Stories.Select(story => string.Join('|', story.Tags)).Is("beta|new", "new|stable");
     }
+
+#pragma warning disable CS0618
+    [Obsolete("Use another component.")]
+    private class ObsoleteComponent { }
+
+    [Obsolete("Use another component.")]
+    private class ObsoleteGenericComponent<T> { }
+
+    [TestCase(null, "deprecated")]
+    [TestCase("beta", "deprecated|beta")]
+    [TestCase("!deprecated, beta", "beta")]
+    public async Task Tags_of_ObsoleteComponent_Test(string? tags, string expected)
+    {
+        await using var host = new TestHost();
+        var container = new StoryContainer(typeof(ObsoleteComponent), null, Descriptor("Examples/Obsolete"), host.Services, tags);
+        string.Join('|', container.Tags).Is(expected);
+    }
+
+    [Test]
+    public async Task Tags_of_ObsoleteGenericComponent_Test()
+    {
+        await using var host = new TestHost();
+        var container = new StoryContainer(typeof(ObsoleteGenericComponent<int>), null, Descriptor("Examples/Obsolete"), host.Services);
+        container.Tags.Is("deprecated");
+    }
+#pragma warning restore CS0618
 }

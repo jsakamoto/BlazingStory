@@ -53,7 +53,8 @@ internal class StoryContainer
     /// <param name="tags">Comma-separated tags of these stories (ex. "beta, experimental").</param>
     public StoryContainer([DynamicallyAccessedMembers(All)] Type componentType, [DynamicallyAccessedMembers(All)] Type? layout, StoriesRazorDescriptor storiesRazorDescriptor, IServiceProvider services, string? tags = null)
     {
-        this.Tags = ResolveTags([], tags);
+        // Put the automatic tag first, so that "!deprecated" in the tags can remove it.
+        this.Tags = ResolveTags(componentType.IsDefined(typeof(ObsoleteAttribute), inherit: false) ? ["deprecated"] : [], tags);
         this._StoriesRazorDescriptor = storiesRazorDescriptor ?? throw new ArgumentNullException(nameof(storiesRazorDescriptor));
         this.TargetComponentType = componentType;
         this.Layout = layout;

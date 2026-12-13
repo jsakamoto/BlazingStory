@@ -64,5 +64,9 @@ internal class StoryIndexAPITest
         GetTags(entry).Is("beta");
         GetTags(entries.GetProperty("components-button--counter")).Is("new");
         GetTags(entries.GetProperty("components-button--docs")).Is("beta");
+
+        // The [Obsolete] attribute of a component must also survive the trimming, for the automatic "deprecated" tag.
+        GetTags(entries.GetProperty("components-legacylabel--default")).Is("deprecated");
+        GetTags(entries.GetProperty("components-legacylabel--docs")).Is("deprecated");
     }
 }

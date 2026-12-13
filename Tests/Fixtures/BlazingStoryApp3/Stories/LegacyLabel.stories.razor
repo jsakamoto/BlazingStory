@@ -1,0 +1,19 @@
+@attribute [Stories("Components/LegacyLabel")]
+@{
+#pragma warning disable CS0618
+}
+
+<Stories TComponent="LegacyLabel">
+
+    <Story Name="Default">
+
+        <Arguments>
+            <Arg For="_ => _!.Text" Value='"Legacy"' />
+        </Arguments>
+
+        <Template>
+            <LegacyLabel @attributes="context.Args" />
+        </Template>
+    </Story>
+
+</Stories>

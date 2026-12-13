@@ -1,0 +1,12 @@
+@attribute [Obsolete("Use the Button component instead.")]
+
+<span>@this.Text</span>
+
+@code {
+
+    /// <summary>
+    /// Set a text of the label.
+    /// </summary>
+    [Parameter]
+    public string? Text { get; set; }
+}

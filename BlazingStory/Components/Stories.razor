@@ -31,7 +31,7 @@
     public Type? Layout { get; set; }
 
     /// <summary>
-    /// Comma-separated tags of these stories (ex. "beta, experimental"). Every story inherits them. The "deprecated" tag is reserved by Blazing Story.
+    /// Comma-separated tags of these stories (ex. "beta, experimental"). Every story inherits them. If the component has the <see cref="ObsoleteAttribute"/>, the stories also get the "deprecated" tag, and "!deprecated" removes it.
     /// </summary>
     [Parameter]
     public string? Tags { get; set; }
