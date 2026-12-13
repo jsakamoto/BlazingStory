@@ -256,6 +256,8 @@
         addons.Register<BlazingStory.Addons.BuiltIns.Panel.Controls.ControlsPanelAddon>();
         addons.Register<BlazingStory.Addons.BuiltIns.Panel.Actions.ActionsPanelAddon>();
         addons.Register<BlazingStory.Addons.BuiltIns.Panel.Accessibility.AccessibilityPanelAddon>();
+
+        addons.Register<BlazingStory.Addons.BuiltIns.TagBadges.TagBadgesAddon>();
     }
 
     private void ConfigureServices(IServiceCollection services)
@@ -284,6 +286,9 @@
             .Register(PrismizorLanguages.Cshtml, "razor")
             .Register(PrismizorLanguages.CSharp, "cs")
             .Build());
+
+        // The app can replace it in the OnInitialize callback, because the last registration wins.
+        services.AddSingleton(new BlazingStory.Addons.BuiltIns.TagBadges.TagBadgeOptions());
 
         if (OperatingSystem.IsBrowser())
             services.AddSingleton<IXmlDocComment, XmlDocCommentForWasm>();

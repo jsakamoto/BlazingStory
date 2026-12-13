@@ -47,9 +47,9 @@
                 padding-top: 1.8px;
             }
 
+            // Put the labels right after the caption, because a long caption makes the tree wider than the sidebar.
             .item-labels {
-                margin-left: auto;
-                padding: 0 8px;
+                padding: 0 8px 0 6px;
                 display: flex;
                 align-items: center;
                 gap: 4px;

@@ -633,8 +633,7 @@ body *:hover {
   padding-top: 1.8px;
 }
 .navigation-tree .caption .action .item-labels {
-  margin-left: auto;
-  padding: 0 8px;
+  padding: 0 8px 0 6px;
   display: flex;
   align-items: center;
   gap: 4px;

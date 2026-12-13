@@ -1,0 +1,30 @@
+@using Microsoft.Extensions.DependencyInjection
+@implements IItemLabel
+
+@if (this._Badge is { } badge)
+{
+    <ColorBadge Text="@badge.Text" Color="badge.Color" />
+}
+
+@code
+{
+    /// <summary>Gets or sets the navigation item that this label is rendered for.</summary>
+    [Parameter]
+    public INavigationItem Item { get; set; } = default!;
+
+    /// <summary>Gets or sets the place where this label is rendered.</summary>
+    [Parameter]
+    public ItemLabelLocation Location { get; set; }
+
+    [CascadingParameter]
+    public IServiceProvider Services { get; set; } = default!;
+
+    private (string Tag, string Text, BadgeColor Color)? _Badge;
+
+    protected override void OnParametersSet()
+    {
+        // The search results and the history do not show the parent item, so they do not skip its badge.
+        var skipParentBadge = this.Location == ItemLabelLocation.NavigationTree;
+        this._Badge = this.Services.GetRequiredService<TagBadgeOptions>().GetSidebarBadge(this.Item, skipParentBadge);
+    }
+}
