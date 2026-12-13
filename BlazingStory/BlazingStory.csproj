@@ -17,6 +17,7 @@
   <Import Project="VersionInfo.targets" />
   <Import Project="ScopedCssAssets.targets" />
   <Import Project="../build/ReleaseNotes.targets" />
+  <Import Project="../build/ReleaseNotesAst.targets" />
   <Import Project="../build/SassCompilerMinified.targets" />
 
   <PropertyGroup>
@@ -63,6 +64,21 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
   </ItemGroup>
+
+  <Target Name="_GenerateReleaseNotesAstFile"
+          Inputs="$(MSBuildProjectDirectory)\..\RELEASE-NOTES.txt;$(MSBuildProjectDirectory)\..\build\ReleaseNotesAst.targets"
+          Outputs="$(IntermediateOutputPath)ReleaseNotes\RELEASE-NOTES.json">
+    <_BS_GenerateReleaseNotesAst InputFile="$(MSBuildProjectDirectory)\..\RELEASE-NOTES.txt" OutputFile="$(IntermediateOutputPath)ReleaseNotes\RELEASE-NOTES.json" />
+  </Target>
+
+  <Target Name="_GenerateReleaseNotesAst" BeforeTargets="AssignTargetPaths" DependsOnTargets="_GenerateReleaseNotesAstFile" Condition="'$(TargetFramework)' != ''">
+    <PropertyGroup>
+      <_ReleaseNotesAst>$(IntermediateOutputPath)ReleaseNotes\RELEASE-NOTES.json</_ReleaseNotesAst>
+    </PropertyGroup>
+    <ItemGroup>
+      <Content Include="$(_ReleaseNotesAst)" Link="wwwroot\RELEASE-NOTES.json" />
+    </ItemGroup>
+  </Target>
 
   <ItemGroup>
     <SupportedPlatform Include="browser" />
@@ -121,6 +137,9 @@
     <ItemGroup>
       <StaticWebAsset Update="**\*" Condition=" $([System.String]::Copy('%(OriginalItemSpec)').StartsWith('..')) ">
         <ContentRoot>$([System.IO.Path]::GetDirectoryName($([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)\%(OriginalItemSpec)'))))\</ContentRoot>
+      </StaticWebAsset>
+      <StaticWebAsset Update="**\*" Condition="'%(OriginalItemSpec)' == '$(_ReleaseNotesAst)'">
+        <ContentRoot>$([System.IO.Path]::GetDirectoryName($([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)\$(_ReleaseNotesAst)'))))\</ContentRoot>
       </StaticWebAsset>
     </ItemGroup>
   </Target>

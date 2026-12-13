@@ -1,0 +1,116 @@
+using System.Diagnostics;
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using System.Text.Json;
+using System.Xml.Linq;
+using BlazingStory.Components;
+using BlazingStory.Internals.Pages.Settings.Panels;
+using BlazingStory.Internals.Services;
+using BlazingStory.Test._Fixtures;
+using Bunit;
+using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.FileProviders;
+
+namespace BlazingStory.Test.Internals.Pages.Settings.Panels;
+
+internal class ReleaseNotesPanelTest
+{
+    private static string RepositoryRoot([CallerFilePath] string file = "") =>
+        Path.GetFullPath("../../../../../../", Path.GetDirectoryName(file)!);
+
+    [Test]
+    public async Task BuildAndRenderReleaseNotes()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var input = Path.Combine(dir, "notes.txt");
+            var output = Path.Combine(dir, "_content", "BlazingStory", "RELEASE-NOTES.json");
+            var project = Path.Combine(dir, "test.proj");
+            await File.WriteAllTextAsync(input, """
+                v.1.0
+                - `<Stories>` and <script>unsafe</script> (Issue #78, PR jsakamoto/BlazingStory#152 by @WimVdSElia)
+                - PR jsakamoto/BlazingStory#12 in Toolbelt.Blazor.SplitContainer; @bad_login; Issue #12oops
+                v.0.9
+                - Last entry
+                """);
+            new XDocument(new XElement("Project",
+                new XElement("Import", new XAttribute("Project", Path.Combine(RepositoryRoot(), "build", "ReleaseNotesAst.targets"))),
+                new XElement("Target", new XAttribute("Name", "Run"),
+                    new XElement("_BS_GenerateReleaseNotesAst",
+                        new XAttribute("InputFile", input), new XAttribute("OutputFile", output))))).Save(project);
+
+            async Task RunTask()
+            {
+                using var process = Process.Start(new ProcessStartInfo("dotnet")
+                {
+                    ArgumentList = { "msbuild", project, "-t:Run", "-v:quiet" },
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true
+                })!;
+                var stdout = process.StandardOutput.ReadToEndAsync();
+                var stderr = process.StandardError.ReadToEndAsync();
+                await process.WaitForExitAsync();
+                Assert.That(process.ExitCode, Is.Zero, (await stdout) + (await stderr));
+            }
+
+            await RunTask();
+            var timestamp = File.GetLastWriteTimeUtc(output);
+            await RunTask();
+            Assert.That(File.GetLastWriteTimeUtc(output), Is.EqualTo(timestamp));
+
+            var json = await File.ReadAllTextAsync(output);
+            var sections = JsonSerializer.Deserialize(json, ReleaseNotesJsonContext.Default.ReleaseNoteSectionArray)!;
+            Assert.That(sections.Length, Is.EqualTo(2));
+            Assert.That(sections[0].Changes[0].First().Type, Is.EqualTo("code"));
+            Assert.That(sections[0].Changes[0].First().Text, Is.EqualTo("<Stories>"));
+            Assert.That(sections[0].Changes[1].All(t => t.Link == null), Is.True);
+
+            using var provider = new PhysicalFileProvider(dir);
+            await using var host = new TestHost(services =>
+            {
+                services.AddSingleton(sp =>
+                {
+                    var assets = new WebAssets(sp);
+                    typeof(WebAssets).GetField("_FileProvider", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(assets, provider);
+                    return assets;
+                });
+            });
+            using var ctx = new BunitContext();
+            ctx.RenderTree.Add<CascadingValue<IServiceProvider>>(p => p.Add(p => p.Value, host.Services));
+            ctx.RenderTree.Add<CascadingValue<BlazingStoryApp>>(p => p.Add(p => p.Value, new BlazingStoryApp()));
+            var cut = ctx.Render<ReleaseNotesPanel>();
+            cut.WaitForAssertion(() => Assert.That(cut.Find("code").TextContent, Is.EqualTo("<Stories>")));
+            Assert.That(cut.FindAll("script"), Is.Empty);
+            Assert.That(cut.FindAll("a").Select(a => a.GetAttribute("href")), Is.EqualTo(new[]
+            {
+                "https://github.com/jsakamoto/BlazingStory/issues/78",
+                "https://github.com/jsakamoto/BlazingStory/pull/152",
+                "https://github.com/WimVdSElia"
+            }));
+            Assert.That(cut.FindAll("a").All(a => a.GetAttribute("rel") == "noopener noreferrer" && a.GetAttribute("target") == "_blank"), Is.True);
+            Assert.That(cut.Find("img").GetAttribute("loading"), Is.EqualTo("lazy"));
+            Assert.That(cut.Find("li").TextContent, Does.Contain("<script>unsafe</script>"));
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
+    [TestCase("user", true)]
+    [TestCase("user-name", true)]
+    [TestCase("-user", false)]
+    [TestCase("user-", false)]
+    [TestCase("user--name", false)]
+    [TestCase("user/name", false)]
+    [TestCase("user_name", false)]
+    [TestCase("abcdefghijklmnopqrstuvwxyzabcdefghijklmn", false)]
+    public void ValidateLogin(string login, bool valid) =>
+        Assert.That(new ReleaseNoteToken("user", "@" + login, login).Link != null, Is.EqualTo(valid));
+
+    [TestCase("12/../../other")]
+    [TestCase("12?x=y")]
+    [TestCase("")]
+    public void RejectInvalidIssueNumbers(string number) =>
+        Assert.That(new ReleaseNoteToken("issue", "Issue", number).Link, Is.Null);
+}

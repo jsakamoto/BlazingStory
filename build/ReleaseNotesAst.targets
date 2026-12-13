@@ -1,0 +1,106 @@
+<Project>
+  <UsingTask TaskName="_BS_GenerateReleaseNotesAst" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <InputFile ParameterType="System.String" Required="true" />
+      <OutputFile ParameterType="System.String" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Code Type="Class" Language="cs"><![CDATA[
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using System.Text.RegularExpressions;
+using Microsoft.Build.Framework;
+using Microsoft.Build.Utilities;
+
+public class _BS_GenerateReleaseNotesAst : Task
+{
+    [Required] public string InputFile { get; set; }
+    [Required] public string OutputFile { get; set; }
+
+    public override bool Execute()
+    {
+        var sections = new List<string>();
+        var changes = new List<string>();
+        string title = null;
+        foreach (var rawLine in File.ReadAllLines(InputFile))
+        {
+            var line = rawLine.TrimEnd('\r');
+            if (string.IsNullOrWhiteSpace(line)) continue;
+            if (line.StartsWith("v.", StringComparison.Ordinal))
+            {
+                if (title != null) sections.Add(Section(title, changes));
+                title = line;
+                changes = new List<string>();
+            }
+            else
+            {
+                changes.Add(Tokens(line.TrimStart('-', ' ')));
+            }
+        }
+        if (title != null || changes.Count > 0) sections.Add(Section(title ?? "", changes));
+        var json = "[" + string.Join(",", sections) + "]\n";
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(OutputFile)));
+        if (!File.Exists(OutputFile) || File.ReadAllText(OutputFile) != json)
+            File.WriteAllText(OutputFile, json, new UTF8Encoding(false));
+        return true;
+    }
+
+    private static string Section(string title, List<string> changes) =>
+        "{\"title\":" + Quote(title) + ",\"changes\":[" + string.Join(",", changes) + "]}";
+
+    private static string Tokens(string line)
+    {
+        var tokens = new List<string>();
+        // Consume an external reference as a whole so it cannot be mistaken for a local one.
+        var pattern = @"`[^`\r\n]+`|(?<![A-Za-z0-9_])(?:Issue|PR) (?:(?:[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)?#[0-9]+)(?![A-Za-z0-9_/#-])(?: in [A-Za-z0-9_.-]+)?|(?<![A-Za-z0-9_@-])@[A-Za-z0-9_-]+";
+        var last = 0;
+        foreach (Match match in Regex.Matches(line, pattern))
+        {
+            if (match.Index > last) tokens.Add(Token("text", line.Substring(last, match.Index - last), ""));
+            var text = match.Value;
+            var type = "text";
+            var value = "";
+            if (text[0] == '`') { type = "code"; text = text.Substring(1, text.Length - 2); }
+            else if (text[0] == '@')
+            {
+                var login = text.Substring(1);
+                if (Regex.IsMatch(login, @"^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$") && login.Length <= 39)
+                { type = "user"; value = login; }
+            }
+            else if (!text.Contains(" in "))
+            {
+                var reference = Regex.Match(text, @"^(Issue|PR) (?:(jsakamoto/BlazingStory))?#([0-9]+)$", RegexOptions.IgnoreCase);
+                if (reference.Success)
+                {
+                    type = reference.Groups[1].Value.Equals("Issue", StringComparison.OrdinalIgnoreCase) ? "issue" : "pr";
+                    value = reference.Groups[3].Value;
+                }
+            }
+            tokens.Add(Token(type, text, value));
+            last = match.Index + match.Length;
+        }
+        if (last < line.Length) tokens.Add(Token("text", line.Substring(last), ""));
+        return "[" + string.Join(",", tokens) + "]";
+    }
+
+    private static string Token(string type, string text, string value) =>
+        "{\"type\":" + Quote(type) + ",\"text\":" + Quote(text) + ",\"value\":" + Quote(value) + "}";
+
+    private static string Quote(string text)
+    {
+        var result = new StringBuilder("\"");
+        foreach (var c in text)
+        {
+            if (c == '"' || c == '\\') result.Append('\\').Append(c);
+            else if (c < 0x20) result.Append("\\u").Append(((int)c).ToString("x4"));
+            else result.Append(c);
+        }
+        return result.Append('"').ToString();
+    }
+}
+      ]]></Code>
+    </Task>
+  </UsingTask>
+</Project>

@@ -1,4 +1,4 @@
-@using System.Reflection;
+@using System.Text.Json
 
 <PageTitle>Release Notes - @this.BlazingStoryApp.Title</PageTitle>
 
@@ -7,11 +7,31 @@
 <section>
     @foreach (var releaseNoteSection in this._ReleaseNoteSections)
     {
-        <h3>@releaseNoteSection.VersionTitle</h3>
+        <h3>@releaseNoteSection.Title</h3>
         <ul>
-            @foreach (var changeLog in releaseNoteSection.ChangeLogs)
+            @foreach (var changeLog in releaseNoteSection.Changes)
             {
-                <li>@changeLog</li>
+                <li>
+                    @foreach (var token in changeLog)
+                    {
+                        @if (token.Type == "code")
+                        {
+                            <code style="font-family: var(--bs-monospace-font-family)">@token.Text</code>
+                        }
+                        else if (token.Link is string link)
+                        {
+                            @if (token.Type == "user")
+                            {
+                                <img src="@($"https://github.com/{token.Value}.png?size=32")" alt="" width="16" height="16" loading="lazy" />
+                            }
+                            <a href="@link" target="_blank" rel="noopener noreferrer">@token.Text</a>
+                        }
+                        else
+                        {
+                            @token.Text
+                        }
+                    }
+                </li>
             }
         </ul>
     }
@@ -25,41 +45,12 @@
     [CascadingParameter]
     protected BlazingStoryApp BlazingStoryApp { get; init; } = default!;
 
-    private record ReleaseNoteSection(string VersionTitle, IEnumerable<string> ChangeLogs);
-
-    private IEnumerable<ReleaseNoteSection> _ReleaseNoteSections = Enumerable.Empty<ReleaseNoteSection>();
+    private ReleaseNoteSection[] _ReleaseNoteSections = [];
 
     protected override async Task OnInitializedAsync()
     {
         var webAssets = this.Services.GetRequiredService<WebAssets>();
-        var releaseNotesText = await webAssets.GetStringAsync("_content/BlazingStory/RELEASE-NOTES.txt");
-
-        var releaseNotesLines = releaseNotesText
-            .Split("\n")
-            .Select(line => line.Trim('\r'))
-            .Where(line => !string.IsNullOrWhiteSpace(line))
-            .Append("v.0.0.0");
-
-        var releaseNoteSections = new List<ReleaseNoteSection>();
-        var currentVersion = "";
-        var currentChangeLogs = new List<string>();
-        foreach (var line in releaseNotesLines)
-        {
-            if (line.StartsWith("v."))
-            {
-                if (currentVersion != null)
-                {
-                    releaseNoteSections.Add(new(currentVersion, currentChangeLogs));
-                    currentVersion = line;
-                    currentChangeLogs = new();
-                }
-            }
-            else
-            {
-                currentChangeLogs.Add(line.TrimStart('-', ' '));
-            }
-        }
-
-        this._ReleaseNoteSections = releaseNoteSections;
+        var json = await webAssets.GetStringAsync("_content/BlazingStory/RELEASE-NOTES.json");
+        this._ReleaseNoteSections = JsonSerializer.Deserialize(json, ReleaseNotesJsonContext.Default.ReleaseNoteSectionArray) ?? [];
     }
 }
