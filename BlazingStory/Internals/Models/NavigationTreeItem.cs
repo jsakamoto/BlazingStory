@@ -27,6 +27,8 @@ public class NavigationTreeItem : INavigationPath, INavigationItem
 
     internal IStory? Story { get; set; }
 
+    internal Type? ComponentType { get; set; }
+
     NavigationItemType INavigationItem.Type => this.Type;
 
     string INavigationItem.Caption => this.Caption;
@@ -41,6 +43,8 @@ public class NavigationTreeItem : INavigationPath, INavigationItem
     INavigationItem? INavigationItem.Parent => this.Parent;
 
     IStory? INavigationItem.Story => this.Story;
+
+    Type? INavigationItem.ComponentType => this.ComponentType;
 
     internal NavigationTreeItem()
     {

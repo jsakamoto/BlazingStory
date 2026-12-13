@@ -1,9 +1,12 @@
+@using System.Reflection
 @using Microsoft.Extensions.DependencyInjection
 @if (this.NavigationItem is not null)
 {
+    @* The Deprecated badge shows the message of the [Obsolete] attribute, which often tells what to use instead. *@
+    var obsoleteMessage = this.NavigationItem.ComponentType?.GetCustomAttribute<ObsoleteAttribute>(inherit: false)?.Message;
     @foreach (var badge in this.Services.GetRequiredService<TagBadgeOptions>().GetBadges(this.NavigationItem.Tags))
     {
-        <ColorBadge Text="@badge.Text" Color="badge.Color" />
+        <ColorBadge Text="@badge.Text" Color="badge.Color" Title="@(badge.Tag == "deprecated" ? obsoleteMessage : null)" />
     }
 }
 

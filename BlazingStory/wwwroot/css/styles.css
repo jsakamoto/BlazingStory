@@ -1064,6 +1064,15 @@ a.menu-item.command-menu-item {
   font-size: 14px;
   line-height: 24px;
 }
+.docs-page .docs-main .docs-contents > .obsolete-note {
+  display: inline-block;
+  margin: -8px 0 16px 0;
+  padding: 0 4px;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 4px;
+  font-size: 14px;
+  line-height: 24px;
+}
 .docs-page .docs-main .docs-contents > .first-story {
   margin: 25px 0 40px 0;
   position: relative;

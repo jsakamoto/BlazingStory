@@ -47,6 +47,7 @@ internal class NavigationTreeBuilder
             var componentNode = this.CreateOrGetNavigationTreeItem(root, pathSegments: Enumerable.Empty<string>(), segments);
             componentNode.Type = NavigationItemType.Component;
             componentNode.Tags = component.Tags;
+            componentNode.ComponentType = component.TargetComponentType;
 
             var pathSegments = componentNode.PathSegments.Append(componentNode.Caption).ToArray();
 
@@ -58,7 +59,8 @@ internal class NavigationTreeBuilder
                 PathSegments = pathSegments,
                 Caption = "Docs",
                 Tags = component.Tags,
-                Parent = componentNode
+                Parent = componentNode,
+                ComponentType = component.TargetComponentType
             };
             componentNode.SubItems.Add(docsNode);
 
@@ -72,7 +74,8 @@ internal class NavigationTreeBuilder
                     Caption = story.Name,
                     Tags = story.Tags,
                     Parent = componentNode,
-                    Story = story
+                    Story = story,
+                    ComponentType = component.TargetComponentType
                 });
             componentNode.SubItems.AddRange(storyNodes);
         }

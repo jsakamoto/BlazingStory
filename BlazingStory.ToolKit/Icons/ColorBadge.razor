@@ -1,4 +1,4 @@
-<span class="color-badge color-badge-@(this.Color.ToString().ToLowerInvariant())">@this.Text</span>
+<span class="color-badge color-badge-@(this.Color.ToString().ToLowerInvariant())" title="@this.Title">@this.Text</span>
 
 @code
 {
@@ -13,4 +13,10 @@
     /// </summary>
     [Parameter]
     public BadgeColor Color { get; set; }
+
+    /// <summary>
+    /// The tooltip text of the badge, or <see langword="null"/> for no tooltip.
+    /// </summary>
+    [Parameter]
+    public string? Title { get; set; }
 }

@@ -12,6 +12,7 @@ internal class TagBadgeOptionsTest
         public string Caption => "";
         public string NavigationPath => "";
         public IStory? Story => null;
+        public Type? ComponentType => null;
     }
 
     [TestCase("beta", "beta", "Beta")]

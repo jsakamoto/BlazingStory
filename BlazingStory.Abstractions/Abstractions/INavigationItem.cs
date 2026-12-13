@@ -34,4 +34,9 @@ public interface INavigationItem
     /// Gets the story of this item, or <see langword="null"/> when this item is not a story.
     /// </summary>
     IStory? Story { get; }
+
+    /// <summary>
+    /// Gets the type of the target UI component of this item, or <see langword="null"/> when this item is not a component, its Docs page, or its story.
+    /// </summary>
+    Type? ComponentType { get; }
 }

@@ -127,6 +127,8 @@ internal class NavigationTreeBuilderTest
         (examplesItem.Type, examplesItem.NavigationPath).Is((NavigationItemType.Container, "examples"));
         examplesItem.Parent.IsNull();
         examplesItem.Story.IsNull();
+        examplesItem.ComponentType.IsNull();
+        (buttonItem.ComponentType, docsItem.ComponentType, primaryItem.ComponentType).Is((typeof(Button), typeof(Button), typeof(Button)));
         (buttonItem.Type, buttonItem.NavigationPath, buttonItem.Parent).Is((NavigationItemType.Component, "examples-button", examplesItem));
         buttonItem.Tags.Is("beta");
         (docsItem.Type, docsItem.NavigationPath, docsItem.Parent).Is((NavigationItemType.Docs, "examples-button--docs", buttonItem));
