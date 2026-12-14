@@ -1371,3 +1371,17 @@ a.menu-item.command-menu-item {
   border-top: 1px solid var(--bs-border-color);
   grid-template-columns: 1fr 1fr;
 }
+
+.contributor-link {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+}
+
+.contributor-avatar {
+  width: 32px;
+  height: 32px;
+  margin-right: 6px;
+  border-radius: 50%;
+  object-fit: cover;
+}

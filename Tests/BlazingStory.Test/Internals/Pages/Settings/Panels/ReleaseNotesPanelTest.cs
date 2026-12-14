@@ -88,7 +88,11 @@ internal class ReleaseNotesPanelTest
                 "https://github.com/WimVdSElia"
             }));
             Assert.That(cut.FindAll("a").All(a => a.GetAttribute("rel") == "noopener noreferrer" && a.GetAttribute("target") == "_blank"), Is.True);
-            Assert.That(cut.Find("img").GetAttribute("loading"), Is.EqualTo("lazy"));
+            var avatar = cut.Find("img");
+            Assert.That(avatar.ClassList, Does.Contain("contributor-avatar"));
+            Assert.That(avatar.GetAttribute("width"), Is.EqualTo("32"));
+            Assert.That(avatar.GetAttribute("height"), Is.EqualTo("32"));
+            Assert.That(avatar.GetAttribute("loading"), Is.EqualTo("lazy"));
             Assert.That(cut.Find("li").TextContent, Does.Contain("<script>unsafe</script>"));
         }
         finally { Directory.Delete(dir, true); }

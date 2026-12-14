@@ -21,11 +21,13 @@
                         }
                         else if (token.Link is string link)
                         {
-                            @if (token.Type == "user")
-                            {
-                                <img src="@($"https://github.com/{token.Value}.png?size=32")" alt="" width="16" height="16" loading="lazy" />
-                            }
-                            <a href="@link" target="_blank" rel="noopener noreferrer">@token.Text</a>
+                            <a class="@(token.Type == "user" ? "contributor-link" : null)" href="@link" target="_blank" rel="noopener noreferrer">
+                                @if (token.Type == "user")
+                                {
+                                    <img class="contributor-avatar" src="@($"https://github.com/{token.Value}.png?size=64")" alt="" width="32" height="32" loading="lazy" />
+                                }
+                                @token.Text
+                            </a>
                         }
                         else
                         {

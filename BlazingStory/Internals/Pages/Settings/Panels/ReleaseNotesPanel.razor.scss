@@ -1,0 +1,13 @@
+.contributor-link {
+    display: inline-flex;
+    align-items: center;
+    vertical-align: middle;
+}
+
+.contributor-avatar {
+    width: 32px;
+    height: 32px;
+    margin-right: 6px;
+    border-radius: 50%;
+    object-fit: cover;
+}
