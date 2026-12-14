@@ -1,3 +1,4 @@
+@using System.Diagnostics.CodeAnalysis
 @using System.Text.Json
 
 <PageTitle>Release Notes - @this.BlazingStoryApp.Title</PageTitle>
@@ -47,10 +48,13 @@
 
     private ReleaseNoteSection[] _ReleaseNoteSections = [];
 
+    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicProperties, typeof(ReleaseNoteSection))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicProperties, typeof(ReleaseNoteToken))]
+    [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "The release note JSON model is preserved via DynamicDependency.")]
     protected override async Task OnInitializedAsync()
     {
         var webAssets = this.Services.GetRequiredService<WebAssets>();
         var json = await webAssets.GetStringAsync("_content/BlazingStory/RELEASE-NOTES.json");
-        this._ReleaseNoteSections = JsonSerializer.Deserialize(json, ReleaseNotesJsonContext.Default.ReleaseNoteSectionArray) ?? [];
+        this._ReleaseNoteSections = JsonSerializer.Deserialize<ReleaseNoteSection[]>(json, new JsonSerializerOptions(JsonSerializerDefaults.Web)) ?? [];
     }
 }

@@ -1,5 +1,3 @@
-using System.Text.Json.Serialization;
-
 namespace BlazingStory.Internals.Pages.Settings.Panels;
 
 internal sealed record ReleaseNoteSection(string Title, ReleaseNoteToken[][] Changes);
@@ -26,7 +24,3 @@ internal sealed record ReleaseNoteToken(string Type, string Text, string Value)
         login[0] != '-' && login[^1] != '-' && !login.Contains("--") &&
         login.All(c => c is >= 'a' and <= 'z' or >= 'A' and <= 'Z' or >= '0' and <= '9' or '-');
 }
-
-[JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
-[JsonSerializable(typeof(ReleaseNoteSection[]))]
-internal partial class ReleaseNotesJsonContext : JsonSerializerContext;

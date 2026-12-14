@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Reflection;
-using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Xml.Linq;
 using BlazingStory.Components;
@@ -11,14 +10,12 @@ using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
+using Toolbelt;
 
 namespace BlazingStory.Test.Internals.Pages.Settings.Panels;
 
 internal class ReleaseNotesPanelTest
 {
-    private static string RepositoryRoot([CallerFilePath] string file = "") =>
-        Path.GetFullPath("../../../../../../", Path.GetDirectoryName(file)!);
-
     [Test]
     public async Task BuildAndRenderReleaseNotes()
     {
@@ -37,7 +34,7 @@ internal class ReleaseNotesPanelTest
                 - Last entry
                 """);
             new XDocument(new XElement("Project",
-                new XElement("Import", new XAttribute("Project", Path.Combine(RepositoryRoot(), "build", "ReleaseNotesAst.targets"))),
+                new XElement("Import", new XAttribute("Project", Path.Combine(FileIO.FindContainerDirToAncestor("*.slnx"), "build", "ReleaseNotesAst.targets"))),
                 new XElement("Target", new XAttribute("Name", "Run"),
                     new XElement("_BS_GenerateReleaseNotesAst",
                         new XAttribute("InputFile", input), new XAttribute("OutputFile", output))))).Save(project);
@@ -62,7 +59,7 @@ internal class ReleaseNotesPanelTest
             Assert.That(File.GetLastWriteTimeUtc(output), Is.EqualTo(timestamp));
 
             var json = await File.ReadAllTextAsync(output);
-            var sections = JsonSerializer.Deserialize(json, ReleaseNotesJsonContext.Default.ReleaseNoteSectionArray)!;
+            var sections = JsonSerializer.Deserialize<ReleaseNoteSection[]>(json, new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
             Assert.That(sections.Length, Is.EqualTo(2));
             Assert.That(sections[0].Changes[0].First().Type, Is.EqualTo("code"));
             Assert.That(sections[0].Changes[0].First().Text, Is.EqualTo("<Stories>"));
