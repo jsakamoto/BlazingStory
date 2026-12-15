@@ -182,6 +182,7 @@ documents below explain the reasons. Read the matching one before you change the
 | Area | Document |
 |---|---|
 | The Accessibility panel and how it gets axe results from the preview frame (no polling, issue #157) | [docs/design/accessibility-panel.md](docs/design/accessibility-panel.md) |
+| Why the Release Notes page uses build-time JSON AST files and paging | [docs/design/release-notes-panel.md](docs/design/release-notes-panel.md) |
 | How code in a preview frame knows whether the canvas page or a Docs page shows it (the cascaded `ViewMode?`) | [docs/design/preview-frame-view-mode.md](docs/design/preview-frame-view-mode.md) |
 | Why `BlazingStoryApp`, `StoriesRazorDetector`, and `Stories` avoid re-rendering (`IHandleEvent`, `IsFixed`, `ShouldRender`) | [docs/design/story-rerendering.md](docs/design/story-rerendering.md) |
 | What happens when an addon panel or one row of the Controls panel throws (`ErrorBoundary` in `AddOnPanel` and `ParameterController`) | [docs/design/addon-panel-errors.md](docs/design/addon-panel-errors.md) |
