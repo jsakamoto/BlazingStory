@@ -1,5 +1,10 @@
 namespace BlazingStory.Internals.Pages.Settings.Panels;
 
+internal sealed record ReleaseNotesPage(
+    ReleaseNoteSection[] Versions,
+    int TotalPageCount,
+    int CurrentPageIndex);
+
 internal sealed record ReleaseNoteSection(string Title, ReleaseNoteToken[][] Changes);
 
 internal sealed record ReleaseNoteToken(string Type, string Text, string Value)

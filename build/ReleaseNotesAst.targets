@@ -2,13 +2,15 @@
   <UsingTask TaskName="_BS_GenerateReleaseNotesAst" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
     <ParameterGroup>
       <InputFile ParameterType="System.String" Required="true" />
-      <OutputFile ParameterType="System.String" Required="true" />
+      <OutputDirectory ParameterType="System.String" Required="true" />
+      <OutputFiles ParameterType="Microsoft.Build.Framework.ITaskItem[]" Output="true" />
     </ParameterGroup>
     <Task>
       <Code Type="Class" Language="cs"><![CDATA[
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.Build.Framework;
@@ -17,7 +19,8 @@ using Microsoft.Build.Utilities;
 public class _BS_GenerateReleaseNotesAst : Task
 {
     [Required] public string InputFile { get; set; }
-    [Required] public string OutputFile { get; set; }
+    [Required] public string OutputDirectory { get; set; }
+    [Output] public ITaskItem[] OutputFiles { get; set; }
 
     public override bool Execute()
     {
@@ -40,12 +43,34 @@ public class _BS_GenerateReleaseNotesAst : Task
             }
         }
         if (title != null || changes.Count > 0) sections.Add(Section(title ?? "", changes));
-        var json = "[" + string.Join(",", sections) + "]\n";
-        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(OutputFile)));
-        if (!File.Exists(OutputFile) || File.ReadAllText(OutputFile) != json)
-            File.WriteAllText(OutputFile, json, new UTF8Encoding(false));
+        var pageCount = Math.Max(1, (sections.Count + 19) / 20);
+        Directory.CreateDirectory(OutputDirectory);
+        var legacyOutputFile = Path.Combine(OutputDirectory, "RELEASE-NOTES.json");
+        if (File.Exists(legacyOutputFile)) File.Delete(legacyOutputFile);
+        var outputFiles = new List<ITaskItem>();
+        for (var pageIndex = 0; pageIndex < pageCount; pageIndex++)
+        {
+            var versions = sections.Skip(pageIndex * 20).Take(20);
+            var json = "{\"versions\":[" + string.Join(",", versions) +
+                "],\"totalPageCount\":" + pageCount +
+                ",\"currentPageIndex\":" + pageIndex + "}\n";
+            var outputPath = Path.Combine(OutputDirectory, "RELEASE-NOTES." + pageIndex + ".json");
+            if (!File.Exists(outputPath) || File.ReadAllText(outputPath) != json)
+                File.WriteAllText(outputPath, json, new UTF8Encoding(false));
+            var outputFile = new TaskItem(outputPath);
+            outputFile.SetMetadata("Link", Path.Combine("wwwroot", Path.GetFileName(outputPath)));
+            outputFiles.Add(outputFile);
+        }
+        foreach (var staleFile in Directory.GetFiles(OutputDirectory, "RELEASE-NOTES.*.json")
+            .Where(file => GetPageIndex(Path.GetFileName(file)) >= pageCount))
+            File.Delete(staleFile);
+        this.OutputFiles = outputFiles.ToArray();
         return true;
     }
+
+    private static int GetPageIndex(string fileName) =>
+        int.TryParse(Path.GetFileNameWithoutExtension(fileName).Substring("RELEASE-NOTES.".Length), out var pageIndex)
+            ? pageIndex : int.MaxValue;
 
     private static string Section(string title, List<string> changes) =>
         "{\"title\":" + Quote(title) + ",\"changes\":[" + string.Join(",", changes) + "]}";

@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using Toolbelt;
+using Toolbelt.Blazor.Extensions.DependencyInjection;
 
 namespace BlazingStory.Test.Internals.Pages.Settings.Panels;
 
@@ -24,20 +25,22 @@ internal class ReleaseNotesPanelTest
         try
         {
             var input = Path.Combine(dir, "notes.txt");
-            var output = Path.Combine(dir, "_content", "BlazingStory", "RELEASE-NOTES.json");
+            var outputDirectory = Path.Combine(dir, "_content", "BlazingStory");
+            var output = Path.Combine(outputDirectory, "RELEASE-NOTES.0.json");
             var project = Path.Combine(dir, "test.proj");
-            await File.WriteAllTextAsync(input, """
+            var releaseNotes = """
                 v.1.0
                 - `<Stories>` and <script>unsafe</script> (Issue #78, PR jsakamoto/BlazingStory#152 by @WimVdSElia)
                 - PR jsakamoto/BlazingStory#12 in Toolbelt.Blazor.SplitContainer; @bad_login; Issue #12oops
                 v.0.9
                 - Last entry
-                """);
+                """ + string.Concat(Enumerable.Range(0, 20).Select(index => $"\nv.0.8.{index}\n- Older entry {index}"));
+            await File.WriteAllTextAsync(input, releaseNotes);
             new XDocument(new XElement("Project",
                 new XElement("Import", new XAttribute("Project", Path.Combine(FileIO.FindContainerDirToAncestor("*.slnx"), "build", "ReleaseNotesAst.targets"))),
                 new XElement("Target", new XAttribute("Name", "Run"),
                     new XElement("_BS_GenerateReleaseNotesAst",
-                        new XAttribute("InputFile", input), new XAttribute("OutputFile", output))))).Save(project);
+                        new XAttribute("InputFile", input), new XAttribute("OutputDirectory", outputDirectory))))).Save(project);
 
             async Task RunTask()
             {
@@ -59,11 +62,18 @@ internal class ReleaseNotesPanelTest
             Assert.That(File.GetLastWriteTimeUtc(output), Is.EqualTo(timestamp));
 
             var json = await File.ReadAllTextAsync(output);
-            var sections = JsonSerializer.Deserialize<ReleaseNoteSection[]>(json, new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
-            Assert.That(sections.Length, Is.EqualTo(2));
+            var page = JsonSerializer.Deserialize<ReleaseNotesPage>(json, new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
+            var sections = page.Versions;
+            Assert.That(page.TotalPageCount, Is.EqualTo(2));
+            Assert.That(page.CurrentPageIndex, Is.Zero);
+            Assert.That(sections.Length, Is.EqualTo(20));
             Assert.That(sections[0].Changes[0].First().Type, Is.EqualTo("code"));
             Assert.That(sections[0].Changes[0].First().Text, Is.EqualTo("<Stories>"));
             Assert.That(sections[0].Changes[1].All(t => t.Link == null), Is.True);
+            var secondPageJson = await File.ReadAllTextAsync(Path.Combine(outputDirectory, "RELEASE-NOTES.1.json"));
+            var secondPage = JsonSerializer.Deserialize<ReleaseNotesPage>(secondPageJson, new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
+            Assert.That(secondPage.Versions.Length, Is.EqualTo(2));
+            Assert.That(secondPage.CurrentPageIndex, Is.EqualTo(1));
 
             using var provider = new PhysicalFileProvider(dir);
             await using var host = new TestHost(services =>
@@ -73,7 +83,7 @@ internal class ReleaseNotesPanelTest
                     var assets = new WebAssets(sp);
                     typeof(WebAssets).GetField("_FileProvider", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(assets, provider);
                     return assets;
-                });
+                }).AddHotKeys2();
             });
             using var ctx = new BunitContext();
             ctx.RenderTree.Add<CascadingValue<IServiceProvider>>(p => p.Add(p => p.Value, host.Services));
@@ -94,6 +104,7 @@ internal class ReleaseNotesPanelTest
             Assert.That(avatar.GetAttribute("height"), Is.EqualTo("32"));
             Assert.That(avatar.GetAttribute("loading"), Is.EqualTo("lazy"));
             Assert.That(cut.Find("li").TextContent, Does.Contain("<script>unsafe</script>"));
+            Assert.That(cut.Find("select").ChildElementCount, Is.EqualTo(2));
         }
         finally { Directory.Delete(dir, true); }
     }
@@ -114,4 +125,12 @@ internal class ReleaseNotesPanelTest
     [TestCase("")]
     public void RejectInvalidIssueNumbers(string number) =>
         Assert.That(new ReleaseNoteToken("issue", "Issue", number).Link, Is.Null);
+
+    [TestCase("http://localhost/?path=/settings/release-notes", 0)]
+    [TestCase("http://localhost/?path=/settings/release-notes&releaseNotesPage=1", 0)]
+    [TestCase("http://localhost/?path=/settings/release-notes&releaseNotesPage=6", 5)]
+    [TestCase("http://localhost/?path=/settings/release-notes&releaseNotesPage=0", 0)]
+    [TestCase("http://localhost/?path=/settings/release-notes&releaseNotesPage=invalid", 0)]
+    public void GetPageIndexFromUrl(string url, int expected) =>
+        Assert.That(ReleaseNotesPanel.GetPageIndex(new Uri(url)), Is.EqualTo(expected));
 }

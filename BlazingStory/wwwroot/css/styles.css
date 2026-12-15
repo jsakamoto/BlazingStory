@@ -1272,6 +1272,17 @@ a.menu-item.command-menu-item {
   margin: 0 auto 0 auto;
   max-width: 600px;
 }
+.settings-page-panel:has(.release-notes-panel) {
+  min-height: 0;
+  overflow: hidden;
+}
+.settings-page-panel:has(.release-notes-panel) > .viewport {
+  box-sizing: border-box;
+  height: 100%;
+}
+.settings-page-panel:has(.release-notes-panel) > .viewport > div {
+  height: 100%;
+}
 .settings-page-panel header {
   display: flex;
   align-items: center;
@@ -1370,6 +1381,61 @@ a.menu-item.command-menu-item {
   padding: 6px 0px;
   border-top: 1px solid var(--bs-border-color);
   grid-template-columns: 1fr 1fr;
+}
+
+.release-notes-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.release-notes-panel header {
+  flex: none;
+}
+
+.release-notes-content {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  outline: none;
+}
+
+.release-notes-pager {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 20px;
+  background-color: var(--bs-back-color);
+  border-top: 1px solid var(--bs-border-color);
+}
+.release-notes-pager label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.release-notes-pager button, .release-notes-pager select {
+  color: var(--bs-inputs-text-color);
+  background-color: var(--bs-inputs-background);
+  border: 1px solid var(--bs-border-color);
+  border-radius: 4px;
+}
+.release-notes-pager button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+}
+.release-notes-pager button:disabled {
+  opacity: 0.5;
+}
+.release-notes-pager select {
+  padding: 5px 24px 5px 8px;
+}
+.release-notes-pager kbd {
+  font-family: var(--bs-monospace-font-family);
+  font-size: 11px;
 }
 
 .contributor-link {

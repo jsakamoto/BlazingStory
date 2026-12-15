@@ -8,6 +8,20 @@
         max-width: 600px;
     }
 
+    &:has(.release-notes-panel) {
+        min-height: 0;
+        overflow: hidden;
+
+        & > .viewport {
+            box-sizing: border-box;
+            height: 100%;
+
+            & > div {
+                height: 100%;
+            }
+        }
+    }
+
     header {
         display: flex;
         align-items: center;
