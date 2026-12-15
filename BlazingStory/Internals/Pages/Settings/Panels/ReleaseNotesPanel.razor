@@ -89,6 +89,8 @@
 
     private int _LoadSequence;
 
+    private bool _disposed = false;
+
     [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicProperties,
 typeof(ReleaseNotesPage))]
     [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicProperties,
@@ -99,7 +101,7 @@ typeof(ReleaseNoteToken))]
     protected override async Task OnInitializedAsync()
     {
         this.NavigationManager.LocationChanged += this.OnLocationChanged;
-        await this.NavigateToPage(GetPageIndex(new Uri(this.NavigationManager.Uri)));
+        await this.NavigateToPage(GetPageIndex(new Uri(this.NavigationManager.Uri), out var _));
     }
 
     protected override void OnAfterRender(bool firstRender)
@@ -129,12 +131,14 @@ typeof(ReleaseNoteToken))]
         }
 
         if (this._Page is null) return;
+        if (this._disposed) return;
 
-        var urlPageIndex = GetPageIndex(new Uri(this.NavigationManager.Uri));
-        if (urlPageIndex != this._Page.CurrentPageIndex)
+        var urlPageIndex = GetPageIndex(new Uri(this.NavigationManager.Uri), out var rawPageNumberText);
+        if (rawPageNumberText != (this._Page.CurrentPageIndex + 1).ToString())
         {
             var url = this.NavigationManager.GetUriWithQueryParameter("page", this._Page.CurrentPageIndex + 1);
-            this.NavigationManager.NavigateTo(url, replace: requestedPageIndex != this._Page.CurrentPageIndex);
+            var replace = requestedPageIndex != this._Page.CurrentPageIndex || rawPageNumberText != (urlPageIndex + 1).ToString();
+            this.NavigationManager.NavigateTo(url, replace: replace);
         }
     }
 
@@ -158,15 +162,16 @@ typeof(ReleaseNoteToken))]
         }
     }
 
-    internal static int GetPageIndex(Uri uri)
+    internal static int GetPageIndex(Uri uri, out string? queryValue)
     {
-        var value = HttpUtility.ParseQueryString(uri.Query)["page"];
-        return int.TryParse(value, out var pageNumber) ? (pageNumber - 1) : 0;
+        queryValue = HttpUtility.ParseQueryString(uri.Query)["page"];
+        return int.TryParse(queryValue, out var pageNumber) ? Math.Max(pageNumber - 1, 0) : 0;
     }
 
     private async void OnLocationChanged(object? sender, LocationChangedEventArgs args)
     {
-        await this.NavigateToPage(GetPageIndex(new Uri(args.Location)));
+        if (this._disposed) return;
+        await this.NavigateToPage(GetPageIndex(new Uri(args.Location), out _));
         await this.InvokeAsync(this.StateHasChanged);
     }
 
@@ -183,6 +188,7 @@ typeof(ReleaseNoteToken))]
 
     public async ValueTask DisposeAsync()
     {
+        this._disposed = true;
         this.NavigationManager.LocationChanged -= this.OnLocationChanged;
         if (this._HotKeysContext is not null) await this._HotKeysContext.DisposeAsync();
     }

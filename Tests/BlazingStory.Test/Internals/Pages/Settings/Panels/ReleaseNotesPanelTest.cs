@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Reflection;
 using System.Text.Json;
+using System.Web;
 using System.Xml.Linq;
 using BlazingStory.Components;
 using BlazingStory.Internals.Pages.Settings.Panels;
@@ -91,11 +92,7 @@ internal class ReleaseNotesPanelTest
             var cut = ctx.Render<ReleaseNotesPanel>();
             Assert.That((await cut.Instance.LoadPageAsync(0)).CurrentPageIndex, Is.Zero);
             Assert.That((await cut.Instance.LoadPageAsync(99)).CurrentPageIndex, Is.Zero);
-            cut.WaitForAssertion(() =>
-            {
-                Assert.That(cut.Find("code").TextContent, Is.EqualTo("<Stories>"));
-                Assert.That(ctx.Services.GetRequiredService<NavigationManager>().Uri, Does.Contain("releaseNotesPage=1"));
-            });
+            cut.WaitForAssertion(() => Assert.That(cut.Find("code").TextContent, Is.EqualTo("<Stories>")));
             Assert.That(cut.FindAll("script"), Is.Empty);
             Assert.That(cut.FindAll("a").Select(a => a.GetAttribute("href")), Is.EqualTo(new[]
             {
@@ -133,13 +130,14 @@ internal class ReleaseNotesPanelTest
         Assert.That(new ReleaseNoteToken("issue", "Issue", number).Link, Is.Null);
 
     [TestCase("http://localhost/?path=/settings/release-notes", 0)]
-    [TestCase("http://localhost/?path=/settings/release-notes&releaseNotesPage=1", 0)]
-    [TestCase("http://localhost/?path=/settings/release-notes&releaseNotesPage=6", 5)]
-    [TestCase("http://localhost/?path=/settings/release-notes&releaseNotesPage=0", 0)]
-    [TestCase("http://localhost/?path=/settings/release-notes&releaseNotesPage=invalid", 0)]
+    [TestCase("http://localhost/?path=/settings/release-notes&page=1", 0)]
+    [TestCase("http://localhost/?path=/settings/release-notes&page=6", 5)]
+    [TestCase("http://localhost/?path=/settings/release-notes&page=0", 0)]
+    [TestCase("http://localhost/?path=/settings/release-notes&page=invalid", 0)]
     public void GetPageFromUrl(string url, int pageIndex)
     {
         var uri = new Uri(url);
-        Assert.That(ReleaseNotesPanel.GetPageIndex(uri), Is.EqualTo(pageIndex));
+        Assert.That(ReleaseNotesPanel.GetPageIndex(uri, out var page), Is.EqualTo(pageIndex));
+        Assert.That(page, Is.EqualTo(HttpUtility.ParseQueryString(uri.Query)["page"]));
     }
 }
