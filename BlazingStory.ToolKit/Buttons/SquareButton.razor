@@ -2,7 +2,7 @@
 @{
 #pragma warning disable CS0612 // Type or member is obsolete
 }
-<BasicButton Class="@CssClass("square-button", new { ButtonStyle })" OnClick="this.OnClick" Href="@this.Href" Target="@this.Target">
+<BasicButton Class="@CssClass("square-button", new { ButtonStyle })" OnClick="this.OnClick" Href="@this.Href" Target="@this.Target" Disabled="@this.Disabled">
     @Text
     @ChildContent
 </BasicButton>
@@ -44,4 +44,10 @@
     /// </summary>
     [Parameter]
     public string? Target { get; set; }
+
+    /// <summary>
+    /// Whether the button is disabled. Ignored when <see cref="Href"/> is set.
+    /// </summary>
+    [Parameter]
+    public bool Disabled { get; set; }
 }

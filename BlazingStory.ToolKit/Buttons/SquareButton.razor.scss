@@ -14,12 +14,17 @@
     max-height: 32px;
     transition: all 150ms ease-out;
 
-    &:hover {
+    &:hover:not(:disabled) {
         background: var(--bs-hover-back-color);
     }
 
     &:focus {
         box-shadow: rgb(30 167 253) 0 0 0 1px inset;
+    }
+
+    &:disabled {
+        opacity: 0.5;
+        cursor: default;
     }
 
     &.button-style-slim {
