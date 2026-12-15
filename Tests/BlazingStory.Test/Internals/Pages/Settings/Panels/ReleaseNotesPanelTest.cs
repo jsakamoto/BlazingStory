@@ -85,14 +85,17 @@ internal class ReleaseNotesPanelTest
                     return assets;
                 }).AddHotKeys2();
             });
-            var webAssets = host.Services.GetRequiredService<WebAssets>();
-            Assert.That(await ReleaseNotesPanel.TryLoadPageFileAsync(webAssets, 0), Is.Not.Null);
-            Assert.That(await ReleaseNotesPanel.TryLoadPageFileAsync(webAssets, 99), Is.Null);
             using var ctx = new BunitContext();
             ctx.RenderTree.Add<CascadingValue<IServiceProvider>>(p => p.Add(p => p.Value, host.Services));
             ctx.RenderTree.Add<CascadingValue<BlazingStoryApp>>(p => p.Add(p => p.Value, new BlazingStoryApp()));
             var cut = ctx.Render<ReleaseNotesPanel>();
-            cut.WaitForAssertion(() => Assert.That(cut.Find("code").TextContent, Is.EqualTo("<Stories>")));
+            Assert.That((await cut.Instance.LoadPageAsync(0)).CurrentPageIndex, Is.Zero);
+            Assert.That((await cut.Instance.LoadPageAsync(99)).CurrentPageIndex, Is.Zero);
+            cut.WaitForAssertion(() =>
+            {
+                Assert.That(cut.Find("code").TextContent, Is.EqualTo("<Stories>"));
+                Assert.That(ctx.Services.GetRequiredService<NavigationManager>().Uri, Does.Contain("releaseNotesPage=1"));
+            });
             Assert.That(cut.FindAll("script"), Is.Empty);
             Assert.That(cut.FindAll("a").Select(a => a.GetAttribute("href")), Is.EqualTo(new[]
             {

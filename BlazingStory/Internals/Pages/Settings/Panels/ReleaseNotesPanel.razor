@@ -10,65 +10,67 @@
 
 <div class="release-notes-panel">
     <header>Blazing Story @VersionInfo.GetFormattedVersionText() - @VersionInfo.GetBuildTimestamp()</header>
-
-    <section @key="this._Page.CurrentPageIndex" class="release-notes-content">
-        @foreach (var releaseNoteSection in this._Page.Versions)
-        {
-            <h3>@releaseNoteSection.Title</h3>
-            <ul>
-                @foreach (var changeLog in releaseNoteSection.Changes)
-                {
-                    <li>
-                        @foreach (var token in changeLog)
-                        {
-                            @if (token.Type == "code")
+    @if (this._Page is not null)
+    {
+        <section @key="this._Page.CurrentPageIndex" class="release-notes-content">
+            @foreach (var releaseNoteSection in this._Page.Versions)
+            {
+                <h3>@releaseNoteSection.Title</h3>
+                <ul>
+                    @foreach (var changeLog in releaseNoteSection.Changes)
+                    {
+                        <li>
+                            @foreach (var token in changeLog)
                             {
-                                <code style="font-family: var(--bs-monospace-font-family)">@token.Text</code>
-                            }
-                            else if (token.Link is string link)
-                            {
-                                <a class="@(token.Type == "user" ? "contributor-link" : null)" href="@link" target="_blank"
-                                   rel="noopener noreferrer">
-                                    @if (token.Type == "user")
-                                    {
-                                        <img class="contributor-avatar" src="@($"https://github.com/{token.Value}.png?size=64")" alt=""
-                                             width="32" height="32" loading="lazy" />
-                                    }
+                                @if (token.Type == "code")
+                                {
+                                    <code style="font-family: var(--bs-monospace-font-family)">@token.Text</code>
+                                }
+                                else if (token.Link is string link)
+                                {
+                                    <a class="@(token.Type == "user" ? "contributor-link" : null)" href="@link" target="_blank"
+                                       rel="noopener noreferrer">
+                                        @if (token.Type == "user")
+                                        {
+                                            <img class="contributor-avatar" src="@($"https://github.com/{token.Value}.png?size=64")" alt=""
+                                                 width="32" height="32" loading="lazy" />
+                                        }
+                                        @token.Text
+                                    </a>
+                                }
+                                else
+                                {
                                     @token.Text
-                                </a>
+                                }
                             }
-                            else
-                            {
-                                @token.Text
-                            }
-                        }
-                    </li>
-                }
-            </ul>
-        }
-    </section>
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
 
-    <nav class="release-notes-pager" aria-label="Release notes pages">
-        <button type="button" disabled="@(this._Page.CurrentPageIndex == 0)" @onclick="PreviousPage">
-            <kbd>[</kbd>
-            Previous
-        </button>
-        <label>
-            Page
-            <select aria-label="Release notes page" value="@(this._Page.CurrentPageIndex + 1)" @onchange="SelectPage">
-                @for (var pageNumber = 1; pageNumber <= this._Page.TotalPageCount; pageNumber++)
-                {
-                    <option value="@pageNumber">@pageNumber</option>
-                }
-            </select>
-            of @this._Page.TotalPageCount
-        </label>
-        <button type="button" disabled="@(this._Page.CurrentPageIndex + 1 >= this._Page.TotalPageCount)"
-                @onclick="NextPage">
-            Next
-            <kbd>]</kbd>
-        </button>
-    </nav>
+        <nav class="release-notes-pager" aria-label="Release notes pages">
+            <button type="button" disabled="@(this._Page.CurrentPageIndex == 0)" @onclick="PreviousPage">
+                <kbd>[</kbd>
+                Previous
+            </button>
+            <label>
+                Page
+                <select aria-label="Release notes page" value="@(this._Page.CurrentPageIndex + 1)" @onchange="SelectPage">
+                    @for (var pageNumber = 1; pageNumber <= this._Page.TotalPageCount; pageNumber++)
+                    {
+                        <option value="@pageNumber">@pageNumber</option>
+                    }
+                </select>
+                of @this._Page.TotalPageCount
+            </label>
+            <button type="button" disabled="@(this._Page.CurrentPageIndex + 1 >= this._Page.TotalPageCount)"
+                    @onclick="NextPage">
+                Next
+                <kbd>]</kbd>
+            </button>
+        </nav>
+    }
 </div>
 
 @code
@@ -81,15 +83,11 @@
     [CascadingParameter]
     protected BlazingStoryApp BlazingStoryApp { get; init; } = default!;
 
-    private ReleaseNotesPage _Page = new([], 1, 0);
+    private ReleaseNotesPage? _Page = null;
 
     private HotKeysContext? _HotKeysContext;
 
     private int _LoadSequence;
-
-    private bool _PageLoaded;
-
-    private string? _IgnoredLocation;
 
     [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicProperties,
 typeof(ReleaseNotesPage))]
@@ -101,7 +99,7 @@ typeof(ReleaseNoteToken))]
     protected override async Task OnInitializedAsync()
     {
         this.NavigationManager.LocationChanged += this.OnLocationChanged;
-        await this.LoadPageAsync(GetPageIndex(new Uri(this.NavigationManager.Uri)));
+        await this.NavigateToPage(GetPageIndex(new Uri(this.NavigationManager.Uri)));
     }
 
     protected override void OnAfterRender(bool firstRender)
@@ -116,62 +114,59 @@ typeof(ReleaseNoteToken))]
         }
     }
 
-    private async Task LoadPageAsync(int requestedPageIndex)
+    private async Task NavigateToPage(int requestedPageIndex)
     {
-        if (this._PageLoaded && requestedPageIndex == this._Page.CurrentPageIndex) return;
-
+        var maxPageIndex = this._Page?.TotalPageCount - 1 ?? Math.Max(requestedPageIndex, 0);
+        var fixedPageIndex = Math.Clamp(requestedPageIndex, 0, maxPageIndex);
         var loadSequence = ++this._LoadSequence;
-        var webAssets = this.Services.GetRequiredService<WebAssets>();
-        var page = await TryLoadPageFileAsync(webAssets, requestedPageIndex);
-        if (page is null && requestedPageIndex > 0)
+
+        if (fixedPageIndex != this._Page?.CurrentPageIndex)
         {
-            requestedPageIndex = 0;
-            page = await TryLoadPageFileAsync(webAssets, requestedPageIndex);
+            var page = await LoadPageAsync(fixedPageIndex);
+            if (loadSequence != this._LoadSequence) return;
+
+            this._Page = page;
         }
-        if (page is null) throw new FileNotFoundException("The first release notes page was not found.");
-        if (loadSequence != this._LoadSequence) return;
-        if (page.CurrentPageIndex != requestedPageIndex ||
-            page.TotalPageCount <= page.CurrentPageIndex)
-            throw new InvalidDataException("The release notes page metadata is inconsistent.");
 
-        this._Page = page;
-        this._PageLoaded = true;
+        if (this._Page is null) return;
 
-        var pageIndex = GetPageIndex(new Uri(this.NavigationManager.Uri));
-        if (pageIndex != page.CurrentPageIndex)
+        var urlPageIndex = GetPageIndex(new Uri(this.NavigationManager.Uri));
+        if (urlPageIndex != this._Page.CurrentPageIndex)
         {
-            var url = this.NavigationManager.GetUriWithQueryParameter("releaseNotesPage", page.CurrentPageIndex + 1);
-            this.NavigationManager.NavigateTo(url, replace: true);
+            var url = this.NavigationManager.GetUriWithQueryParameter("page", this._Page.CurrentPageIndex + 1);
+            this.NavigationManager.NavigateTo(url, replace: requestedPageIndex != this._Page.CurrentPageIndex);
         }
     }
 
     [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "The release note JSON model is preserved via DynamicDependency.")]
-    internal static async Task<ReleaseNotesPage?> TryLoadPageFileAsync(WebAssets webAssets, int pageIndex)
+    internal async Task<ReleaseNotesPage> LoadPageAsync(int pageIndex)
     {
+        var webAssets = this.Services.GetRequiredService<WebAssets>();
         try
         {
             var json = await webAssets.GetStringAsync($"_content/BlazingStory/RELEASE-NOTES.{pageIndex}.json");
             return JsonSerializer.Deserialize<ReleaseNotesPage>(json, _JsonSerializerOptions)
                 ?? throw new InvalidDataException("The release notes page JSON is empty.");
         }
-        catch (HttpRequestException e) when (e.StatusCode == HttpStatusCode.NotFound) { return null; }
-        catch (FileNotFoundException) { return null; }
+        catch (HttpRequestException e) when (e.StatusCode == HttpStatusCode.NotFound && pageIndex != 0)
+        {
+            return await LoadPageAsync(0);
+        }
+        catch (FileNotFoundException) when (pageIndex != 0)
+        {
+            return await LoadPageAsync(0);
+        }
     }
 
     internal static int GetPageIndex(Uri uri)
     {
-        var value = HttpUtility.ParseQueryString(uri.Query)["releaseNotesPage"];
-        return int.TryParse(value, out var pageNumber) ? Math.Max(pageNumber - 1, 0) : 0;
+        var value = HttpUtility.ParseQueryString(uri.Query)["page"];
+        return int.TryParse(value, out var pageNumber) ? (pageNumber - 1) : 0;
     }
 
     private async void OnLocationChanged(object? sender, LocationChangedEventArgs args)
     {
-        if (args.Location == this._IgnoredLocation)
-        {
-            this._IgnoredLocation = null;
-            return;
-        }
-        await this.LoadPageAsync(GetPageIndex(new Uri(args.Location)));
+        await this.NavigateToPage(GetPageIndex(new Uri(args.Location)));
         await this.InvokeAsync(this.StateHasChanged);
     }
 
@@ -182,28 +177,13 @@ typeof(ReleaseNoteToken))]
             : Task.CompletedTask;
     }
 
-    private Task PreviousPage() =>
-        this.NavigateToPage(this._Page.CurrentPageIndex - 1);
+    private Task PreviousPage() => this.NavigateToPage((this._Page?.CurrentPageIndex ?? +1) - 1);
 
-    private Task NextPage() =>
-        this.NavigateToPage(this._Page.CurrentPageIndex + 1);
-
-    private async Task NavigateToPage(int pageIndex)
-    {
-        if (pageIndex < 0 || pageIndex >= this._Page.TotalPageCount || pageIndex == this._Page.CurrentPageIndex)
-            return;
-
-        var location = this.NavigationManager.GetUriWithQueryParameter("releaseNotesPage", pageIndex + 1);
-        this._IgnoredLocation = location;
-        this.NavigationManager.NavigateTo(location);
-        await this.LoadPageAsync(pageIndex);
-        this.StateHasChanged();
-    }
+    private Task NextPage() => this.NavigateToPage((this._Page?.CurrentPageIndex ?? -1) + 1);
 
     public async ValueTask DisposeAsync()
     {
         this.NavigationManager.LocationChanged -= this.OnLocationChanged;
-        var hotKeysContext = Interlocked.Exchange(ref this._HotKeysContext, null);
-        if (hotKeysContext is not null) await hotKeysContext.DisposeAsync();
+        if (this._HotKeysContext is not null) await this._HotKeysContext.DisposeAsync();
     }
 }
