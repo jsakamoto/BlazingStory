@@ -32,26 +32,13 @@
         white-space: nowrap;
     }
 
-    button, select {
+    select {
+        height: 32px;
+        padding: 0 24px 0 8px;
         color: var(--bs-inputs-text-color);
         background-color: var(--bs-inputs-background);
         border: 1px solid var(--bs-border-color);
         border-radius: 4px;
-    }
-
-    button {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        padding: 6px 10px;
-
-        &:disabled {
-            opacity: 0.5;
-        }
-    }
-
-    select {
-        padding: 5px 24px 5px 8px;
     }
 
     kbd {

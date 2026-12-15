@@ -50,10 +50,10 @@
         </section>
 
         <nav class="release-notes-pager" aria-label="Release notes pages">
-            <button type="button" disabled="@(this._Page.CurrentPageIndex == 0)" @onclick="PreviousPage">
+            <SquareButton Disabled="@(this._Page.CurrentPageIndex == 0)" OnClick="PreviousPage">
                 <kbd>[</kbd>
                 Previous
-            </button>
+            </SquareButton>
             <label>
                 Page
                 <select aria-label="Release notes page" value="@(this._Page.CurrentPageIndex + 1)" @onchange="SelectPage">
@@ -64,11 +64,10 @@
                 </select>
                 of @this._Page.TotalPageCount
             </label>
-            <button type="button" disabled="@(this._Page.CurrentPageIndex + 1 >= this._Page.TotalPageCount)"
-                    @onclick="NextPage">
+            <SquareButton Disabled="@(this._Page.CurrentPageIndex + 1 >= this._Page.TotalPageCount)" OnClick="NextPage">
                 Next
                 <kbd>]</kbd>
-            </button>
+            </SquareButton>
         </nav>
     }
 </div>
