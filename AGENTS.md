@@ -29,7 +29,6 @@ BlazingStory/                  - Main library (BlazingStory package)
 BlazingStory.Abstractions/     - Abstract types & interfaces (BlazingStory.Abstractions package)
 BlazingStory.Addons/           - Addon framework (BlazingStory.Addons package)
 BlazingStory.Addons.BuiltIns/  - Built-in addons (BlazingStory.Addons.BuiltIns package)
-  patches/                     - Local patches applied to vendored third-party assets
 BlazingStory.ToolKit/          - Utilities (BlazingStory.ToolKit package)
 BlazingStory.McpServer/        - MCP server (BlazingStory.McpServer package)
 BlazingStory.Stories/          - Demo/reference Blazor WebAssembly app (no package output)
@@ -82,29 +81,18 @@ toolchain such as npm.
 
 ### axe-core
 
-`BlazingStory.Addons.BuiltIns/wwwroot/js/axe.js`, `axe.min.js`, and `axe.d.ts` are a
-vendored copy of [axe-core](https://github.com/dequelabs/axe-core) (MPL-2.0), used by
-the accessibility panel addon. They are **not pristine**: a local patch is applied on
-top of the upstream build, and both JavaScript files carry a "NOTICE: This file has
-been modified by the Blazing Story project" comment at the top.
+`axe.js`, `axe.min.js`, `axe.d.ts`, and the `locales` folder in `BlazingStory.Addons.BuiltIns/wwwroot/js/`
+are an unmodified copy of the [axe-core](https://github.com/dequelabs/axe-core) npm package (MPL-2.0).
+The Accessibility panel uses it. `js/types/axe.d.ts` is another copy of `axe.d.ts`, and the TypeScript
+code imports its types from there.
 
-The applied patches live in `BlazingStory.Addons.BuiltIns/patches/`:
+To upgrade axe-core, replace all of them with the files of the new npm package. Then run
+`AccessibilityPanelTest` in the E2E tests.
 
-| Patch | Purpose |
-|---|---|
-| `axe-core-resolve-css-import-url.patch` | Makes axe-core resolve relative `@import` URLs against the containing stylesheet instead of the document base URL, which otherwise causes spurious 404s during CSSOM preload |
-
-**When upgrading axe-core**, replace the three files with the new upstream build and
-then re-apply every patch in that folder. Each patch file documents its own
-re-application procedure in its header, including how to hand-apply the change to
-`axe.min.js` (a minified bundle is a single line, so no line-based diff is usable and
-the minified identifiers change on every upstream release). After re-applying, run
-`node --check` on both JavaScript files and open a story page to confirm the
-accessibility panel still works.
-
-Keep the Deque Systems copyright notice at the top of these files. axe-core is
-MPL-2.0, the same license as Blazing Story, so the modified files remain under
-MPL-2.0 and their source form is published in this repository.
+Do not edit these files, and keep the Deque Systems copyright notice at the top of the JavaScript files.
+Version 4.14.0 or later is required. Older versions resolve a relative `@import` URL in a style sheet
+against the URL of the page, and this causes 404 errors in the browser console
+([axe-core issue #5268](https://github.com/dequelabs/axe-core/issues/5268)).
 
 ## Stylesheet Build
 

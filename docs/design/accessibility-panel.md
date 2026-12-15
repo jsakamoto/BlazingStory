@@ -13,7 +13,7 @@ The manager window (the page with the sidebar and the addon panels) and the prev
 
 - `AccessibilityPanel.razor` runs in the manager window. It shows the results.
 - `AccessibilityPanelPreviewDecorator.razor` runs in the preview frame. It runs axe and sends the
-  results. axe itself (`wwwroot/js/axe.min.js`, about 560 KB) is loaded only on the first scan.
+  results. axe itself (`wwwroot/js/axe.min.js`, about 650 KB) is loaded only on the first scan.
 - `AccessibilityPanelAddon.Message` defines the messages.
 
 | Message | Direction | When |
