@@ -32,6 +32,9 @@
     "paths": {
       "@blazingstory/types/*": [
         "../js/types/*"
+      ],
+      "axe-core": [
+        "../js/node_modules/axe-core/axe.d.ts"
       ]
     }
   },

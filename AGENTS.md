@@ -29,7 +29,6 @@ BlazingStory/                  - Main library (BlazingStory package)
 BlazingStory.Abstractions/     - Abstract types & interfaces (BlazingStory.Abstractions package)
 BlazingStory.Addons/           - Addon framework (BlazingStory.Addons package)
 BlazingStory.Addons.BuiltIns/  - Built-in addons (BlazingStory.Addons.BuiltIns package)
-  patches/                     - Local patches applied to vendored third-party assets
 BlazingStory.ToolKit/          - Utilities (BlazingStory.ToolKit package)
 BlazingStory.McpServer/        - MCP server (BlazingStory.McpServer package)
 BlazingStory.Stories/          - Demo/reference Blazor WebAssembly app (no package output)
@@ -42,6 +41,7 @@ Tests/
   BlazingStory.VRTTemplate.Test/ - Tests of the project that the VRT project template makes
   Fixtures/                    - Test fixture projects
 build/                         - Custom MSBuild .targets files
+js/                            - Shared TypeScript types, and the npm package list (see "axe-core and npm" below)
 docs/                          - Detailed procedures for agents (see "Task Guides" below)
   design/                      - Reasons behind the design (see "Design Notes" below)
 ```
@@ -74,37 +74,31 @@ annotation keeps no extra members and does not make the app bigger. Just make su
 does not need those members for the types you pass. For example, `GetTypeDisplayText` only reads
 names when you pass a generic type definition.
 
-## Vendored Third-Party Assets
+## axe-core and npm
 
-Some third-party assets are committed directly into the repository instead of being
-restored by a package manager, because this project intentionally has no JavaScript
-toolchain such as npm.
+The Accessibility panel uses [axe-core](https://github.com/dequelabs/axe-core) (MPL-2.0). It is the only
+npm package that the libraries use. `js/package.json` and `js/package-lock.json` set its version, and
+its files are not committed. You need Node.js to build this repository, but the users of the NuGet
+packages do not.
 
-### axe-core
+`build/AxeCore.targets` runs `npm ci` in the `js` folder during `dotnet build`, so you do not have to run
+npm by hand. It runs only when `js/node_modules` is missing or older than the two JSON files. Then the
+target adds `axe.js`, `axe.min.js`, and the `locales` folder to the static web assets of
+BlazingStory.Addons.BuiltIns directly from `js/node_modules`. Their URLs start with
+`_content/BlazingStory.Addons.BuiltIns/js/`. The browser loads only `axe.min.js`. `axe.js` is there for
+debugging, and `locales` is there for future use.
 
-`BlazingStory.Addons.BuiltIns/wwwroot/js/axe.js`, `axe.min.js`, and `axe.d.ts` are a
-vendored copy of [axe-core](https://github.com/dequelabs/axe-core) (MPL-2.0), used by
-the accessibility panel addon. They are **not pristine**: a local patch is applied on
-top of the upstream build, and both JavaScript files carry a "NOTICE: This file has
-been modified by the Blazing Story project" comment at the top.
+The TypeScript code imports the types of axe-core from `"axe-core"`. The `paths` setting in
+`tsconfig.base.json` maps this name to `js/node_modules/axe-core/axe.d.ts`, so an editor finds the types
+only after the first build.
 
-The applied patches live in `BlazingStory.Addons.BuiltIns/patches/`:
+Dependabot opens a pull request when a new version of axe-core is out. Before you merge it, run
+`AccessibilityPanelTest` in the E2E tests. Do not go below version 4.14.0. Older versions resolve a
+relative `@import` URL in a style sheet against the URL of the page, and this causes 404 errors in the
+browser console ([axe-core issue #5268](https://github.com/dequelabs/axe-core/issues/5268)).
 
-| Patch | Purpose |
-|---|---|
-| `axe-core-resolve-css-import-url.patch` | Makes axe-core resolve relative `@import` URLs against the containing stylesheet instead of the document base URL, which otherwise causes spurious 404s during CSSOM preload |
-
-**When upgrading axe-core**, replace the three files with the new upstream build and
-then re-apply every patch in that folder. Each patch file documents its own
-re-application procedure in its header, including how to hand-apply the change to
-`axe.min.js` (a minified bundle is a single line, so no line-based diff is usable and
-the minified identifiers change on every upstream release). After re-applying, run
-`node --check` on both JavaScript files and open a story page to confirm the
-accessibility panel still works.
-
-Keep the Deque Systems copyright notice at the top of these files. axe-core is
-MPL-2.0, the same license as Blazing Story, so the modified files remain under
-MPL-2.0 and their source form is published in this repository.
+No bundler is used, on purpose. The npm package has only one prebuilt script, so tree shaking cannot make it
+smaller. With esbuild, the result was about 4% larger than `axe.min.js`.
 
 ## Stylesheet Build
 
