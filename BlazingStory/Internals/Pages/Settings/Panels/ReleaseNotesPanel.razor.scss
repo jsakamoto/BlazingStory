@@ -29,6 +29,7 @@
         display: inline-flex;
         align-items: center;
         gap: 6px;
+        font-size: var(--bs-control-caption-size);
         white-space: nowrap;
     }
 
@@ -36,14 +37,28 @@
         height: 32px;
         padding: 0 24px 0 8px;
         color: var(--bs-inputs-text-color);
-        background-color: var(--bs-inputs-background);
+        background-color: var(--bs-back-color);
         border: 1px solid var(--bs-border-color);
         border-radius: 4px;
+        transition: all 150ms ease-out;
+
+        &:hover {
+            background-color: var(--bs-hover-back-color);
+        }
+
+        &:focus {
+            outline: 0;
+            border-color: var(--bs-focused-color);
+        }
+
+        // Keep the list opaque, because the hover color is translucent.
+        option {
+            background-color: var(--bs-back-color);
+        }
     }
 
-    kbd {
-        font-family: var(--bs-monospace-font-family);
-        font-size: 11px;
+    .key-map {
+        margin-left: 6px;
     }
 }
 

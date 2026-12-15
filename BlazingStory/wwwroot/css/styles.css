@@ -1413,19 +1413,30 @@ a.menu-item.command-menu-item {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  font-size: var(--bs-control-caption-size);
   white-space: nowrap;
 }
 .release-notes-pager select {
   height: 32px;
   padding: 0 24px 0 8px;
   color: var(--bs-inputs-text-color);
-  background-color: var(--bs-inputs-background);
+  background-color: var(--bs-back-color);
   border: 1px solid var(--bs-border-color);
   border-radius: 4px;
+  transition: all 150ms ease-out;
 }
-.release-notes-pager kbd {
-  font-family: var(--bs-monospace-font-family);
-  font-size: 11px;
+.release-notes-pager select:hover {
+  background-color: var(--bs-hover-back-color);
+}
+.release-notes-pager select:focus {
+  outline: 0;
+  border-color: var(--bs-focused-color);
+}
+.release-notes-pager select option {
+  background-color: var(--bs-back-color);
+}
+.release-notes-pager .key-map {
+  margin-left: 6px;
 }
 
 .contributor-link {

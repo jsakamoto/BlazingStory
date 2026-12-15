@@ -51,8 +51,8 @@
 
         <nav class="release-notes-pager" aria-label="Release notes pages">
             <SquareButton Disabled="@(this._Page.CurrentPageIndex == 0)" OnClick="PreviousPage">
-                <kbd>[</kbd>
                 Previous
+                <KeyMap Key="new (Code.BracketLeft)" />
             </SquareButton>
             <label>
                 Page
@@ -66,7 +66,7 @@
             </label>
             <SquareButton Disabled="@(this._Page.CurrentPageIndex + 1 >= this._Page.TotalPageCount)" OnClick="NextPage">
                 Next
-                <kbd>]</kbd>
+                <KeyMap Key="new (Code.BracketRight)" />
             </SquareButton>
         </nav>
     }
