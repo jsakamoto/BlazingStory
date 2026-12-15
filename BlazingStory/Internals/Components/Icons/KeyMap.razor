@@ -1,9 +1,9 @@
-<div class="@CssClass("key-map", this.Class ?? "", new {this.FreeSize})">
+<kbd class="@CssClass("key-map", this.Class ?? "", new {this.FreeSize})">
     @foreach (var keyText in this.Key?.EnumKeyTexts() ?? Enumerable.Empty<string>())
     {
-        <code>@keyText</code>
+        <kbd>@keyText</kbd>
     }
-</div>
+</kbd>
 @code
 {
     [Parameter, EditorRequired]

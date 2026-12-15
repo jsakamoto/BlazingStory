@@ -795,7 +795,7 @@ body *:hover {
   user-select: none;
   pointer-events: none;
 }
-.key-map code {
+.key-map kbd {
   --bs-keymap-size: 16px;
   font-family: var(--bs-monospace-font-family);
   font-size: 11px;
