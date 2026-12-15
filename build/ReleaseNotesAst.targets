@@ -1,131 +1,66 @@
 <Project>
+
+  <!-- This task converts RELEASE-NOTES.txt to the JSON files of the Release Notes page. See docs/design/release-notes-panel.md. -->
   <UsingTask TaskName="_BS_GenerateReleaseNotesAst" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
     <ParameterGroup>
       <InputFile ParameterType="System.String" Required="true" />
       <OutputDirectory ParameterType="System.String" Required="true" />
-      <OutputFiles ParameterType="Microsoft.Build.Framework.ITaskItem[]" Output="true" />
+      <OutputFiles ParameterType="System.String[]" Output="true" />
     </ParameterGroup>
     <Task>
-      <Code Type="Class" Language="cs"><![CDATA[
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Text;
-using System.Text.RegularExpressions;
-using Microsoft.Build.Framework;
-using Microsoft.Build.Utilities;
+      <Using Namespace="System.Text.RegularExpressions" />
+      <Code Type="Fragment" Language="cs">
+        <![CDATA[
+          const int versionsPerPage = 20;
 
-public class _BS_GenerateReleaseNotesAst : Task
-{
-    [Required] public string InputFile { get; set; }
-    [Required] public string OutputDirectory { get; set; }
-    [Output] public ITaskItem[] OutputFiles { get; set; }
+          // A reference to another repository, such as "PR #12 in OtherRepository", does not match, so it stays as text.
+          const string tokenPattern = @"(`[^`]+`|\b(?:Issue|PR) #[0-9]+(?![\w/#-]| in )|(?<![\w@-])@(?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){1,39}(?![\w-]))";
 
-    public override bool Execute()
-    {
-        var sections = new List<string>();
-        var changes = new List<string>();
-        string title = null;
-        foreach (var rawLine in File.ReadAllLines(InputFile))
-        {
-            var line = rawLine.TrimEnd('\r');
-            if (string.IsNullOrWhiteSpace(line)) continue;
-            if (line.StartsWith("v.", StringComparison.Ordinal))
-            {
-                if (title != null) sections.Add(Section(title, changes));
-                title = line;
-                changes = new List<string>();
-            }
-            else
-            {
-                changes.Add(Tokens(line.TrimStart('-', ' ')));
-            }
-        }
-        if (title != null || changes.Count > 0) sections.Add(Section(title ?? "", changes));
-        var pageCount = Math.Max(1, (sections.Count + 19) / 20);
-        Directory.CreateDirectory(OutputDirectory);
-        var legacyOutputFile = Path.Combine(OutputDirectory, "RELEASE-NOTES.json");
-        if (File.Exists(legacyOutputFile)) File.Delete(legacyOutputFile);
-        var outputFiles = new List<ITaskItem>();
-        for (var pageIndex = 0; pageIndex < pageCount; pageIndex++)
-        {
-            var versions = sections.Skip(pageIndex * 20).Take(20);
-            var json = "{\"versions\":[" + string.Join(",", versions) +
-                "],\"totalPageCount\":" + pageCount +
-                ",\"currentPageIndex\":" + pageIndex + "}\n";
-            var outputPath = Path.Combine(OutputDirectory, "RELEASE-NOTES." + pageIndex + ".json");
-            if (!File.Exists(outputPath) || File.ReadAllText(outputPath) != json)
-                File.WriteAllText(outputPath, json, new UTF8Encoding(false));
-            var outputFile = new TaskItem(outputPath);
-            outputFile.SetMetadata("Link", Path.Combine("wwwroot", Path.GetFileName(outputPath)));
-            outputFiles.Add(outputFile);
-        }
-        foreach (var staleFile in Directory.GetFiles(OutputDirectory, "RELEASE-NOTES.*.json")
-            .Where(file => GetPageIndex(Path.GetFileName(file)) >= pageCount))
-            File.Delete(staleFile);
-        this.OutputFiles = outputFiles.ToArray();
-        return true;
-    }
+          string Quote(string text) => System.Web.HttpUtility.JavaScriptStringEncode(text, addDoubleQuotes: true);
 
-    private static int GetPageIndex(string fileName) =>
-        int.TryParse(Path.GetFileNameWithoutExtension(fileName).Substring("RELEASE-NOTES.".Length), out var pageIndex)
-            ? pageIndex : int.MaxValue;
+          string Token(string type, string text, string value = "") =>
+              "{\"type\":" + Quote(type) + ",\"text\":" + Quote(text) + ",\"value\":" + Quote(value) + "}";
 
-    private static string Section(string title, List<string> changes) =>
-        "{\"title\":" + Quote(title) + ",\"changes\":[" + string.Join(",", changes) + "]}";
+          string Change(string line) => "[" + string.Join(",", Regex.Split(line, tokenPattern)
+              .Select((part, index) =>
+                  part == "" ? null :
+                  index % 2 == 0 ? Token("text", part) : // Regex.Split puts the matches at the odd indexes.
+                  part[0] == '`' ? Token("code", part.Trim('`')) :
+                  part[0] == '@' ? Token("user", part, part.Substring(1)) :
+                  Token(part[0] == 'I' ? "issue" : "pr", part, part.Split('#')[1]))
+              .Where(token => token != null)) + "]";
 
-    private static string Tokens(string line)
-    {
-        var tokens = new List<string>();
-        // Consume an external reference as a whole so it cannot be mistaken for a local one.
-        var pattern = @"`[^`\r\n]+`|(?<![A-Za-z0-9_])(?:Issue|PR) (?:(?:[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)?#[0-9]+)(?![A-Za-z0-9_/#-])(?: in [A-Za-z0-9_.-]+)?|(?<![A-Za-z0-9_@-])@[A-Za-z0-9_-]+";
-        var last = 0;
-        foreach (Match match in Regex.Matches(line, pattern))
-        {
-            if (match.Index > last) tokens.Add(Token("text", line.Substring(last, match.Index - last), ""));
-            var text = match.Value;
-            var type = "text";
-            var value = "";
-            if (text[0] == '`') { type = "code"; text = text.Substring(1, text.Length - 2); }
-            else if (text[0] == '@')
-            {
-                var login = text.Substring(1);
-                if (Regex.IsMatch(login, @"^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$") && login.Length <= 39)
-                { type = "user"; value = login; }
-            }
-            else if (!text.Contains(" in "))
-            {
-                var reference = Regex.Match(text, @"^(Issue|PR) (?:(jsakamoto/BlazingStory))?#([0-9]+)$", RegexOptions.IgnoreCase);
-                if (reference.Success)
-                {
-                    type = reference.Groups[1].Value.Equals("Issue", StringComparison.OrdinalIgnoreCase) ? "issue" : "pr";
-                    value = reference.Groups[3].Value;
-                }
-            }
-            tokens.Add(Token(type, text, value));
-            last = match.Index + match.Length;
-        }
-        if (last < line.Length) tokens.Add(Token("text", line.Substring(last), ""));
-        return "[" + string.Join(",", tokens) + "]";
-    }
+          var versions = new List<(string Title, List<string> Changes)>();
+          foreach (var line in File.ReadAllLines(InputFile).Where(line => !string.IsNullOrWhiteSpace(line)))
+          {
+              if (line.StartsWith("v.")) versions.Add((line, new List<string>()));
+              else versions.Last().Changes.Add(Change(line.TrimStart('-', ' ')));
+          }
 
-    private static string Token(string type, string text, string value) =>
-        "{\"type\":" + Quote(type) + ",\"text\":" + Quote(text) + ",\"value\":" + Quote(value) + "}";
-
-    private static string Quote(string text)
-    {
-        var result = new StringBuilder("\"");
-        foreach (var c in text)
-        {
-            if (c == '"' || c == '\\') result.Append('\\').Append(c);
-            else if (c < 0x20) result.Append("\\u").Append(((int)c).ToString("x4"));
-            else result.Append(c);
-        }
-        return result.Append('"').ToString();
-    }
-}
-      ]]></Code>
+          Directory.CreateDirectory(OutputDirectory);
+          var pageCount = (versions.Count + versionsPerPage - 1) / versionsPerPage;
+          OutputFiles = Enumerable.Range(0, pageCount).Select(pageIndex =>
+          {
+              var sections = versions.Skip(pageIndex * versionsPerPage).Take(versionsPerPage)
+                  .Select(v => "{\"title\":" + Quote(v.Title) + ",\"changes\":[" + string.Join(",", v.Changes) + "]}");
+              var json = "{\"versions\":[" + string.Join(",", sections) + "],\"totalPageCount\":" + pageCount + ",\"currentPageIndex\":" + pageIndex + "}\n";
+              var path = Path.Combine(OutputDirectory, "RELEASE-NOTES." + pageIndex + ".json");
+              if (!File.Exists(path) || File.ReadAllText(path) != json) File.WriteAllText(path, json);
+              return path;
+          }).ToArray();
+        ]]>
+      </Code>
     </Task>
   </UsingTask>
+
+  <!-- "ContentRoot" is required because the JSON files are not in the "wwwroot" folder. -->
+  <Target Name="_BS_AddReleaseNotesAstToContent" BeforeTargets="ResolveProjectStaticWebAssets">
+    <_BS_GenerateReleaseNotesAst InputFile="$(MSBuildThisFileDirectory)..\RELEASE-NOTES.txt" OutputDirectory="$(IntermediateOutputPath)ReleaseNotes">
+      <Output TaskParameter="OutputFiles" ItemName="_ReleaseNotesAstFile" />
+    </_BS_GenerateReleaseNotesAst>
+    <ItemGroup>
+      <Content Include="@(_ReleaseNotesAstFile)" Link="wwwroot\%(Filename)%(Extension)" ContentRoot="%(RootDir)%(Directory)" />
+    </ItemGroup>
+  </Target>
+
 </Project>

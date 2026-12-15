@@ -65,20 +65,6 @@
     </PackageReference>
   </ItemGroup>
 
-  <Target Name="_GenerateReleaseNotesAstFile">
-    <_BS_GenerateReleaseNotesAst InputFile="$(MSBuildProjectDirectory)\..\RELEASE-NOTES.txt" OutputDirectory="$(IntermediateOutputPath)ReleaseNotes">
-      <Output TaskParameter="OutputFiles" ItemName="_ReleaseNotesAstFiles" />
-    </_BS_GenerateReleaseNotesAst>
-  </Target>
-
-  <Target Name="_GenerateReleaseNotesAst" BeforeTargets="AssignTargetPaths" DependsOnTargets="_GenerateReleaseNotesAstFile" Condition="'$(TargetFramework)' != ''">
-    <ItemGroup>
-      <Content Include="@(_ReleaseNotesAstFiles)" Link="%(_ReleaseNotesAstFiles.Link)">
-        <ContentRoot>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\$(IntermediateOutputPath)ReleaseNotes'))\</ContentRoot>
-      </Content>
-    </ItemGroup>
-  </Target>
-
   <ItemGroup>
     <SupportedPlatform Include="browser" />
     <InternalsVisibleTo Include="BlazingStory.Test" />

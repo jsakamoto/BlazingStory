@@ -9,9 +9,13 @@ parser in the Blazor application. Read it before you change `ReleaseNotesPanel.r
 `RELEASE-NOTES.txt` is the only source that people edit. A release starts with a line such as
 `v.1.0.0-preview.104`. A list item starts with `-`.
 
-The build target `_BS_GenerateReleaseNotesAst` reads this file. It splits one list item into a small
-token list and writes static JSON files to the Blazor package. The task is intentionally built into
+The MSBuild task `_BS_GenerateReleaseNotesAst` reads this file. It splits one list item into a small
+token list and writes JSON files to the `obj` folder. The task is intentionally built into
 MSBuild. It must not run in the browser.
+
+The target `_BS_AddReleaseNotesAstToContent` runs this task and adds the JSON files to the `Content` items.
+It must run before `ResolveProjectStaticWebAssets`, because that SDK target turns the `Content` items into
+static web assets.
 
 The token types are deliberately small.
 
