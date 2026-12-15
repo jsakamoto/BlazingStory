@@ -1,4 +1,5 @@
 @using System.Web
+@using System.Net
 @implements IAsyncDisposable
 
 @using System.Diagnostics.CodeAnalysis
@@ -10,7 +11,7 @@
 <div class="release-notes-panel">
     <header>Blazing Story @VersionInfo.GetFormattedVersionText() - @VersionInfo.GetBuildTimestamp()</header>
 
-    <section @key="this._Page.CurrentPageIndex" class="release-notes-content" tabindex="-1" @ref="this._PageContent">
+    <section @key="this._Page.CurrentPageIndex" class="release-notes-content">
         @foreach (var releaseNoteSection in this._Page.Versions)
         {
             <h3>@releaseNoteSection.Title</h3>
@@ -26,10 +27,12 @@
                             }
                             else if (token.Link is string link)
                             {
-                                <a class="@(token.Type == "user" ? "contributor-link" : null)" href="@link" target="_blank" rel="noopener noreferrer">
+                                <a class="@(token.Type == "user" ? "contributor-link" : null)" href="@link" target="_blank"
+                                   rel="noopener noreferrer">
                                     @if (token.Type == "user")
                                     {
-                                        <img class="contributor-avatar" src="@($"https://github.com/{token.Value}.png?size=64")" alt="" width="32" height="32" loading="lazy" />
+                                        <img class="contributor-avatar" src="@($"https://github.com/{token.Value}.png?size=64")" alt=""
+                                             width="32" height="32" loading="lazy" />
                                     }
                                     @token.Text
                                 </a>
@@ -60,7 +63,8 @@
             </select>
             of @this._Page.TotalPageCount
         </label>
-        <button type="button" disabled="@(this._Page.CurrentPageIndex + 1 >= this._Page.TotalPageCount)" @onclick="NextPage">
+        <button type="button" disabled="@(this._Page.CurrentPageIndex + 1 >= this._Page.TotalPageCount)"
+                @onclick="NextPage">
             Next
             <kbd>]</kbd>
         </button>
@@ -79,21 +83,20 @@
 
     private ReleaseNotesPage _Page = new([], 1, 0);
 
-    private ElementReference _PageContent;
-
     private HotKeysContext? _HotKeysContext;
 
     private int _LoadSequence;
 
     private bool _PageLoaded;
 
-    private bool _FocusPageContent;
-
     private string? _IgnoredLocation;
 
-    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicProperties, typeof(ReleaseNotesPage))]
-    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicProperties, typeof(ReleaseNoteSection))]
-    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicProperties, typeof(ReleaseNoteToken))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicProperties,
+typeof(ReleaseNotesPage))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicProperties,
+typeof(ReleaseNoteSection))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicProperties,
+typeof(ReleaseNoteToken))]
     [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "The release note JSON model is preserved via DynamicDependency.")]
     protected override async Task OnInitializedAsync()
     {
@@ -101,7 +104,7 @@
         await this.LoadPageAsync(GetPageIndex(new Uri(this.NavigationManager.Uri)));
     }
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
+    protected override void OnAfterRender(bool firstRender)
     {
         if (firstRender)
         {
@@ -111,12 +114,6 @@
                 .Add(Code.BracketLeft, this.PreviousPage, exclude: Exclude.Default | Exclude.ContentEditable)
                 .Add(Code.BracketRight, this.NextPage, exclude: Exclude.Default | Exclude.ContentEditable);
         }
-
-        if (this._FocusPageContent)
-        {
-            this._FocusPageContent = false;
-            await this._PageContent.FocusAsync();
-        }
     }
 
     private async Task LoadPageAsync(int requestedPageIndex)
@@ -125,20 +122,23 @@
 
         var loadSequence = ++this._LoadSequence;
         var webAssets = this.Services.GetRequiredService<WebAssets>();
-        var firstPage = await this.LoadPageFileAsync(webAssets, 0);
-        if (requestedPageIndex >= firstPage.TotalPageCount) requestedPageIndex = 0;
-        var page = requestedPageIndex == 0 ? firstPage : await this.LoadPageFileAsync(webAssets, requestedPageIndex);
+        var page = await TryLoadPageFileAsync(webAssets, requestedPageIndex);
+        if (page is null && requestedPageIndex > 0)
+        {
+            requestedPageIndex = 0;
+            page = await TryLoadPageFileAsync(webAssets, requestedPageIndex);
+        }
+        if (page is null) throw new FileNotFoundException("The first release notes page was not found.");
         if (loadSequence != this._LoadSequence) return;
-        if (page.CurrentPageIndex != requestedPageIndex || page.TotalPageCount != firstPage.TotalPageCount)
+        if (page.CurrentPageIndex != requestedPageIndex ||
+            page.TotalPageCount <= page.CurrentPageIndex)
             throw new InvalidDataException("The release notes page metadata is inconsistent.");
 
-        var focusPageContent = this._PageLoaded;
         this._Page = page;
         this._PageLoaded = true;
-        this._FocusPageContent = focusPageContent;
 
-        var pageNumber = this.GetPageNumberFromUri();
-        if (pageNumber != page.CurrentPageIndex + 1)
+        var pageIndex = GetPageIndex(new Uri(this.NavigationManager.Uri));
+        if (pageIndex != page.CurrentPageIndex)
         {
             var url = this.NavigationManager.GetUriWithQueryParameter("releaseNotesPage", page.CurrentPageIndex + 1);
             this.NavigationManager.NavigateTo(url, replace: true);
@@ -146,23 +146,22 @@
     }
 
     [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "The release note JSON model is preserved via DynamicDependency.")]
-    private async Task<ReleaseNotesPage> LoadPageFileAsync(WebAssets webAssets, int pageIndex)
+    internal static async Task<ReleaseNotesPage?> TryLoadPageFileAsync(WebAssets webAssets, int pageIndex)
     {
-        var json = await webAssets.GetStringAsync($"_content/BlazingStory/RELEASE-NOTES.{pageIndex}.json");
-        return JsonSerializer.Deserialize<ReleaseNotesPage>(json, _JsonSerializerOptions)
-            ?? throw new InvalidDataException("The release notes page JSON is empty.");
+        try
+        {
+            var json = await webAssets.GetStringAsync($"_content/BlazingStory/RELEASE-NOTES.{pageIndex}.json");
+            return JsonSerializer.Deserialize<ReleaseNotesPage>(json, _JsonSerializerOptions)
+                ?? throw new InvalidDataException("The release notes page JSON is empty.");
+        }
+        catch (HttpRequestException e) when (e.StatusCode == HttpStatusCode.NotFound) { return null; }
+        catch (FileNotFoundException) { return null; }
     }
 
     internal static int GetPageIndex(Uri uri)
     {
-        var pageNumber = HttpUtility.ParseQueryString(uri.Query)["releaseNotesPage"];
-        return int.TryParse(pageNumber, out var value) && value > 0 ? value - 1 : 0;
-    }
-
-    private int GetPageNumberFromUri()
-    {
-        var pageNumber = HttpUtility.ParseQueryString(new Uri(this.NavigationManager.Uri).Query)["releaseNotesPage"];
-        return int.TryParse(pageNumber, out var value) ? value : 0;
+        var value = HttpUtility.ParseQueryString(uri.Query)["releaseNotesPage"];
+        return int.TryParse(value, out var pageNumber) ? Math.Max(pageNumber - 1, 0) : 0;
     }
 
     private async void OnLocationChanged(object? sender, LocationChangedEventArgs args)

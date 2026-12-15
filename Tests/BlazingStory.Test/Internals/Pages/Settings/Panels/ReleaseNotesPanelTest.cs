@@ -85,6 +85,9 @@ internal class ReleaseNotesPanelTest
                     return assets;
                 }).AddHotKeys2();
             });
+            var webAssets = host.Services.GetRequiredService<WebAssets>();
+            Assert.That(await ReleaseNotesPanel.TryLoadPageFileAsync(webAssets, 0), Is.Not.Null);
+            Assert.That(await ReleaseNotesPanel.TryLoadPageFileAsync(webAssets, 99), Is.Null);
             using var ctx = new BunitContext();
             ctx.RenderTree.Add<CascadingValue<IServiceProvider>>(p => p.Add(p => p.Value, host.Services));
             ctx.RenderTree.Add<CascadingValue<BlazingStoryApp>>(p => p.Add(p => p.Value, new BlazingStoryApp()));
@@ -131,6 +134,9 @@ internal class ReleaseNotesPanelTest
     [TestCase("http://localhost/?path=/settings/release-notes&releaseNotesPage=6", 5)]
     [TestCase("http://localhost/?path=/settings/release-notes&releaseNotesPage=0", 0)]
     [TestCase("http://localhost/?path=/settings/release-notes&releaseNotesPage=invalid", 0)]
-    public void GetPageIndexFromUrl(string url, int expected) =>
-        Assert.That(ReleaseNotesPanel.GetPageIndex(new Uri(url)), Is.EqualTo(expected));
+    public void GetPageFromUrl(string url, int pageIndex)
+    {
+        var uri = new Uri(url);
+        Assert.That(ReleaseNotesPanel.GetPageIndex(uri), Is.EqualTo(pageIndex));
+    }
 }
