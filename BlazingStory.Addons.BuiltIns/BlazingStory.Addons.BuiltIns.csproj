@@ -16,6 +16,7 @@
   <Import Project="../build/VersionInfo.targets" />
   <Import Project="../build/ReleaseNotes.targets" />
   <Import Project="../build/SassCompilerMinified.targets" />
+  <Import Project="../build/AxeCore.targets" />
 
   <PropertyGroup>
     <PackageProjectUrl>$(RepositoryUrl)</PackageProjectUrl>

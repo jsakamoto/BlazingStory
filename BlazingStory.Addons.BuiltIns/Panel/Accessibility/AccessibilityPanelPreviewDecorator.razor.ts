@@ -1,4 +1,4 @@
-import type * as AxeModule from "@blazingstory/types/axe";
+import type * as AxeModule from "axe-core";
 declare global { var axe: typeof AxeModule; }
 
 const ensureAxeRuntimeModuleLoaded = async () => {

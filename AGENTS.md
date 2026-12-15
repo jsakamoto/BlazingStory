@@ -41,6 +41,7 @@ Tests/
   BlazingStory.VRTTemplate.Test/ - Tests of the project that the VRT project template makes
   Fixtures/                    - Test fixture projects
 build/                         - Custom MSBuild .targets files
+js/                            - Shared TypeScript types, and the npm package list (see "axe-core and npm" below)
 docs/                          - Detailed procedures for agents (see "Task Guides" below)
   design/                      - Reasons behind the design (see "Design Notes" below)
 ```
@@ -73,26 +74,31 @@ annotation keeps no extra members and does not make the app bigger. Just make su
 does not need those members for the types you pass. For example, `GetTypeDisplayText` only reads
 names when you pass a generic type definition.
 
-## Vendored Third-Party Assets
+## axe-core and npm
 
-Some third-party assets are committed directly into the repository instead of being
-restored by a package manager, because this project intentionally has no JavaScript
-toolchain such as npm.
+The Accessibility panel uses [axe-core](https://github.com/dequelabs/axe-core) (MPL-2.0). It is the only
+npm package that the libraries use. `js/package.json` and `js/package-lock.json` set its version, and
+its files are not committed. You need Node.js to build this repository, but the users of the NuGet
+packages do not.
 
-### axe-core
+`build/AxeCore.targets` runs `npm ci` in the `js` folder during `dotnet build`, so you do not have to run
+npm by hand. It runs only when `js/node_modules` is missing or older than the two JSON files. Then the
+target adds `axe.js`, `axe.min.js`, and the `locales` folder to the static web assets of
+BlazingStory.Addons.BuiltIns directly from `js/node_modules`. Their URLs start with
+`_content/BlazingStory.Addons.BuiltIns/js/`. The browser loads only `axe.min.js`. `axe.js` is there for
+debugging, and `locales` is there for future use.
 
-`axe.js`, `axe.min.js`, `axe.d.ts`, and the `locales` folder in `BlazingStory.Addons.BuiltIns/wwwroot/js/`
-are an unmodified copy of the [axe-core](https://github.com/dequelabs/axe-core) npm package (MPL-2.0).
-The Accessibility panel uses it. `js/types/axe.d.ts` is another copy of `axe.d.ts`, and the TypeScript
-code imports its types from there.
+The TypeScript code imports the types of axe-core from `"axe-core"`. The `paths` setting in
+`tsconfig.base.json` maps this name to `js/node_modules/axe-core/axe.d.ts`, so an editor finds the types
+only after the first build.
 
-To upgrade axe-core, replace all of them with the files of the new npm package. Then run
-`AccessibilityPanelTest` in the E2E tests.
+Dependabot opens a pull request when a new version of axe-core is out. Before you merge it, run
+`AccessibilityPanelTest` in the E2E tests. Do not go below version 4.14.0. Older versions resolve a
+relative `@import` URL in a style sheet against the URL of the page, and this causes 404 errors in the
+browser console ([axe-core issue #5268](https://github.com/dequelabs/axe-core/issues/5268)).
 
-Do not edit these files, and keep the Deque Systems copyright notice at the top of the JavaScript files.
-Version 4.14.0 or later is required. Older versions resolve a relative `@import` URL in a style sheet
-against the URL of the page, and this causes 404 errors in the browser console
-([axe-core issue #5268](https://github.com/dequelabs/axe-core/issues/5268)).
+No bundler is used, on purpose. The npm package has only one prebuilt script, so tree shaking cannot make it
+smaller. With esbuild, the result was about 4% larger than `axe.min.js`.
 
 ## Stylesheet Build
 

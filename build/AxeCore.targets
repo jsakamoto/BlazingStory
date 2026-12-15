@@ -1,0 +1,26 @@
+<Project>
+
+  <PropertyGroup>
+    <_BS_NpmRoot>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)..', 'js'))</_BS_NpmRoot>
+    <_BS_AxeCoreRoot>$([MSBuild]::NormalizeDirectory('$(_BS_NpmRoot)', 'node_modules', 'axe-core'))</_BS_AxeCoreRoot>
+  </PropertyGroup>
+
+  <!-- The lock file that npm makes in "node_modules" cannot be the output, because npm can update it without installing. -->
+  <Target Name="_BS_RestoreNpmPackages"
+          Inputs="$(_BS_NpmRoot)package.json;$(_BS_NpmRoot)package-lock.json"
+          Outputs="$(_BS_NpmRoot)node_modules/.restored">
+    <Exec Command="npm ci --no-audit --no-fund" WorkingDirectory="$(_BS_NpmRoot)" />
+    <Touch Files="$(_BS_NpmRoot)node_modules/.restored" AlwaysCreate="true" />
+  </Target>
+
+  <!-- The target frameworks build in parallel. Without "TargetFramework", they all share one run of "npm ci". -->
+  <Target Name="_BS_AddAxeCoreToContent" BeforeTargets="ResolveProjectStaticWebAssets">
+    <MSBuild Projects="$(MSBuildProjectFullPath)" Targets="_BS_RestoreNpmPackages" RemoveProperties="TargetFramework" />
+    <ItemGroup>
+      <_AxeCoreFile Include="$(_BS_AxeCoreRoot)axe.js;$(_BS_AxeCoreRoot)axe.min.js" LinkBase="wwwroot/js/" />
+      <_AxeCoreFile Include="$(_BS_AxeCoreRoot)locales/**" LinkBase="wwwroot/js/locales/" />
+      <Content Include="@(_AxeCoreFile)" Link="%(_AxeCoreFile.LinkBase)%(Filename)%(Extension)" ContentRoot="$(_BS_AxeCoreRoot)" />
+    </ItemGroup>
+  </Target>
+
+</Project>
