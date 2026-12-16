@@ -1,0 +1,36 @@
+@* This item stops the click event, so that the popup menu stays open. *@
+<label class="menu-item check-menu-item" style="--bs-check-icon-color:@this.IconColor" @onclick:stopPropagation="true">
+    <span class="menu-item-content">
+        @if (this.Icon is { } icon)
+        {
+            <SvgIcon Type="icon" Class="check-icon" />
+        }
+        <input type="checkbox" checked="@this.Checked" @onchange="() => this.OnChange.InvokeAsync()" />
+        @this.Text
+    </span>
+    <span>@this.Count</span>
+</label>
+
+@code
+{
+    /// <summary>
+    /// The icon to show in place of the checkbox while this item is not checked, hovered, or focused.
+    /// </summary>
+    [Parameter]
+    public SvgIconType? Icon { get; set; }
+
+    [Parameter]
+    public string? IconColor { get; set; }
+
+    [Parameter, EditorRequired]
+    public string? Text { get; set; }
+
+    [Parameter]
+    public int? Count { get; set; }
+
+    [Parameter]
+    public bool Checked { get; set; }
+
+    [Parameter]
+    public EventCallback OnChange { get; set; }
+}

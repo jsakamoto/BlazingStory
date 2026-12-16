@@ -2,7 +2,9 @@
 
 <div class="search-and-history">
 
-    <SearchField @bind-SearchText="this._SearchText" Focus="OnFocus" Cleared="OnCleared" />
+    <SearchField @bind-SearchText="this._SearchText" Focus="OnFocus" Cleared="OnCleared">
+        @this.ChildContent
+    </SearchField>
 
     @if (this.SearchMode)
     {
@@ -22,6 +24,12 @@
 {
     [CascadingParameter]
     protected IServiceProvider Services { get; init; } = default!;
+
+    /// <summary>
+    /// The content to show at the right end of the search field.
+    /// </summary>
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
 
     [Parameter]
     public bool SearchMode { get; set; } = false;

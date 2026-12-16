@@ -12,7 +12,7 @@
 @import "../../Internals/Pages/Layouts/MainLayout.razor.scss";
 
 @import "../../Internals/Components/SideBar/SideBar.razor.scss";
-@import "../../Internals/Components/SideBar/SettingsMenu.razor.scss";
+@import "../../Internals/Components/SideBar/NothingFound.razor.scss";
 @import "../../Internals/Components/SideBar/SearchAndHistory/SearchAndHistory.razor.scss";
 @import "../../Internals/Components/SideBar/SearchAndHistory/SearchField.razor.scss";
 @import "../../Internals/Components/SideBar/SearchAndHistory/History.razor.scss";
@@ -25,6 +25,7 @@
 @import "../../Internals/Components/Inputs/HotKeyEditorInput.razor.scss";
 
 @import "../../Internals/Components/Layouts/PooledIFrame.razor.scss";
+@import "../../Internals/Components/Menus/CheckMenuItem.razor.scss";
 @import "../../Internals/Components/Menus/CommandMenuItem.razor.scss";
 @import "../../Internals/Components/Preview/PreviewFrame.razor.scss";
 

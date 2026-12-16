@@ -1,0 +1,100 @@
+using AngleSharp.Dom;
+using BlazingStory.Internals.Components.SideBar;
+using BlazingStory.Internals.Models;
+using BlazingStory.Internals.Services.Navigation;
+using BlazingStory.Test._Fixtures;
+using Bunit;
+using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.JSInterop;
+using NSubstitute;
+using Toolbelt.Blazor.Extensions.DependencyInjection;
+
+namespace BlazingStory.Test.Internals.Components.SideBar;
+
+internal class TagFilterTest
+{
+    private static ValueTask<IJSObjectReference> CreateJSObject()
+    {
+        var jsObject = Substitute.For<IJSObjectReference>();
+        jsObject.InvokeAsync<IJSObjectReference>(default!, default).ReturnsForAnyArgs(_ => CreateJSObject());
+        return ValueTask.FromResult(jsObject);
+    }
+
+    private static async Task<(IRenderedComponent<TagFilter> Cut, NavigationTreeItem Root)> RenderAsync(TestHost host, string? savedSelection = null)
+    {
+        // The popup menu and its hot key keep JavaScript objects.
+        var jsRuntime = host.Services.GetRequiredService<IJSRuntime>();
+        jsRuntime.InvokeAsync<IJSObjectReference>(default!, default).ReturnsForAnyArgs(_ => CreateJSObject());
+        jsRuntime.InvokeAsync<string?>(default!, default).ReturnsForAnyArgs(_ => ValueTask.FromResult(savedSelection));
+        host.BunitContext.Services.AddSingleton(jsRuntime);
+
+        var root = host.Services.GetRequiredService<NavigationService>()
+            .BuildNavigationTree(TestHelper.GetExampleStories1(host.Services), TestHelper.GetExampleCustomPages1(host.Services), [], null);
+        host.BunitContext.RenderTree.Add<CascadingValue<IServiceProvider>>(p => p.Add(p => p.Value, host.Services));
+        var cut = host.BunitContext.Render<TagFilter>(p => p.Add(x => x.NavigationRoot, root));
+        await cut.Find(".popup-menu-trigger-content").ClickAsync();
+        return (cut, root);
+    }
+
+    private static IEnumerable<string> GetMenuItems(IRenderedComponent<TagFilter> cut) => cut.FindAll(".check-menu-item")
+        .Select(item => string.Join(' ', item.TextContent.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)) + (item.QuerySelector("input")!.IsChecked() ? " (checked)" : ""));
+
+    private static Task ToggleAsync(IRenderedComponent<TagFilter> cut, string text) => cut.FindAll(".check-menu-item")
+        .Single(item => item.TextContent.Contains(text)).QuerySelector("input")!.ChangeAsync(new() { Value = true });
+
+    private static string[] GetVisiblePaths(NavigationTreeItem root) => [.. root.EnumAll().Where(item => item.IsPage && !item.Hidden).Select(item => item.NavigationPath)];
+
+    [Test]
+    public async Task ShowsTagsWithCounts_Test()
+    {
+        await using var host = new TestHost(services => services.AddHotKeys2());
+        var (cut, _) = await RenderAsync(host);
+        GetMenuItems(cut).Is("Documentation 4", "beta 2", "new 1");
+    }
+
+    [Test]
+    public async Task FiltersNavigationTree_Test()
+    {
+        // Given
+        await using var host = new TestHost(services => services.AddHotKeys2());
+        var (cut, root) = await RenderAsync(host);
+        var allPaths = GetVisiblePaths(root);
+
+        // When / Then: the tags are combined with OR.
+        await ToggleAsync(cut, "new");
+        GetVisiblePaths(root).Is("/story/examples-button--primary-button");
+        await ToggleAsync(cut, "beta");
+        GetVisiblePaths(root).Is("/docs/examples-button--docs", "/story/examples-button--default-button", "/story/examples-button--primary-button");
+
+        // "Documentation" is combined with the tags with AND.
+        await ToggleAsync(cut, "Documentation");
+        GetVisiblePaths(root).Is("/docs/examples-button--docs");
+        GetMenuItems(cut).Is("Documentation 4 (checked)", "beta 2 (checked)", "new 1 (checked)");
+
+        await ToggleAsync(cut, "new");
+        await ToggleAsync(cut, "beta");
+        GetVisiblePaths(root).Is("/custom/welcome", "/custom/examples-getting-started", "/docs/examples-button--docs", "/docs/examples-select--docs");
+
+        // "Clear filters" shows everything again.
+        await cut.Find(".menu-item:not(.check-menu-item)").ClickAsync();
+        GetVisiblePaths(root).Is(allPaths);
+    }
+
+    [Test]
+    public async Task RestoresSavedSelection_Test()
+    {
+        await using var host = new TestHost(services => services.AddHotKeys2());
+        var (cut, root) = await RenderAsync(host, savedSelection: "new,removed-tag");
+        GetMenuItems(cut).Is("Documentation 4", "beta 2", "new 1 (checked)");
+        GetVisiblePaths(root).Is("/story/examples-button--primary-button");
+    }
+
+    [Test]
+    public async Task RestoresSavedSelection_AllTagsAreRemoved_Test()
+    {
+        await using var host = new TestHost(services => services.AddHotKeys2());
+        var (_, root) = await RenderAsync(host, savedSelection: "removed-tag");
+        root.EnumAll().Any(item => item.Hidden).IsFalse();
+    }
+}

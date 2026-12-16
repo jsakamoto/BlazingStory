@@ -10,14 +10,20 @@
            @onfocus="OnFocusSearchBox"
            @onblur="OnBlurSearchBox" role="search" />
 
-    <KeyMap Key="this._GoSearchHotKey" Class="shortcut-keymap" />
-    <SvgIcon Type="SvgIconType.Close" Class="clear-icon" OnClick="ClearSearchText" />
+    <div class="trailing">
+        <KeyMap Key="this._GoSearchHotKey" Class="shortcut-keymap" />
+        <SvgIcon Type="SvgIconType.Close" Class="clear-icon" OnClick="ClearSearchText" />
+        @this.ChildContent
+    </div>
 </div>
 
 @code
 {
     [CascadingParameter]
     protected IServiceProvider Services { get; init; } = default!;
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
 
     [Parameter]
     public string? SearchText { get; set; }

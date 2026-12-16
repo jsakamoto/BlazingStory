@@ -1,4 +1,5 @@
-﻿using BlazingStory.Internals.Services.Navigation;
+﻿using BlazingStory.Abstractions;
+using BlazingStory.Internals.Services.Navigation;
 using BlazingStory.Test._Fixtures;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
@@ -147,5 +148,79 @@ internal class NavigationServiceTest
 
         navService.NavigateToNextDocsOrStory(new("docs", "examples-button--docs"), navigateToNext: false);
         navMan.Uri.Is("http://localhost/?path=/docs/examples-button--docs");
+    }
+
+    [Test]
+    public async Task ApplyFilters_HidesItemsWithNoVisiblePage_Test()
+    {
+        // Given
+        await using var host = new TestHost();
+        var navService = host.Services.GetRequiredService<NavigationService>();
+        var root = navService.BuildNavigationTree(TestHelper.GetExampleStories1(host.Services), TestHelper.GetExampleCustomPages1(host.Services), [], null);
+        string[] getVisibleCaptions() => [.. root.EnumAll().Skip(1).Where(item => !item.Hidden).Select(item => item.Caption)];
+
+        // When / Then: a page must match all of the filters.
+        navService.Filters.Add(item => item.Tags.Contains("beta"));
+        navService.ApplyFilters();
+        getVisibleCaptions().Is("Examples", "Button", "Docs", "Default Button");
+
+        navService.Filters.Add(item => item.Type is NavigationItemType.Docs or NavigationItemType.CustomPage);
+        navService.ApplyFilters();
+        getVisibleCaptions().Is("Examples", "Button", "Docs");
+
+        navService.Filters.RemoveAt(0);
+        navService.ApplyFilters();
+        getVisibleCaptions().Is("Welcome", "Examples", "Getting Started", "Button", "Docs", "Select", "Docs");
+
+        navService.Filters.Add(_ => false);
+        navService.ApplyFilters();
+        root.Hidden.IsTrue();
+
+        navService.Filters.Clear();
+        navService.ApplyFilters();
+        root.EnumAll().Any(item => item.Hidden).IsFalse();
+    }
+
+    [Test]
+    public async Task Search_SkipsHiddenItems_Test()
+    {
+        // Given
+        await using var host = new TestHost();
+        var navService = host.Services.GetRequiredService<NavigationService>();
+        navService.BuildNavigationTree(TestHelper.GetExampleStories1(host.Services), [], [], null);
+        navService.Filters.Add(item => item.Tags.Contains("new"));
+        navService.ApplyFilters();
+
+        // When / Then
+        navService.Search(["def", "prim", "select"]).Dump().Is("Story | Primary Button | Examples/Button");
+
+        // The Docs page of the component is hidden, so the result opens the first visible story.
+        navService.Search(["button"]).Single().NavigationPath.Is("/story/examples-button--primary-button");
+    }
+
+    [Test]
+    public async Task NavigateToNext_SkipsHiddenItems_Test()
+    {
+        // Given
+        await using var host = new TestHost();
+        var navMan = host.Services.GetRequiredService<NavigationManager>();
+        var navService = host.Services.GetRequiredService<NavigationService>();
+        navService.BuildNavigationTree(TestHelper.GetExampleStories1(host.Services), [], [], null);
+        navService.Filters.Add(item => item.Type == NavigationItemType.Story && !item.Tags.Contains("beta"));
+        navService.ApplyFilters();
+
+        // When / Then: the current item itself is hidden.
+        navService.NavigateToNextDocsOrStory(new("docs", "examples-button--docs"), navigateToNext: true);
+        navMan.Uri.Is("http://localhost/?path=/story/examples-button--primary-button");
+
+        navService.NavigateToNextDocsOrStory(new("story", "examples-button--primary-button"), navigateToNext: true);
+        navMan.Uri.Is("http://localhost/?path=/story/examples-select--select");
+
+        navService.NavigateToNextComponentItem(new("story", "examples-select--select"), navigateToNext: false);
+        navMan.Uri.Is("http://localhost/?path=/story/examples-button--primary-button");
+
+        // There is no visible item before this one.
+        navService.NavigateToNextDocsOrStory(new("story", "examples-button--primary-button"), navigateToNext: false);
+        navMan.Uri.Is("http://localhost/?path=/story/examples-button--primary-button");
     }
 }

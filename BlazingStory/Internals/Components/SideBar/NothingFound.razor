@@ -1,0 +1,13 @@
+<div class="nothing-found">
+    <strong>@this.Title</strong>
+    <small>@this.Hint</small>
+</div>
+
+@code
+{
+    [Parameter, EditorRequired]
+    public string? Title { get; set; }
+
+    [Parameter, EditorRequired]
+    public string? Hint { get; set; }
+}

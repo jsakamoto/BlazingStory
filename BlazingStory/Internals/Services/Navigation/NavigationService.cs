@@ -23,6 +23,12 @@ internal class NavigationService
     /// </summary>
     public Task<NavigationTreeItem> GetRootAsync() => this._RootCompletionSource.Task;
 
+    /// <summary>
+    /// Gets the filters of the navigation tree. A page is shown only when every filter returns <see langword="true"/> for it.
+    /// Call <see cref="ApplyFilters"/> after a change of this list or of the result of a filter.
+    /// </summary>
+    internal List<Func<INavigationItem, bool>> Filters { get; } = [];
+
     private NavigationTreeItem _Root = new();
 
     private NavigationTreeItem? _LastNavigated = null;
@@ -50,6 +56,11 @@ internal class NavigationService
         this._RootCompletionSource.TrySetResult(this._Root);
         return this._Root;
     }
+
+    /// <summary>
+    /// Updates which items of the navigation tree are hidden, according to <see cref="Filters"/>.
+    /// </summary>
+    internal void ApplyFilters() => this._Root.ApplyFilter(item => this.Filters.All(filter => filter(item)));
 
     /// <summary>
     /// Returns the URL for navigating to the specified navigation item.
@@ -91,7 +102,7 @@ internal class NavigationService
     {
         activeItem = null;
         navigatableItems = this._Root.EnumAll()
-            .Where(item => item.Type is NavigationItemType.Story or NavigationItemType.Docs or NavigationItemType.CustomPage)
+            .Where(item => item.IsPage)
             .ToArray();
 
         var navigationPath = routeData?.Path;
@@ -112,13 +123,7 @@ internal class NavigationService
     {
         if (!this.TryGetActiveNavigationItem(routeData, out var activeItem, out var _)) return;
         var allComponents = this._Root.EnumAll().Where(item => item.Type is NavigationItemType.Component).ToList();
-        var ativeComponentIndex = allComponents.FindIndex(item => item.EnumAll().Contains(activeItem));
-        var nextComponentIndex = ativeComponentIndex + (navigateToNext ? +1 : -1);
-        if (nextComponentIndex < 0 || allComponents.Count <= nextComponentIndex) return;
-        var nextComponent = allComponents[nextComponentIndex];
-        var nextItem = nextComponent.EnumAll().Where(item => item.Type is NavigationItemType.Story or NavigationItemType.Docs or NavigationItemType.CustomPage).FirstOrDefault();
-        if (nextItem == null) return;
-        this.NavigateTo(nextItem);
+        this.NavigateToNextVisible(allComponents, allComponents.FindIndex(item => item.EnumAll().Contains(activeItem)), navigateToNext);
     }
 
     /// <summary>
@@ -128,13 +133,17 @@ internal class NavigationService
     /// <param name="navigateToNext"><c>true</c> to navigate to the next item; <c>false</c> for the previous.</param>
     internal void NavigateToNextDocsOrStory(QueryRouteData? routeData, bool navigateToNext)
     {
-        if (!this.TryGetActiveNavigationItem(routeData, out var activeItem, out var _)) return;
-        var allItems = this._Root.EnumAll().Where(item => item.Type is NavigationItemType.Docs or NavigationItemType.Story or NavigationItemType.CustomPage).ToList();
-        var ativeIndex = allItems.FindIndex(item => item == activeItem);
-        var nextIndex = ativeIndex + (navigateToNext ? +1 : -1);
-        if (nextIndex < 0 || allItems.Count <= nextIndex) return;
-        var nextItem = allItems[nextIndex];
-        this.NavigateTo(allItems[nextIndex]);
+        if (!this.TryGetActiveNavigationItem(routeData, out var activeItem, out var navigatableItems)) return;
+        var allItems = navigatableItems.ToList();
+        this.NavigateToNextVisible(allItems, allItems.IndexOf(activeItem), navigateToNext);
+    }
+
+    // The active item itself may be hidden, so the caller passes all items, including the hidden ones.
+    private void NavigateToNextVisible(List<NavigationTreeItem> items, int index, bool navigateToNext)
+    {
+        var step = navigateToNext ? +1 : -1;
+        do { index += step; } while (0 <= index && index < items.Count && items[index].Hidden);
+        if (0 <= index && index < items.Count) this.NavigateTo(items[index].GetFirstPage());
     }
 
     /// <summary>
@@ -210,7 +219,9 @@ internal class NavigationService
 
     private void SearchCore(NavigationTreeItem item, IEnumerable<string> keywords, List<NavigationListItem> results)
     {
-        if (item.Type is NavigationItemType.Component or NavigationItemType.Docs or NavigationItemType.Story or NavigationItemType.CustomPage)
+        if (item.Hidden) return;
+
+        if (item.IsPage || item.Type is NavigationItemType.Component)
         {
             if (keywords.Any(word => item.Caption.Contains(word, StringComparison.InvariantCultureIgnoreCase)))
             {

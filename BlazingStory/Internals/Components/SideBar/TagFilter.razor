@@ -1,0 +1,94 @@
+@implements IDisposable
+@inject IJSRuntime JSRuntime
+
+<PopupMenu>
+    <Trigger>
+        <IconButton Icon="SvgIconType.Filter" Title="Tag filters" Active="this._Selection.Count > 0" />
+    </Trigger>
+    <MenuItems>
+        <MenuItem OnClick="this.ClearAsync">
+            <span class="menu-item-content">
+                <SvgIcon Type="SvgIconType.Sweep" />
+                Clear filters
+            </span>
+        </MenuItem>
+        <MenuItemDivider />
+        <CheckMenuItem Icon="SvgIconType.Document" IconColor="var(--bs-icon-document-color)" Text="Documentation"
+                       Count="this.Pages.Count(IsDocumentation)"
+                       Checked="this._Selection.Contains(DocumentationKey)" OnChange="() => this.ToggleAsync(DocumentationKey)" />
+        <MenuItemDivider />
+        @foreach (var tag in this.Tags)
+        {
+            <CheckMenuItem @key="tag.Key" Text="@tag.Key" Count="tag.Count()"
+                           Checked="this._Selection.Contains(tag.Key)" OnChange="() => this.ToggleAsync(tag.Key)" />
+        }
+    </MenuItems>
+</PopupMenu>
+
+@code
+{
+    [CascadingParameter]
+    protected IServiceProvider Services { get; init; } = default!;
+
+    [Parameter, EditorRequired]
+    public NavigationTreeItem NavigationRoot { get; set; } = default!;
+
+    [Parameter]
+    public EventCallback OnFilterChanged { get; set; }
+
+    private const string StorageKey = "SideBar.TagFilter";
+
+    // No tag can have this name, because "!" at the start of a tag means to remove it.
+    private const string DocumentationKey = "!documentation";
+
+    private readonly HashSet<string> _Selection = [];
+
+    private NavigationService _NavigationService = default!;
+
+    private IEnumerable<NavigationTreeItem> Pages => this.NavigationRoot.EnumAll().Where(item => item.IsPage);
+
+    private IEnumerable<IGrouping<string, string>> Tags => this.Pages.SelectMany(item => item.Tags).GroupBy(tag => tag).OrderBy(tag => tag.Key);
+
+    protected override async Task OnInitializedAsync()
+    {
+        this._NavigationService = this.Services.GetRequiredService<NavigationService>();
+        this._NavigationService.Filters.Add(this.IsMatch);
+
+        // Ignore the saved tags that no story has now, because the menu cannot show them.
+        var savedSelection = await this.JSRuntime.GetLocalStorageItemAsync(StorageKey, "");
+        this._Selection.UnionWith(savedSelection.Split(','));
+        this._Selection.IntersectWith(this.Tags.Select(tag => tag.Key).Append(DocumentationKey));
+        if (this._Selection.Count > 0) await this.ApplyAsync();
+    }
+
+    private static bool IsDocumentation(INavigationItem item) => item.Type is NavigationItemType.Docs or NavigationItemType.CustomPage;
+
+    // The same rule as Storybook: "Documentation" AND (tag 1 OR tag 2 OR ...)
+    private bool IsMatch(INavigationItem item)
+    {
+        var documentationOnly = this._Selection.Contains(DocumentationKey);
+        if (documentationOnly && !IsDocumentation(item)) return false;
+        return this._Selection.Count == (documentationOnly ? 1 : 0) || item.Tags.Any(this._Selection.Contains);
+    }
+
+    private Task ToggleAsync(string key)
+    {
+        if (!this._Selection.Remove(key)) this._Selection.Add(key);
+        return this.ApplyAsync();
+    }
+
+    private Task ClearAsync()
+    {
+        this._Selection.Clear();
+        return this.ApplyAsync();
+    }
+
+    private async Task ApplyAsync()
+    {
+        this._NavigationService.ApplyFilters();
+        await this.OnFilterChanged.InvokeAsync();
+        await this.JSRuntime.SetLocalStorageItemAsync(StorageKey, string.Join(',', this._Selection));
+    }
+
+    public void Dispose() => this._NavigationService.Filters.Remove(this.IsMatch);
+}

@@ -39,7 +39,7 @@ public class NavigationHistory
 
     internal async ValueTask AddAsync(NavigationTreeItem root, NavigationTreeItem active)
     {
-        if (active.Type is not NavigationItemType.Docs and not NavigationItemType.Story and not NavigationItemType.CustomPage) return;
+        if (!active.IsPage) return;
 
         var componentItem = root.FindParentOf(active);
         if (componentItem == null) return;

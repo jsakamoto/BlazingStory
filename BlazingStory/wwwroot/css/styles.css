@@ -393,8 +393,8 @@ body *:hover {
   height: 32px;
   justify-content: center;
 }
-.sidebar .sidebar-header .settings-popup-menu .popup-menu-holder {
-  min-width: 180px;
+.sidebar .popup-menu-body {
+  padding: 4px;
 }
 .sidebar .explorer-menu {
   margin: 20px 0;
@@ -403,18 +403,29 @@ body *:hover {
   margin-top: 0;
 }
 
-.settings-popup-menu .popup-menu-body {
-  margin-left: 16px;
-  padding: 4px 4px;
+.nothing-found {
+  margin: 20px -20px 0 -20px;
+  text-align: center;
+}
+.nothing-found > strong {
+  display: block;
+  font-size: 13px;
+  color: var(--bs-text-color);
+}
+.nothing-found > small {
+  display: block;
+  font-size: 12px;
+  margin-top: 1px;
+  color: var(--bs-dimmed-text-color);
 }
 
 .search-field {
   position: relative;
 }
-.search-field input {
+.search-field > input {
   appearance: none;
   height: 32px;
-  padding: 1px 32px 1px 29px;
+  padding: 1px 56px 1px 29px;
   border: 1px solid var(--bs-border-color);
   background: transparent;
   border-radius: 6px;
@@ -425,7 +436,7 @@ body *:hover {
   color: var(--bs-text-color);
   width: 100%;
 }
-.search-field input:focus {
+.search-field > input:focus {
   outline: 0;
   background: var(--bs-back-color);
   border-color: var(--bs-focused-color);
@@ -439,20 +450,22 @@ body *:hover {
   color: var(--bs-dimmed-text-color);
   pointer-events: none;
 }
-.search-field .shortcut-keymap {
+.search-field .trailing {
   position: absolute;
-  top: 8px;
-  right: 16px;
+  inset: 0 2px 0 auto;
+  display: flex;
+  align-items: center;
+}
+.search-field .shortcut-keymap {
+  gap: 4px;
+  padding: 0 4px;
 }
 .search-field .clear-icon {
   display: none;
-  position: absolute;
-  top: 5px;
-  right: 11px;
+  margin: 0 2px;
   width: 16px;
   height: 16px;
   padding: 4px;
-  z-index: 1;
   border-radius: 16px;
   background: var(--bs-keymap-back-color);
   color: var(--bs-keymap-text-color);
@@ -482,21 +495,6 @@ body *:hover {
 
 .search-results {
   margin-top: var(--bs-sidebar-gap-size);
-}
-.search-results .no-components-found {
-  margin: 20px -20px 0 -20px;
-  text-align: center;
-}
-.search-results .no-components-found > strong {
-  display: block;
-  font-size: 13px;
-  color: var(--bs-text-color);
-}
-.search-results .no-components-found > small {
-  display: block;
-  font-size: 12px;
-  margin-top: 1px;
-  color: var(--bs-dimmed-text-color);
 }
 
 .navigation-list .navigation-list-items {
@@ -884,6 +882,46 @@ body *:hover {
   height: 100%;
   position: absolute;
   inset: 0;
+}
+
+.check-menu-item input {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--bs-dimmed-text-color);
+  border-radius: 2px;
+  background: var(--bs-inputs-background);
+  cursor: pointer;
+}
+.check-menu-item input:checked {
+  border-color: var(--bs-focused-color);
+  background: var(--bs-focused-color);
+}
+.check-menu-item input:checked::before {
+  content: "";
+  width: 4px;
+  height: 8px;
+  margin-top: -2px;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.check-menu-item input:focus-visible {
+  outline: 2px solid var(--bs-focused-color);
+  outline-offset: 1px;
+}
+.check-menu-item .check-icon {
+  color: var(--bs-check-icon-color);
+}
+.check-menu-item:hover .check-icon,
+.check-menu-item .check-icon:has(+ input:is(:checked, :focus-visible)) {
+  display: none;
+}
+.check-menu-item:not(:hover) .check-icon + input:not(:checked, :focus-visible) {
+  position: absolute;
+  opacity: 0;
 }
 
 .menu-item.command-menu-item {

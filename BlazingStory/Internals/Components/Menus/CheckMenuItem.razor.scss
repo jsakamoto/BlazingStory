@@ -1,0 +1,48 @@
+.check-menu-item {
+    input {
+        appearance: none;
+        display: grid;
+        place-items: center;
+        width: 14px;
+        height: 14px;
+        border: 1px solid var(--bs-dimmed-text-color);
+        border-radius: 2px;
+        background: var(--bs-inputs-background);
+        cursor: pointer;
+
+        &:checked {
+            border-color: var(--bs-focused-color);
+            background: var(--bs-focused-color);
+
+            &::before {
+                content: '';
+                width: 4px;
+                height: 8px;
+                margin-top: -2px;
+                border: solid #fff;
+                border-width: 0 2px 2px 0;
+                transform: rotate(45deg);
+            }
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--bs-focused-color);
+            outline-offset: 1px;
+        }
+    }
+
+    .check-icon {
+        color: var(--bs-check-icon-color);
+    }
+
+    // Show either the icon or the checkbox. Keep the hidden checkbox focusable.
+    &:hover .check-icon,
+    .check-icon:has(+ input:is(:checked, :focus-visible)) {
+        display: none;
+    }
+
+    &:not(:hover) .check-icon + input:not(:checked, :focus-visible) {
+        position: absolute;
+        opacity: 0;
+    }
+}

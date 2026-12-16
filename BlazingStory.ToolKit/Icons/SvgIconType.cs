@@ -91,4 +91,11 @@ public enum SvgIconType
 
     // ---- icons on the About page ----
     GitHub,
+
+    // ---- icons on the side bar's tag filter ----
+    /// <summary>Filter icon used in the search field of the side bar.</summary>
+    Filter,
+
+    /// <summary>Sweep icon used to clear the filters of the side bar.</summary>
+    Sweep,
 }

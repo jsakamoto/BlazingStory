@@ -1,0 +1,36 @@
+# Filters of the Navigation Tree
+
+This document explains how the sidebar shows only a part of the navigation tree. Read it before you
+change `NavigationService`, `NavigationTreeItem`, or `TagFilter.razor`, or before you add another filter.
+
+## How it works
+
+`NavigationService` builds one tree of `NavigationTreeItem` at startup, and this tree never loses an item.
+`NavigationService.Filters` is a list of functions that take an `INavigationItem` and return whether to
+show it. `NavigationService.ApplyFilters` calls them for each page (a Docs page, a story, or a custom page).
+A page is shown only when every function returns `true`. A folder or a component is hidden when no page
+under it is shown.
+
+The result is the `Hidden` flag of each item. The code that shows or moves between items skips the hidden
+ones. This covers the navigation tree, the search, and the keyboard commands for the previous and next
+story or component. The code that needs all the items ignores the flag. This covers the current page, the
+history, and the story index for JavaScript.
+
+## Why a flag and not a filtered copy of the tree
+
+- The current page can be hidden. The toolbar badges and the keyboard commands still need its item and
+  its position among the other items.
+- Each item holds its own expanded state, and some code compares items by reference. A copy would need
+  extra code to keep both trees in step.
+
+## The tag filter
+
+`TagFilter.razor` adds one function to the list. It follows the rule of Storybook. The selected tags are
+combined with OR, and "Documentation" is combined with them with AND. The selection is kept in the local
+storage. Saved tags that no story has now are ignored, because the menu could not show them.
+
+## How to add another filter
+
+Add a function to `NavigationService.Filters`, and call `ApplyFilters` each time its result may change. Then
+re-render `SideBar`. The function takes the public `INavigationItem`, so the same list could also
+hold filters from addons. There is no API for addons yet.

@@ -32,6 +32,7 @@
     background-color: var(--bs-popup-back-color);
     margin-left: 16px;
     border-radius: 6px;
-    overflow: hidden;
+    overflow: hidden auto;
+    max-height: calc(100vh - 120px);
     pointer-events: all;
 }

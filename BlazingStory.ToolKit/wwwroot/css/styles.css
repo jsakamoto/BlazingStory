@@ -469,7 +469,8 @@ svg.svg-icon {
   background-color: var(--bs-popup-back-color);
   margin-left: 16px;
   border-radius: 6px;
-  overflow: hidden;
+  overflow: hidden auto;
+  max-height: calc(100vh - 120px);
   pointer-events: all;
 }
 
@@ -493,10 +494,23 @@ svg.svg-icon {
   color: var(--bs-popup-active-text-color);
 }
 
+.menu-item-content {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.menu-item-content .svg-icon {
+  margin: 0;
+  padding: 0;
+}
+
 .menu-item-divider {
   margin: 4px -4px;
   border-bottom: 1px solid var(--bs-popup-divider-color);
   height: 0;
+}
+.menu-item-divider:last-child {
+  display: none;
 }
 
 .toolbar-viewport {

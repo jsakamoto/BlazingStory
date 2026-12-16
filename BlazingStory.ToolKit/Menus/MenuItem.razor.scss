@@ -19,3 +19,14 @@
         color: var(--bs-popup-active-text-color);
     }
 }
+
+.menu-item-content {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    .svg-icon {
+        margin: 0;
+        padding: 0;
+    }
+}
