@@ -98,43 +98,43 @@
   grid-template-rows: 1fr;
 }
 
-.preferes-color-scheme-light .axe-result-view .impact-critical {
+.prefers-color-scheme-light .axe-result-view .impact-critical {
   --bs-axe-impact-color: rgb(255, 255, 255);
   --bs-axe-impact-bg: rgb(209, 56, 0);
   --bs-axe-impact-shadow: rgba(255, 255, 255, 0) 0px 0px 0px 1px inset;
 }
-.preferes-color-scheme-light .axe-result-view .impact-serious {
+.prefers-color-scheme-light .axe-result-view .impact-serious {
   --bs-axe-impact-color: rgb(194, 52, 0);
   --bs-axe-impact-bg: rgb(255, 240, 235);
   --bs-axe-impact-shadow: rgb(255, 195, 173) 0px 0px 0px 1px inset;
 }
-.preferes-color-scheme-light .axe-result-view .impact-moderate {
+.prefers-color-scheme-light .axe-result-view .impact-moderate {
   --bs-axe-impact-color: rgb(122, 65, 0);
   --bs-axe-impact-bg: rgb(255, 247, 235);
   --bs-axe-impact-shadow: rgb(255, 206, 133) 0px 0px 0px 1px inset;
 }
-.preferes-color-scheme-light .axe-result-view .impact-minor {
+.prefers-color-scheme-light .axe-result-view .impact-minor {
   --bs-axe-impact-color: rgb(92, 101, 112);
   --bs-axe-impact-bg: rgb(246, 249, 252);
   --bs-axe-impact-shadow: rgba(92, 101, 112, 0.2) 0px 0px 0px 1px inset;
 }
 
-.preferes-color-scheme-dark .axe-result-view .impact-critical {
+.prefers-color-scheme-dark .axe-result-view .impact-critical {
   --bs-axe-impact-color: rgb(255, 105, 51);
   --bs-axe-impact-bg: rgba(255, 255, 255, 0);
   --bs-axe-impact-shadow: rgb(255, 105, 51) 0px 0px 0px 1px inset;
 }
-.preferes-color-scheme-dark .axe-result-view .impact-serious {
+.prefers-color-scheme-dark .axe-result-view .impact-serious {
   --bs-axe-impact-color: rgb(255, 105, 51);
   --bs-axe-impact-bg: rgba(255, 255, 255, 0);
   --bs-axe-impact-shadow: rgba(255, 120, 71, 0.15) 0px 0px 0px 1px inset;
 }
-.preferes-color-scheme-dark .axe-result-view .impact-moderate {
+.prefers-color-scheme-dark .axe-result-view .impact-moderate {
   --bs-axe-impact-color: rgb(255, 173, 51);
   --bs-axe-impact-bg: rgba(255, 255, 255, 0);
   --bs-axe-impact-shadow: rgba(255, 182, 71, 0.15) 0px 0px 0px 1px inset;
 }
-.preferes-color-scheme-dark .axe-result-view .impact-minor {
+.prefers-color-scheme-dark .axe-result-view .impact-minor {
   --bs-axe-impact-color: rgb(149, 153, 157);
   --bs-axe-impact-bg: rgb(34, 35, 37);
   --bs-axe-impact-shadow: rgba(149, 153, 157, 0.2) 0px 0px 0px 1px inset;
@@ -195,7 +195,7 @@
   white-space: normal;
 }
 
-.preferes-color-scheme-light .axe-nodes-view .node-details {
+.prefers-color-scheme-light .axe-nodes-view .node-details {
   --bs-code-text-color: #2e3338;
   --bs-code-punctuation-color: #393a34;
   --bs-code-tag-color: #800000;
@@ -205,7 +205,7 @@
   --bs-code-selector-color: #800000;
 }
 
-.preferes-color-scheme-dark .axe-nodes-view .node-details {
+.prefers-color-scheme-dark .axe-nodes-view .node-details {
   --bs-code-text-color: #ededed;
   --bs-code-punctuation-color: #ededed;
   --bs-code-tag-color: #a8ff60;

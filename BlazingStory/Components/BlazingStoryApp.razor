@@ -70,7 +70,8 @@
 
     <StoriesRazorDetector Assemblies="this.Assemblies" StoriesStore="this._StoriesStore" />
 
-    <div class="color-scheme-container preferes-color-scheme-@(this._PreferesColorScheme) init-level-@(this._InitLevel)">
+    @* "preferes-color-scheme-*" is the old misspelled name. It stays for a while for apps that use it in their own CSS (issue #168). *@
+    <div class="color-scheme-container prefers-color-scheme-@(this._PrefersColorScheme) preferes-color-scheme-@(this._PrefersColorScheme) init-level-@(this._InitLevel)">
         <CascadingValue Value="this._StoriesStore">
             <CascadingValue Value="this._CustomPageStore">
                 <CascadingValue Value="this">
@@ -201,9 +202,9 @@
 
     private DotNetObjectReference<BlazingStoryApp> _RefThis;
 
-    private string _PreferesColorScheme = "light";
+    private string _PrefersColorScheme = "light";
 
-    private IJSObjectReference? _PreferesColorSchemeChangeSubscriber;
+    private IJSObjectReference? _PrefersColorSchemeChangeSubscriber;
 
     private readonly BlazingStoryOptions _Options = new();
 
@@ -306,7 +307,7 @@
         if (this.AvailableColorSchemes != this._PrevAvailableColorSchemes)
         {
             this._PrevAvailableColorSchemes = this.AvailableColorSchemes;
-            if (this._firstRendered) await this.UpdatePreferesColorSchemeAsync();
+            if (this._firstRendered) await this.UpdatePrefersColorSchemeAsync();
         }
     }
 
@@ -319,9 +320,9 @@
         this._BlazingStoryAPIRef = DotNetObjectReference.Create(new BlazingStoryAPI(this._ServiceScope.Value.ServiceProvider));
         this.JSRuntime.InvokeVoidAsync("BlazingStory._attachAPIRef", this._BlazingStoryAPIRef).AndLogException(this.Logger);
 
-        await this.UpdatePreferesColorSchemeAsync();
+        await this.UpdatePrefersColorSchemeAsync();
 
-        this._PreferesColorSchemeChangeSubscriber = await this._JSModule.InvokeAsync<IJSObjectReference>("subscribePreferesColorSchemeChanged", this._RefThis, nameof(OnPreferesColorSchemeChanged));
+        this._PrefersColorSchemeChangeSubscriber = await this._JSModule.InvokeAsync<IJSObjectReference>("subscribePrefersColorSchemeChanged", this._RefThis, nameof(OnPrefersColorSchemeChanged));
 
         await this._JSModule.InvokeVoidAsync("ensureAllFontsAndStylesAreLoaded");
 
@@ -337,7 +338,7 @@
     // The event handlers of this component change no state, and each re-render of it reaches the canvas frame.
     Task IHandleEvent.HandleEventAsync(EventCallbackWorkItem callback, object? arg) => callback.InvokeAsync(arg);
 
-    private async ValueTask UpdatePreferesColorSchemeAsync()
+    private async ValueTask UpdatePrefersColorSchemeAsync()
     {
         if (!this._ServiceScope.HasValue) throw new InvalidOperationException("The service provider is not initialized.");
 
@@ -348,11 +349,11 @@
             {
                 colorScheme = await this._JSModule.InvokeAsync<string>("getPrefersColorScheme");
             }
-            this._PreferesColorScheme = colorScheme;
+            this._PrefersColorScheme = colorScheme;
         }
         else
         {
-            this._PreferesColorScheme = this.AvailableColorSchemes switch
+            this._PrefersColorScheme = this.AvailableColorSchemes switch
             {
                 AvailableColorSchemes.Light => "light",
                 AvailableColorSchemes.Dark => "dark",
@@ -362,15 +363,15 @@
     }
 
     [JSInvokable, EditorBrowsable(EditorBrowsableState.Never)]
-    public async Task OnPreferesColorSchemeChanged(string preferesColorScheme)
+    public async Task OnPrefersColorSchemeChanged(string prefersColorScheme)
     {
-        await this.UpdatePreferesColorSchemeAsync();
+        await this.UpdatePrefersColorSchemeAsync();
         this.StateHasChanged();
     }
 
     public async ValueTask DisposeAsync()
     {
-        await this._PreferesColorSchemeChangeSubscriber.DisposeIfConnectedAsync("dispose");
+        await this._PrefersColorSchemeChangeSubscriber.DisposeIfConnectedAsync("dispose");
         this._RefThis.Dispose();
         await this._JSModule.DisposeAsync();
         if (this._ServiceScope.HasValue) await _ServiceScope.Value.DisposeAsync();

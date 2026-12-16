@@ -7,7 +7,7 @@
   --bs-monospace-font-family: ui-monospace,Menlo,Monaco,"Roboto Mono","Oxygen Mono","Ubuntu Monospace","Source Code Pro","Droid Sans Mono","Courier New",monospace;
 }
 
-.preferes-color-scheme-light {
+.prefers-color-scheme-light {
   --bs-back-color: #f6f9fc;
   --bs-dimmed-back-color: #ecf4f9;
   --bs-dimmed-neutral-back-color: #ecf4f9;
@@ -91,7 +91,7 @@
   --bs-code-property: #2b91af;
 }
 
-.preferes-color-scheme-dark {
+.prefers-color-scheme-dark {
   --bs-back-color: #222425;
   --bs-dimmed-back-color: #222425;
   --bs-dimmed-neutral-back-color: #ecf4f9;

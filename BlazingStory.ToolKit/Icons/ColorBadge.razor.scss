@@ -19,7 +19,7 @@
         --bs-color-badge-text: #{$text};
     }
 
-    .preferes-color-scheme-dark .color-badge-#{$name} {
+    .prefers-color-scheme-dark .color-badge-#{$name} {
         --bs-color-badge-back: #{$dark-back};
         --bs-color-badge-border: #{$dark-border};
         --bs-color-badge-text: #{$dark-text};

@@ -40,7 +40,7 @@ export const getPrefersColorScheme = (): "dark" | "light" =>
 /**
  * Subscribes to color scheme changes with automatic cleanup
  */
-export const subscribePreferesColorSchemeChanged = (
+export const subscribePrefersColorSchemeChanged = (
     dotnetObjRef: DotNetObjectReference,
     methodName: string
 ): IDisposable => {

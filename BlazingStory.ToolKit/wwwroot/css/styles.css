@@ -184,7 +184,7 @@ a.icon-button {
   --bs-color-badge-text: #2e3438;
 }
 
-.preferes-color-scheme-dark .color-badge-grey {
+.prefers-color-scheme-dark .color-badge-grey {
   --bs-color-badge-back: #3a3f43;
   --bs-color-badge-border: #8a979f;
   --bs-color-badge-text: #e3e6e8;
@@ -196,7 +196,7 @@ a.icon-button {
   --bs-color-badge-text: #0b3d17;
 }
 
-.preferes-color-scheme-dark .color-badge-green {
+.prefers-color-scheme-dark .color-badge-green {
   --bs-color-badge-back: #1c4d26;
   --bs-color-badge-border: #4fc366;
   --bs-color-badge-text: #c9f7d0;
@@ -208,7 +208,7 @@ a.icon-button {
   --bs-color-badge-text: #06323d;
 }
 
-.preferes-color-scheme-dark .color-badge-turquoise {
+.prefers-color-scheme-dark .color-badge-turquoise {
   --bs-color-badge-back: #134a57;
   --bs-color-badge-border: #3cb8d6;
   --bs-color-badge-text: #c6f1fa;
@@ -220,7 +220,7 @@ a.icon-button {
   --bs-color-badge-text: #0b2a5c;
 }
 
-.preferes-color-scheme-dark .color-badge-blue {
+.prefers-color-scheme-dark .color-badge-blue {
   --bs-color-badge-back: #1d3a66;
   --bs-color-badge-border: #5b93ee;
   --bs-color-badge-text: #d4e5ff;
@@ -232,7 +232,7 @@ a.icon-button {
   --bs-color-badge-text: #2b155e;
 }
 
-.preferes-color-scheme-dark .color-badge-purple {
+.prefers-color-scheme-dark .color-badge-purple {
   --bs-color-badge-back: #3b2a66;
   --bs-color-badge-border: #9b7af0;
   --bs-color-badge-text: #e4dbff;
@@ -244,7 +244,7 @@ a.icon-button {
   --bs-color-badge-text: #4d0b31;
 }
 
-.preferes-color-scheme-dark .color-badge-pink {
+.prefers-color-scheme-dark .color-badge-pink {
   --bs-color-badge-back: #5c1f43;
   --bs-color-badge-border: #e06aaa;
   --bs-color-badge-text: #ffd9ef;
@@ -256,7 +256,7 @@ a.icon-button {
   --bs-color-badge-text: #4d0d05;
 }
 
-.preferes-color-scheme-dark .color-badge-red {
+.prefers-color-scheme-dark .color-badge-red {
   --bs-color-badge-back: #5c231a;
   --bs-color-badge-border: #f06a55;
   --bs-color-badge-text: #ffd6cf;
@@ -268,7 +268,7 @@ a.icon-button {
   --bs-color-badge-text: #4a2a00;
 }
 
-.preferes-color-scheme-dark .color-badge-orange {
+.prefers-color-scheme-dark .color-badge-orange {
   --bs-color-badge-back: #5c3a0a;
   --bs-color-badge-border: #f0a23c;
   --bs-color-badge-text: #ffe3bd;
@@ -280,7 +280,7 @@ a.icon-button {
   --bs-color-badge-text: #3d3300;
 }
 
-.preferes-color-scheme-dark .color-badge-yellow {
+.prefers-color-scheme-dark .color-badge-yellow {
   --bs-color-badge-back: #4d4410;
   --bs-color-badge-border: #d9bf2a;
   --bs-color-badge-text: #fff5c2;

@@ -16,7 +16,7 @@ export const ensureAllFontsAndStylesAreLoaded = async () => {
 };
 const darkModeMediaQuery = matchMedia("(prefers-color-scheme: dark)");
 export const getPrefersColorScheme = () => darkModeMediaQuery.matches ? "dark" : "light";
-export const subscribePreferesColorSchemeChanged = (dotnetObjRef, methodName) => {
+export const subscribePrefersColorSchemeChanged = (dotnetObjRef, methodName) => {
     const handler = () => void dotnetObjRef.invokeMethodAsync(methodName, getPrefersColorScheme());
     darkModeMediaQuery.addEventListener("change", handler);
     return { dispose: () => darkModeMediaQuery.removeEventListener("change", handler) };
