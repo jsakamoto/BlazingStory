@@ -101,4 +101,7 @@ public enum SvgIconType
 
     /// <summary>Select-all icon used to select all the filters of the side bar.</summary>
     SelectAll,
+
+    /// <summary>Ban icon used for an excluded filter of the side bar.</summary>
+    Ban,
 }

@@ -37,13 +37,18 @@ internal class TagFilterTest
         return (cut, root);
     }
 
-    private static IEnumerable<string> GetMenuItems(IRenderedComponent<TagFilter> cut) => cut.FindAll(".check-menu-item")
-        .Select(item => string.Join(' ', item.TextContent.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)) + (item.QuerySelector("input")!.IsChecked() ? " (checked)" : ""));
+    private static IEnumerable<string> GetMenuItems(IRenderedComponent<TagFilter> cut) => cut.FindAll(".check-menu-item").Select(item =>
+        string.Join(' ', item.QuerySelector("label")!.TextContent.Replace(" (excluded)", "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)) +
+        (item.ClassList.Contains("excluded") ? " (excluded)" : item.QuerySelector("input")!.IsChecked() ? " (checked)" : ""));
 
-    private static Task ToggleAsync(IRenderedComponent<TagFilter> cut, string text) => cut.FindAll(".check-menu-item")
-        .Single(item => item.TextContent.Contains(text)).QuerySelector("input")!.ChangeAsync(new() { Value = true });
+    private static IElement GetMenuItem(IRenderedComponent<TagFilter> cut, string text) => cut.FindAll(".check-menu-item")
+        .Single(item => item.QuerySelector("label")!.TextContent.Trim().StartsWith(text));
 
-    private static IElement GetToggleAllItem(IRenderedComponent<TagFilter> cut) => cut.Find(".menu-item:not(.check-menu-item)");
+    private static Task ToggleAsync(IRenderedComponent<TagFilter> cut, string text) => GetMenuItem(cut, text).QuerySelector("input")!.ChangeAsync(new() { Value = true });
+
+    private static Task ToggleExclusionAsync(IRenderedComponent<TagFilter> cut, string text) => GetMenuItem(cut, text).QuerySelector(".exclusion-button")!.ClickAsync();
+
+    private static IElement GetToggleAllItem(IRenderedComponent<TagFilter> cut) => cut.FindAll(".menu-item")[0];
 
     private static string[] GetVisiblePaths(NavigationTreeItem root) => [.. root.EnumAll().Where(item => item.IsPage && !item.Hidden).Select(item => item.NavigationPath)];
 
@@ -93,11 +98,42 @@ internal class TagFilterTest
     }
 
     [Test]
+    public async Task ExcludesItems_Test()
+    {
+        // Given
+        await using var host = new TestHost(services => services.AddHotKeys2());
+        var (cut, root) = await RenderAsync(host);
+
+        // When / Then: an excluded tag hides the pages that have it.
+        await ToggleExclusionAsync(cut, "beta");
+        GetMenuItems(cut).Is("Documentation 4", "beta 2 (excluded)", "new 1");
+        GetMenuItem(cut, "beta").QuerySelector(".exclusion-button")!.TextContent.Is("Include");
+        GetVisiblePaths(root).Is("/custom/welcome", "/custom/examples-getting-started", "/story/examples-button--primary-button", "/docs/examples-select--docs", "/story/examples-select--select");
+
+        await ToggleExclusionAsync(cut, "Documentation");
+        GetVisiblePaths(root).Is("/story/examples-button--primary-button", "/story/examples-select--select");
+
+        // The exclusions are combined with the included tags with AND.
+        await ToggleAsync(cut, "new");
+        GetVisiblePaths(root).Is("/story/examples-button--primary-button");
+
+        // The checkbox of an excluded item clears it.
+        await ToggleAsync(cut, "beta");
+        GetMenuItems(cut).Is("Documentation 4 (excluded)", "beta 2", "new 1 (checked)");
+
+        // The "Include" button changes an excluded item to an included one.
+        await ToggleExclusionAsync(cut, "Documentation");
+        GetMenuItems(cut).Is("Documentation 4 (checked)", "beta 2", "new 1 (checked)");
+        GetVisiblePaths(root).Is();
+        root.Hidden.IsTrue();
+    }
+
+    [Test]
     public async Task RestoresSavedSelection_Test()
     {
         await using var host = new TestHost(services => services.AddHotKeys2());
-        var (cut, root) = await RenderAsync(host, savedSelection: "new,removed-tag");
-        GetMenuItems(cut).Is("Documentation 4", "beta 2", "new 1 (checked)");
+        var (cut, root) = await RenderAsync(host, savedSelection: "new,!beta,removed-tag,!removed-tag");
+        GetMenuItems(cut).Is("Documentation 4", "beta 2 (excluded)", "new 1 (checked)");
         GetVisiblePaths(root).Is("/story/examples-button--primary-button");
     }
 

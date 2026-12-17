@@ -1,4 +1,14 @@
 .check-menu-item {
+    display: flex;
+    align-items: center;
+
+    .menu-item {
+        flex: 1;
+        min-width: 0;
+        gap: 16px;
+        white-space: nowrap;
+    }
+
     input {
         appearance: none;
         display: grid;
@@ -32,17 +42,58 @@
     }
 
     .check-icon {
-        color: var(--bs-check-icon-color);
+        color: var(--bs-check-icon-color, var(--bs-dimmed-text-color));
     }
 
-    // Show either the icon or the checkbox. Keep the hidden checkbox focusable.
+    // Show the icon in place of the checkbox, unless the item is hovered or focused. Keep the hidden checkbox focusable.
     &:hover .check-icon,
-    .check-icon:has(+ input:is(:checked, :focus-visible)) {
+    .check-icon:has(+ input:focus-visible) {
         display: none;
     }
 
-    &:not(:hover) .check-icon + input:not(:checked, :focus-visible) {
+    &:not(:hover) .check-icon + input:not(:focus-visible) {
         position: absolute;
         opacity: 0;
+    }
+
+    .excluded-note {
+        display: none;
+        color: var(--bs-dimmed-text-color);
+    }
+
+    &.excluded {
+        .excluded-note {
+            display: inline;
+        }
+
+        .count {
+            text-decoration: line-through;
+        }
+    }
+
+    .exclusion-button {
+        width: 0;
+        height: 32px;
+        padding: 0;
+        overflow: hidden;
+        opacity: 0;
+        border-radius: 4px;
+        font-size: 12px;
+        font-weight: bold;
+        color: var(--bs-dimmed-text-color);
+
+        &:hover,
+        &:focus-visible {
+            color: var(--bs-focused-color);
+            background-color: var(--bs-popup-hover-back-color);
+        }
+    }
+
+    &:hover .exclusion-button,
+    .exclusion-button:focus-visible {
+        width: auto;
+        min-width: 63px;
+        padding: 0 9px;
+        opacity: 1;
     }
 }

@@ -1,15 +1,22 @@
 @* This item stops the click event, so that the popup menu stays open. *@
-<label class="menu-item check-menu-item" style="--bs-check-icon-color:@this.IconColor" @onclick:stopPropagation="true">
-    <span class="menu-item-content">
-        @if (this.Icon is { } icon)
-        {
-            <SvgIcon Type="icon" Class="check-icon" />
-        }
-        <input type="checkbox" checked="@this.Checked" @onchange="() => this.OnChange.InvokeAsync()" />
-        @this.Text
-    </span>
-    <span>@this.Count</span>
-</label>
+<div class="@CssClass("check-menu-item", new { this.Excluded })" @onclick:stopPropagation="true">
+    <label class="menu-item" style="@(this.IconColor is { } color && !this.Excluded ? $"--bs-check-icon-color:{color}" : null)">
+        <span class="menu-item-content">
+            @{ var icon = this.Excluded ? (SvgIconType?)SvgIconType.Ban : this.Checked ? null : this.Icon; }
+            @if (icon.HasValue)
+            {
+                <SvgIcon Type="icon.Value" Class="check-icon" />
+            }
+            <input type="checkbox" checked="@this.Checked" @onchange="() => this.OnChange.InvokeAsync()" />
+            <span>@this.Text<span class="excluded-note"> (excluded)</span></span>
+        </span>
+        <span class="count">@this.Count</span>
+    </label>
+    @if (this.OnToggleExclusion.HasDelegate)
+    {
+        <button class="exclusion-button" @onclick="() => this.OnToggleExclusion.InvokeAsync()">@(this.Excluded ? "Include" : "Exclude")</button>
+    }
+</div>
 
 @code
 {
@@ -31,6 +38,18 @@
     [Parameter]
     public bool Checked { get; set; }
 
+    /// <summary>
+    /// Whether the checked item means to exclude, instead of to include. Set it together with <see cref="Checked"/>.
+    /// </summary>
+    [Parameter]
+    public bool Excluded { get; set; }
+
     [Parameter]
     public EventCallback OnChange { get; set; }
+
+    /// <summary>
+    /// Called when the "Exclude" or "Include" button is clicked. The button appears on hover only when this is set.
+    /// </summary>
+    [Parameter]
+    public EventCallback OnToggleExclusion { get; set; }
 }

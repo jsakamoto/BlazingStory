@@ -17,14 +17,11 @@
             </MenuItem>
         </div>
         <MenuItemDivider />
-        <CheckMenuItem Icon="SvgIconType.Document" IconColor="var(--bs-icon-document-color)" Text="Documentation"
-                       Count="this.Pages.Count(IsDocumentation)"
-                       Checked="this._Selection.Contains(DocumentationKey)" OnChange="() => this.ToggleAsync(DocumentationKey)" />
+        @CheckItem(DocumentationKey, "Documentation", this.Pages.Count(IsDocumentation), SvgIconType.Document, "var(--bs-icon-document-color)")
         <MenuItemDivider />
         @foreach (var tag in this.Tags)
         {
-            <CheckMenuItem @key="tag.Key" Text="@tag.Key" Count="tag.Count()"
-                           Checked="this._Selection.Contains(tag.Key)" OnChange="() => this.ToggleAsync(tag.Key)" />
+            @CheckItem(tag.Key, tag.Key, tag.Count())
         }
     </MenuItems>
 </PopupMenu>
@@ -42,8 +39,8 @@
 
     private const string StorageKey = "SideBar.TagFilter";
 
-    // No tag can have this name, because "!" at the start of a tag means to remove it.
-    private const string DocumentationKey = "!documentation";
+    // The same name as in the URL of Storybook. A tag of this name would be mixed up with it.
+    private const string DocumentationKey = "$docs";
 
     private readonly HashSet<string> _Selection = [];
 
@@ -55,6 +52,15 @@
 
     private IEnumerable<string> AllKeys => this.Tags.Select(tag => tag.Key).Append(DocumentationKey);
 
+    private RenderFragment CheckItem(string key, string text, int count, SvgIconType? icon = null, string? iconColor = null) =>
+        @<CheckMenuItem @key="key" Text="@text" Count="count" Icon="icon" IconColor="@iconColor"
+                        Checked="this._Selection.Contains(key) || this._Selection.Contains(Exclusion(key))"
+                        Excluded="this._Selection.Contains(Exclusion(key))"
+                        OnChange="() => this.ToggleAsync(key)" OnToggleExclusion="() => this.ToggleExclusionAsync(key)" />;
+
+    // A key that starts with "!" excludes the items that match the rest of the key, as in the URL of Storybook.
+    private static string Exclusion(string key) => "!" + key;
+
     protected override async Task OnInitializedAsync()
     {
         this._NavigationService = this.Services.GetRequiredService<NavigationService>();
@@ -63,23 +69,34 @@
         // Ignore the saved tags that no story has now, because the menu cannot show them.
         var savedSelection = await this.JSRuntime.GetLocalStorageItemAsync(StorageKey, "");
         this._Selection.UnionWith(savedSelection.Split(','));
-        this._Selection.IntersectWith(this.AllKeys);
+        this._Selection.IntersectWith(this.AllKeys.SelectMany(key => new[] { key, Exclusion(key) }));
         if (this._Selection.Count > 0) await this.ApplyAsync();
     }
 
     private static bool IsDocumentation(INavigationItem item) => item.Type is NavigationItemType.Docs or NavigationItemType.CustomPage;
 
-    // The same rule as Storybook: "Documentation" AND (tag 1 OR tag 2 OR ...)
+    // The same rule as Storybook: no excluded key matches, AND "Documentation" matches if it is included,
+    // AND one of the included tags matches if any tag is included.
     private bool IsMatch(INavigationItem item)
     {
-        var documentationOnly = this._Selection.Contains(DocumentationKey);
-        if (documentationOnly && !IsDocumentation(item)) return false;
-        return this._Selection.Count == (documentationOnly ? 1 : 0) || item.Tags.Any(this._Selection.Contains);
+        bool matches(string key) => key == DocumentationKey ? IsDocumentation(item) : item.Tags.Contains(key);
+        var includedTags = this._Selection.Where(key => key != DocumentationKey && !key.StartsWith('!'));
+        return !this._Selection.Any(key => key.StartsWith('!') && matches(key[1..]))
+            && (!this._Selection.Contains(DocumentationKey) || IsDocumentation(item))
+            && (!includedTags.Any() || includedTags.Any(matches));
     }
 
     private Task ToggleAsync(string key)
     {
-        if (!this._Selection.Remove(key)) this._Selection.Add(key);
+        if (!this._Selection.Remove(key) && !this._Selection.Remove(Exclusion(key))) this._Selection.Add(key);
+        return this.ApplyAsync();
+    }
+
+    private Task ToggleExclusionAsync(string key)
+    {
+        var excluded = this._Selection.Remove(Exclusion(key));
+        this._Selection.Remove(key);
+        this._Selection.Add(excluded ? key : Exclusion(key));
         return this.ApplyAsync();
     }
 

@@ -884,6 +884,16 @@ body *:hover {
   inset: 0;
 }
 
+.check-menu-item {
+  display: flex;
+  align-items: center;
+}
+.check-menu-item .menu-item {
+  flex: 1;
+  min-width: 0;
+  gap: 16px;
+  white-space: nowrap;
+}
 .check-menu-item input {
   appearance: none;
   display: grid;
@@ -913,15 +923,47 @@ body *:hover {
   outline-offset: 1px;
 }
 .check-menu-item .check-icon {
-  color: var(--bs-check-icon-color);
+  color: var(--bs-check-icon-color, var(--bs-dimmed-text-color));
 }
 .check-menu-item:hover .check-icon,
-.check-menu-item .check-icon:has(+ input:is(:checked, :focus-visible)) {
+.check-menu-item .check-icon:has(+ input:focus-visible) {
   display: none;
 }
-.check-menu-item:not(:hover) .check-icon + input:not(:checked, :focus-visible) {
+.check-menu-item:not(:hover) .check-icon + input:not(:focus-visible) {
   position: absolute;
   opacity: 0;
+}
+.check-menu-item .excluded-note {
+  display: none;
+  color: var(--bs-dimmed-text-color);
+}
+.check-menu-item.excluded .excluded-note {
+  display: inline;
+}
+.check-menu-item.excluded .count {
+  text-decoration: line-through;
+}
+.check-menu-item .exclusion-button {
+  width: 0;
+  height: 32px;
+  padding: 0;
+  overflow: hidden;
+  opacity: 0;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: bold;
+  color: var(--bs-dimmed-text-color);
+}
+.check-menu-item .exclusion-button:hover, .check-menu-item .exclusion-button:focus-visible {
+  color: var(--bs-focused-color);
+  background-color: var(--bs-popup-hover-back-color);
+}
+.check-menu-item:hover .exclusion-button,
+.check-menu-item .exclusion-button:focus-visible {
+  width: auto;
+  min-width: 63px;
+  padding: 0 9px;
+  opacity: 1;
 }
 
 .menu-item.command-menu-item {

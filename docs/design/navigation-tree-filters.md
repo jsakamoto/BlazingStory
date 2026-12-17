@@ -25,9 +25,16 @@ history, and the story index for JavaScript.
 
 ## The tag filter
 
-`TagFilter.razor` adds one function to the list. It follows the rule of Storybook. The selected tags are
-combined with OR, and "Documentation" is combined with them with AND. The selection is kept in the local
-storage. Saved tags that no story has now are ignored, because the menu could not show them.
+`TagFilter.razor` adds one function to the list. It follows the rule of Storybook. A page is shown when
+all of these are true.
+
+- It has none of the excluded tags. If "Documentation" is excluded, it is not a Docs page or a custom page.
+- If "Documentation" is included, it is a Docs page or a custom page.
+- If some tags are included, it has at least one of them.
+
+The selection is a set of keys, such as `beta`, `!beta` (excluded), `$docs`, and `!$docs`, as in the URL of
+Storybook. A tag cannot start with "!", because "!" in the `Tags` parameter removes a tag. The selection is
+kept in the local storage. Saved tags that no story has now are ignored, because the menu could not show them.
 
 ## How to add another filter
 
