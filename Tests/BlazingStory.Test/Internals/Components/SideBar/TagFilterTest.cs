@@ -43,6 +43,8 @@ internal class TagFilterTest
     private static Task ToggleAsync(IRenderedComponent<TagFilter> cut, string text) => cut.FindAll(".check-menu-item")
         .Single(item => item.TextContent.Contains(text)).QuerySelector("input")!.ChangeAsync(new() { Value = true });
 
+    private static IElement GetToggleAllItem(IRenderedComponent<TagFilter> cut) => cut.Find(".menu-item:not(.check-menu-item)");
+
     private static string[] GetVisiblePaths(NavigationTreeItem root) => [.. root.EnumAll().Where(item => item.IsPage && !item.Hidden).Select(item => item.NavigationPath)];
 
     [Test]
@@ -76,9 +78,18 @@ internal class TagFilterTest
         await ToggleAsync(cut, "beta");
         GetVisiblePaths(root).Is("/custom/welcome", "/custom/examples-getting-started", "/docs/examples-button--docs", "/docs/examples-select--docs");
 
-        // "Clear filters" shows everything again.
-        await cut.Find(".menu-item:not(.check-menu-item)").ClickAsync();
+        // "Clear filters" shows everything again, and then the item changes to "Select all".
+        GetToggleAllItem(cut).TextContent.Trim().Is("Clear filters");
+        await GetToggleAllItem(cut).ClickAsync();
         GetVisiblePaths(root).Is(allPaths);
+        GetMenuItems(cut).Is("Documentation 4", "beta 2", "new 1");
+
+        // "Select all" checks every item, and the popup menu stays open.
+        GetToggleAllItem(cut).TextContent.Trim().Is("Select all");
+        await GetToggleAllItem(cut).ClickAsync();
+        GetMenuItems(cut).Is("Documentation 4 (checked)", "beta 2 (checked)", "new 1 (checked)");
+        GetVisiblePaths(root).Is("/docs/examples-button--docs");
+        GetToggleAllItem(cut).TextContent.Trim().Is("Clear filters");
     }
 
     [Test]

@@ -6,12 +6,16 @@
         <IconButton Icon="SvgIconType.Filter" Title="Tag filters" Active="this._Selection.Count > 0" />
     </Trigger>
     <MenuItems>
-        <MenuItem OnClick="this.ClearAsync">
-            <span class="menu-item-content">
-                <SvgIcon Type="SvgIconType.Sweep" />
-                Clear filters
-            </span>
-        </MenuItem>
+        @{ var selectAll = this._Selection.Count == 0; }
+        @* Stop the click event, so that the popup menu stays open, as Storybook does. *@
+        <div @onclick:stopPropagation="true">
+            <MenuItem OnClick="this.ToggleAllAsync">
+                <span class="menu-item-content">
+                    <SvgIcon Type="(selectAll ? SvgIconType.SelectAll : SvgIconType.Sweep)" />
+                    @(selectAll ? "Select all" : "Clear filters")
+                </span>
+            </MenuItem>
+        </div>
         <MenuItemDivider />
         <CheckMenuItem Icon="SvgIconType.Document" IconColor="var(--bs-icon-document-color)" Text="Documentation"
                        Count="this.Pages.Count(IsDocumentation)"
@@ -49,6 +53,8 @@
 
     private IEnumerable<IGrouping<string, string>> Tags => this.Pages.SelectMany(item => item.Tags).GroupBy(tag => tag).OrderBy(tag => tag.Key);
 
+    private IEnumerable<string> AllKeys => this.Tags.Select(tag => tag.Key).Append(DocumentationKey);
+
     protected override async Task OnInitializedAsync()
     {
         this._NavigationService = this.Services.GetRequiredService<NavigationService>();
@@ -57,7 +63,7 @@
         // Ignore the saved tags that no story has now, because the menu cannot show them.
         var savedSelection = await this.JSRuntime.GetLocalStorageItemAsync(StorageKey, "");
         this._Selection.UnionWith(savedSelection.Split(','));
-        this._Selection.IntersectWith(this.Tags.Select(tag => tag.Key).Append(DocumentationKey));
+        this._Selection.IntersectWith(this.AllKeys);
         if (this._Selection.Count > 0) await this.ApplyAsync();
     }
 
@@ -77,9 +83,10 @@
         return this.ApplyAsync();
     }
 
-    private Task ClearAsync()
+    private Task ToggleAllAsync()
     {
-        this._Selection.Clear();
+        if (this._Selection.Count > 0) this._Selection.Clear();
+        else this._Selection.UnionWith(this.AllKeys);
         return this.ApplyAsync();
     }
 

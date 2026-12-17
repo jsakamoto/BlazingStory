@@ -98,4 +98,7 @@ public enum SvgIconType
 
     /// <summary>Sweep icon used to clear the filters of the side bar.</summary>
     Sweep,
+
+    /// <summary>Select-all icon used to select all the filters of the side bar.</summary>
+    SelectAll,
 }
