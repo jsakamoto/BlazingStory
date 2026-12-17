@@ -396,6 +396,9 @@ body *:hover {
 .sidebar .popup-menu-body {
   padding: 4px;
 }
+.sidebar .tag-filter .popup-menu-body {
+  min-width: 240px;
+}
 .sidebar .explorer-menu {
   margin: 20px 0;
 }
@@ -953,6 +956,8 @@ body *:hover {
   font-size: 12px;
   font-weight: bold;
   color: var(--bs-dimmed-text-color);
+  white-space: nowrap;
+  transition: width 0.2s ease-out, padding 0.2s ease-out, opacity 0.2s ease-out;
 }
 .check-menu-item .exclusion-button:hover, .check-menu-item .exclusion-button:focus-visible {
   color: var(--bs-focused-color);
@@ -960,8 +965,7 @@ body *:hover {
 }
 .check-menu-item:hover .exclusion-button,
 .check-menu-item .exclusion-button:focus-visible {
-  width: auto;
-  min-width: 63px;
+  width: 63px;
   padding: 0 9px;
   opacity: 1;
 }
