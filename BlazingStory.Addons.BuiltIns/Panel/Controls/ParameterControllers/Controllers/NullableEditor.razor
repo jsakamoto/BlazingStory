@@ -1,0 +1,46 @@
+@inherits ParameterControllerBase
+@{
+    var nullable = this.Context.Parameter.TypeStructure.IsNullable;
+    var value = this.Context.Value;
+}
+@if (value is Unknown || (!nullable && value is null))
+{
+    <SquareButton OnClick="this.OnSetValue">@this.SetButtonText</SquareButton>
+}
+else if (nullable)
+{
+    var name = this.Context.Key + "-value-type";
+
+    <div class="nullable-editor">
+        <NullInputRadio Name="@name" Checked="@(value is null)" OnChange="() => this.OnInputAsync(null)" />
+        <label class="input-value">
+            <input type="radio" name="@name" checked="@(value is not null)" @onchange="this.OnSetValue" />
+            @this.ChildContent
+        </label>
+    </div>
+}
+else
+{
+    @this.ChildContent
+}
+
+@code
+{
+    /// <summary>
+    /// The text of the button that is shown when the parameter has no value yet.
+    /// </summary>
+    [Parameter]
+    public string? SetButtonText { get; set; }
+
+    /// <summary>
+    /// Callback invoked when the user asks for a non-null value, with the button or with the radio button next to the editor.
+    /// </summary>
+    [Parameter]
+    public EventCallback OnSetValue { get; set; }
+
+    /// <summary>
+    /// The editor of the non-null value.
+    /// </summary>
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+}

@@ -1,39 +1,14 @@
 @inherits ParameterControllerBase
-@{
-    var nullable = this.Context.Parameter.TypeStructure.IsNullable;
-}
-@if (this.Context.Value is Unknown || (!nullable && this.Context.Value is null))
-{
-    <SquareButton OnClick="ChangeToNonNull">Set number</SquareButton>
-}
-else if (nullable)
-{
-    <div class="number-parameter-controller">
 
-        <NullInputRadio Name="@(this.Context.Key + "-value-type")" Checked="_NoValue" OnChange="() => this.OnInputAsync(null)" />
-
-        <label class="input-value">
-            <input type="radio" name="@(this.Context.Key + "-value-type")" checked="@(!_NoValue)" @onchange="ChangeToNonNull" />
-            <NumberInput Value="@_NumText"
-                         PlaceHolder="Edit number..."
-                         AllowDecimalPoint="_AllowDecimalPoint"
-                         Required="!_NoValue"
-                         InitialForcus="_InitialFocus"
-                         OnInput="OnInputNumValue"
-                         OnFocus="ChangeToNonNull" />
-        </label>
-
-    </div>
-}
-else
-{
+<NullableEditor SetButtonText="Set number" OnSetValue="ChangeToNonNull">
     <NumberInput Value="@_NumText"
                  PlaceHolder="Edit number..."
                  AllowDecimalPoint="_AllowDecimalPoint"
-                 Required
+                 Required="!_NoValue"
                  InitialForcus="_InitialFocus"
-                 OnInput="OnInputNumValue" />
-}
+                 OnInput="OnInputNumValue"
+                 OnFocus="OnFocusNumInput" />
+</NullableEditor>
 
 @code
 {
@@ -69,5 +44,10 @@ else
     {
         this._InitialFocus = true;
         await this.OnInputNumValue(new() { Value = string.IsNullOrEmpty(this._NumText) ? "0" : this._NumText });
+    }
+
+    private async Task OnFocusNumInput()
+    {
+        if (this._NoValue) await this.ChangeToNonNull();
     }
 }
