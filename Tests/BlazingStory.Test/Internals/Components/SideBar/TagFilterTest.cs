@@ -1,4 +1,5 @@
 using AngleSharp.Dom;
+using BlazingStory.Abstractions;
 using BlazingStory.Internals.Components.SideBar;
 using BlazingStory.Internals.Models;
 using BlazingStory.Internals.Services.Navigation;
@@ -21,12 +22,11 @@ internal class TagFilterTest
         return ValueTask.FromResult(jsObject);
     }
 
-    private static async Task<(IRenderedComponent<TagFilter> Cut, NavigationTreeItem Root)> RenderAsync(TestHost host, string? savedSelection = null)
+    private static async Task<(IRenderedComponent<TagFilter> Cut, NavigationTreeItem Root)> RenderAsync(TestHost host)
     {
         // The popup menu and its hot key keep JavaScript objects.
         var jsRuntime = host.Services.GetRequiredService<IJSRuntime>();
         jsRuntime.InvokeAsync<IJSObjectReference>(default!, default).ReturnsForAnyArgs(_ => CreateJSObject());
-        jsRuntime.InvokeAsync<string?>(default!, default).ReturnsForAnyArgs(_ => ValueTask.FromResult(savedSelection));
         host.BunitContext.Services.AddSingleton(jsRuntime);
 
         var root = host.Services.GetRequiredService<NavigationService>()
@@ -129,19 +129,50 @@ internal class TagFilterTest
     }
 
     [Test]
-    public async Task RestoresSavedSelection_Test()
+    public async Task KeepsSelectionInUrl_Test()
     {
+        // Given
         await using var host = new TestHost(services => services.AddHotKeys2());
-        var (cut, root) = await RenderAsync(host, savedSelection: "new,!beta,removed-tag,!removed-tag");
-        GetMenuItems(cut).Is("Documentation 4", "beta 2 (excluded)", "new 1 (checked)");
-        GetVisiblePaths(root).Is("/story/examples-button--primary-button");
+        var navMan = host.Services.GetRequiredService<TestNavigationManager>();
+        navMan.SetUrls("http://localhost/", "http://localhost/?path=/docs/examples-button--docs");
+        var (cut, _) = await RenderAsync(host);
+        var navService = host.Services.GetRequiredService<NavigationService>();
+        var selectItem = new NavigationListItem { Id = 0, Caption = "", Type = NavigationItemType.Story, NavigationPath = "/story/examples-select--select", Segments = [] };
+
+        // When / Then: the URL of the current page and the links to other pages get the selection.
+        await ToggleAsync(cut, "beta");
+        await ToggleExclusionAsync(cut, "new");
+        navMan.Uri.Is("http://localhost/?path=/docs/examples-button--docs&tags=beta,!new");
+        navService.GetNavigationUrl(selectItem).Is("./?path=/story/examples-select--select&tags=beta,!new");
+
+        // A page without the query, such as the About page, also gets it.
+        navMan.SetUrls("http://localhost/", "http://localhost/?path=/settings/about");
+        await ToggleAsync(cut, "beta");
+        navMan.Uri.Is("http://localhost/?path=/settings/about&tags=!new");
+
+        // The query is removed when nothing is selected.
+        await GetToggleAllItem(cut).ClickAsync();
+        navMan.Uri.Is("http://localhost/?path=/settings/about");
+        navService.GetNavigationUrl(selectItem).Is("./?path=/story/examples-select--select");
     }
 
     [Test]
-    public async Task RestoresSavedSelection_AllTagsAreRemoved_Test()
+    public async Task RestoresSelectionFromUrl_Test()
     {
         await using var host = new TestHost(services => services.AddHotKeys2());
-        var (_, root) = await RenderAsync(host, savedSelection: "removed-tag");
+        host.Services.GetRequiredService<TestNavigationManager>().SetUrls("http://localhost/", "http://localhost/?path=/docs/examples-button--docs&tags=new,!beta,removed-tag,!removed-tag");
+        var (cut, root) = await RenderAsync(host);
+        GetMenuItems(cut).Is("Documentation 4", "beta 2 (excluded)", "new 1 (checked)");
+        GetVisiblePaths(root).Is("/story/examples-button--primary-button");
+        host.Services.GetRequiredService<NavigationService>().KeptQuery.Is("tags=new,!beta");
+    }
+
+    [Test]
+    public async Task RestoresSelectionFromUrl_AllTagsAreRemoved_Test()
+    {
+        await using var host = new TestHost(services => services.AddHotKeys2());
+        host.Services.GetRequiredService<TestNavigationManager>().SetUrls("http://localhost/", "http://localhost/?tags=removed-tag");
+        var (_, root) = await RenderAsync(host);
         root.EnumAll().Any(item => item.Hidden).IsFalse();
     }
 }

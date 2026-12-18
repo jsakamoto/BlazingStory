@@ -33,8 +33,18 @@ all of these are true.
 - If some tags are included, it has at least one of them.
 
 The selection is a set of keys, such as `beta`, `!beta` (excluded), `$docs`, and `!$docs`, as in the URL of
-Storybook. A tag cannot start with "!", because "!" in the `Tags` parameter removes a tag. The selection is
-kept in the local storage. Saved tags that no story has now are ignored, because the menu could not show them.
+Storybook. A tag cannot start with "!", because "!" in the `Tags` parameter removes a tag.
+
+The selection is kept in the `tags` query parameter of the URL, such as `?path=/story/...&tags=beta,!new`, so
+that a reload or a shared link shows the same filter. The keys are joined with ",", because a tag cannot have
+",". `TagFilter` reads the parameter only when it starts. Tags in it that no story has now are ignored,
+because the menu could not show them. When the selection changes, `TagFilter` replaces the URL of the
+current page, and sets `NavigationService.KeptQuery`. `GetNavigationUrl` adds this to every link to a
+story, a Docs page, or a custom page, so the parameter stays after a move in the sidebar.
+
+The URL and the filter can still differ. A page that is opened in another way, such as the About page,
+has no `tags` parameter, while the filter stays. Storybook has the same gap. The back button of the
+browser does not change the filter either.
 
 ## How to add another filter
 

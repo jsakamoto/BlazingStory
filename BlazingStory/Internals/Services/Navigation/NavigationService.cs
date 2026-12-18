@@ -29,6 +29,11 @@ internal class NavigationService
     /// </summary>
     internal List<Func<INavigationItem, bool>> Filters { get; } = [];
 
+    /// <summary>
+    /// Gets or sets the query parameters that the links to stories, Docs pages, and custom pages keep (ex. "tags=beta").
+    /// </summary>
+    internal string KeptQuery { get; set; } = "";
+
     private NavigationTreeItem _Root = new();
 
     private NavigationTreeItem? _LastNavigated = null;
@@ -66,7 +71,7 @@ internal class NavigationService
     /// Returns the URL for navigating to the specified navigation item.
     /// </summary>
     /// <param name="item">The navigation item to get the URL for.</param>
-    internal string GetNavigationUrl(INavigationPath item) => "./?path=" + item.NavigationPath;
+    internal string GetNavigationUrl(INavigationPath item) => "./?path=" + item.NavigationPath + (this.KeptQuery == "" ? "" : "&" + this.KeptQuery);
 
     /// <summary>
     /// Navigates the browser to the specified navigation item.

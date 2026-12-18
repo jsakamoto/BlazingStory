@@ -1,5 +1,7 @@
+@using System.Text.RegularExpressions
+@using System.Web
 @implements IDisposable
-@inject IJSRuntime JSRuntime
+@inject NavigationManager NavigationManager
 
 <PopupMenu Class="tag-filter">
     <Trigger>
@@ -37,7 +39,7 @@
     [Parameter]
     public EventCallback OnFilterChanged { get; set; }
 
-    private const string StorageKey = "SideBar.TagFilter";
+    private const string QueryName = "tags";
 
     // The same name as in the URL of Storybook. A tag of this name would be mixed up with it.
     private const string DocumentationKey = "$docs";
@@ -61,16 +63,16 @@
     // A key that starts with "!" excludes the items that match the rest of the key, as in the URL of Storybook.
     private static string Exclusion(string key) => "!" + key;
 
-    protected override async Task OnInitializedAsync()
+    protected override void OnInitialized()
     {
         this._NavigationService = this.Services.GetRequiredService<NavigationService>();
         this._NavigationService.Filters.Add(this.IsMatch);
 
-        // Ignore the saved tags that no story has now, because the menu cannot show them.
-        var savedSelection = await this.JSRuntime.GetLocalStorageItemAsync(StorageKey, "");
-        this._Selection.UnionWith(savedSelection.Split(','));
+        // Ignore the tags in the URL that no story has now, because the menu cannot show them.
+        var query = HttpUtility.ParseQueryString(new Uri(this.NavigationManager.Uri).Query)[QueryName];
+        this._Selection.UnionWith((query ?? "").Split(','));
         this._Selection.IntersectWith(this.AllKeys.SelectMany(key => new[] { key, Exclusion(key) }));
-        if (this._Selection.Count > 0) await this.ApplyAsync();
+        if (this._Selection.Count > 0) this.Apply();
     }
 
     private static bool IsDocumentation(INavigationItem item) => item.Type is NavigationItemType.Docs or NavigationItemType.CustomPage;
@@ -109,9 +111,20 @@
 
     private async Task ApplyAsync()
     {
-        this._NavigationService.ApplyFilters();
+        this.Apply();
         await this.OnFilterChanged.InvokeAsync();
-        await this.JSRuntime.SetLocalStorageItemAsync(StorageKey, string.Join(',', this._Selection));
+
+        var uri = this.NavigationManager.GetUriWithQueryParameter(QueryName, (string?)null);
+        var keptQuery = this._NavigationService.KeptQuery;
+        this.NavigationManager.NavigateTo(keptQuery == "" ? uri : uri + (uri.Contains('?') ? "&" : "?") + keptQuery, replace: true);
+    }
+
+    // The links in the sidebar keep the selection in the URL, such as "tags=beta,!outdated,$docs".
+    private void Apply()
+    {
+        var value = string.Join(',', this._Selection.Select(key => Regex.Replace(key, "[%&#+ ]", c => $"%{(int)c.Value[0]:X2}")));
+        this._NavigationService.KeptQuery = value == "" ? "" : QueryName + "=" + value;
+        this._NavigationService.ApplyFilters();
     }
 
     public void Dispose() => this._NavigationService.Filters.Remove(this.IsMatch);
