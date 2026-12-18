@@ -12,8 +12,10 @@ A page is shown only when every function returns `true`. A folder or a component
 under it is shown.
 
 The result is the `Hidden` flag of each item. The code that shows or moves between items skips the hidden
-ones. This covers the navigation tree, the search, and the keyboard commands for the previous and next
-story or component. The code that needs all the items ignores the flag. This covers the current page, the
+ones. This covers the navigation tree, the search, the keyboard commands for the previous and next
+story or component, and the first page that opens when the URL has no path. That first page is a hidden
+one only when every page is hidden, so that the screen does not stay empty. The code that needs all the
+items ignores the flag. This covers the current page, the
 history, and the story index for JavaScript.
 
 ## Why a flag and not a filtered copy of the tree

@@ -119,7 +119,10 @@
 
         var uri = this.NavigationManager.GetUriWithQueryParameter(QueryName, (string?)null);
         var keptQuery = this._NavigationService.KeptQuery;
-        this.NavigationManager.NavigateTo(keptQuery == "" ? uri : uri + (uri.Contains('?') ? "&" : "?") + keptQuery, replace: true);
+        // Put the query before the fragment, such as "#heading", or the fragment takes it in.
+        var end = uri.IndexOf('#') is >= 0 and var hash ? hash : uri.Length;
+        if (keptQuery != "") uri = uri.Insert(end, (uri[..end].Contains('?') ? "&" : "?") + keptQuery);
+        this.NavigationManager.NavigateTo(uri, replace: true);
     }
 
     // The links in the sidebar keep the selection in the URL, such as "tags=beta,!outdated,$docs".

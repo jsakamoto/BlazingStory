@@ -141,9 +141,14 @@ internal class TagFilterTest
         await ToggleAsync(cut, "beta");
         navMan.Uri.Is("http://localhost/?path=/settings/about&tags=!new");
 
+        // The query goes before the fragment, such as "#heading".
+        navMan.SetUrls("http://localhost/", "http://localhost/?path=/custom/welcome&tags=!new#heading");
+        await ToggleExclusionAsync(cut, "new");
+        navMan.Uri.Is("http://localhost/?path=/custom/welcome&tags=new#heading");
+
         // The query is removed when nothing is selected.
         await GetToggleAllItem(cut).ClickAsync();
-        navMan.Uri.Is("http://localhost/?path=/settings/about");
+        navMan.Uri.Is("http://localhost/?path=/custom/welcome#heading");
         navService.GetNavigationUrl(selectItem).Is("./?path=/story/examples-select--select");
     }
 

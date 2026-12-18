@@ -90,7 +90,8 @@ internal class NavigationService
     {
         if (this.TryGetActiveNavigationItem(routeData, out var _, out var storyItems)) return;
 
-        var firstStory = storyItems.FirstOrDefault();
+        // Open a hidden page only when every page is hidden, so that the page is not empty.
+        var firstStory = storyItems.FirstOrDefault(item => !item.Hidden) ?? storyItems.FirstOrDefault();
         if (firstStory == null) return;
 
         this._Root.EnsureExpandedTo(firstStory);

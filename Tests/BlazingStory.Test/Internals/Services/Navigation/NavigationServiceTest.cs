@@ -151,6 +151,28 @@ internal class NavigationServiceTest
     }
 
     [Test]
+    public async Task NavigateToDefaultStory_SkipsHiddenItems_Test()
+    {
+        // Given
+        await using var host = new TestHost();
+        var navMan = host.Services.GetRequiredService<NavigationManager>();
+        var navService = host.Services.GetRequiredService<NavigationService>();
+        navService.BuildNavigationTree(TestHelper.GetExampleStories1(host.Services), TestHelper.GetExampleCustomPages1(host.Services), [], null);
+
+        // When / Then: the first visible page is opened.
+        navService.Filters.Add(item => item.Tags.Contains("new"));
+        navService.ApplyFilters();
+        navService.NavigateToDefaultStory(null);
+        navMan.Uri.Is("http://localhost/?path=/story/examples-button--primary-button");
+
+        // The first page is opened when every page is hidden.
+        navService.Filters.Add(_ => false);
+        navService.ApplyFilters();
+        navService.NavigateToDefaultStory(null);
+        navMan.Uri.Is("http://localhost/?path=/custom/welcome");
+    }
+
+    [Test]
     public async Task ApplyFilters_HidesItemsWithNoVisiblePage_Test()
     {
         // Given
