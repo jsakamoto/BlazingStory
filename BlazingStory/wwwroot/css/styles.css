@@ -937,11 +937,7 @@ body *:hover {
   opacity: 0;
 }
 .check-menu-item .excluded-note {
-  display: none;
   color: var(--bs-dimmed-text-color);
-}
-.check-menu-item.excluded .excluded-note {
-  display: inline;
 }
 .check-menu-item.excluded .count {
   text-decoration: line-through;

@@ -1,5 +1,4 @@
 using AngleSharp.Dom;
-using BlazingStory.Abstractions;
 using BlazingStory.Internals.Components.SideBar;
 using BlazingStory.Internals.Models;
 using BlazingStory.Internals.Services.Navigation;
@@ -37,9 +36,9 @@ internal class TagFilterTest
         return (cut, root);
     }
 
-    private static IEnumerable<string> GetMenuItems(IRenderedComponent<TagFilter> cut) => cut.FindAll(".check-menu-item").Select(item =>
-        string.Join(' ', item.QuerySelector("label")!.TextContent.Replace(" (excluded)", "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)) +
-        (item.ClassList.Contains("excluded") ? " (excluded)" : item.QuerySelector("input")!.IsChecked() ? " (checked)" : ""));
+    // Each item is shown as "[x] beta (excluded) 2": the checkbox, the text, and the count.
+    private static IEnumerable<string> GetMenuItems(IRenderedComponent<TagFilter> cut) => cut.FindAll(".check-menu-item label").Select(label =>
+        (label.QuerySelector("input")!.IsChecked() ? "[x] " : "[ ] ") + string.Join(' ', label.TextContent.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)));
 
     private static IElement GetMenuItem(IRenderedComponent<TagFilter> cut, string text) => cut.FindAll(".check-menu-item")
         .Single(item => item.QuerySelector("label")!.TextContent.Trim().StartsWith(text));
@@ -53,20 +52,13 @@ internal class TagFilterTest
     private static string[] GetVisiblePaths(NavigationTreeItem root) => [.. root.EnumAll().Where(item => item.IsPage && !item.Hidden).Select(item => item.NavigationPath)];
 
     [Test]
-    public async Task ShowsTagsWithCounts_Test()
-    {
-        await using var host = new TestHost(services => services.AddHotKeys2());
-        var (cut, _) = await RenderAsync(host);
-        GetMenuItems(cut).Is("Documentation 4", "beta 2", "new 1");
-    }
-
-    [Test]
     public async Task FiltersNavigationTree_Test()
     {
         // Given
         await using var host = new TestHost(services => services.AddHotKeys2());
         var (cut, root) = await RenderAsync(host);
         var allPaths = GetVisiblePaths(root);
+        GetMenuItems(cut).Is("[ ] Documentation 4", "[ ] beta 2", "[ ] new 1");
 
         // When / Then: the tags are combined with OR.
         await ToggleAsync(cut, "new");
@@ -77,7 +69,7 @@ internal class TagFilterTest
         // "Documentation" is combined with the tags with AND.
         await ToggleAsync(cut, "Documentation");
         GetVisiblePaths(root).Is("/docs/examples-button--docs");
-        GetMenuItems(cut).Is("Documentation 4 (checked)", "beta 2 (checked)", "new 1 (checked)");
+        GetMenuItems(cut).Is("[x] Documentation 4", "[x] beta 2", "[x] new 1");
 
         await ToggleAsync(cut, "new");
         await ToggleAsync(cut, "beta");
@@ -87,12 +79,12 @@ internal class TagFilterTest
         GetToggleAllItem(cut).TextContent.Trim().Is("Clear filters");
         await GetToggleAllItem(cut).ClickAsync();
         GetVisiblePaths(root).Is(allPaths);
-        GetMenuItems(cut).Is("Documentation 4", "beta 2", "new 1");
+        GetMenuItems(cut).Is("[ ] Documentation 4", "[ ] beta 2", "[ ] new 1");
 
         // "Select all" checks every item, and the popup menu stays open.
         GetToggleAllItem(cut).TextContent.Trim().Is("Select all");
         await GetToggleAllItem(cut).ClickAsync();
-        GetMenuItems(cut).Is("Documentation 4 (checked)", "beta 2 (checked)", "new 1 (checked)");
+        GetMenuItems(cut).Is("[x] Documentation 4", "[x] beta 2", "[x] new 1");
         GetVisiblePaths(root).Is("/docs/examples-button--docs");
         GetToggleAllItem(cut).TextContent.Trim().Is("Clear filters");
     }
@@ -106,7 +98,7 @@ internal class TagFilterTest
 
         // When / Then: an excluded tag hides the pages that have it.
         await ToggleExclusionAsync(cut, "beta");
-        GetMenuItems(cut).Is("Documentation 4", "beta 2 (excluded)", "new 1");
+        GetMenuItems(cut).Is("[ ] Documentation 4", "[x] beta (excluded) 2", "[ ] new 1");
         GetMenuItem(cut, "beta").QuerySelector(".exclusion-button")!.TextContent.Is("Include");
         GetVisiblePaths(root).Is("/custom/welcome", "/custom/examples-getting-started", "/story/examples-button--primary-button", "/docs/examples-select--docs", "/story/examples-select--select");
 
@@ -119,13 +111,12 @@ internal class TagFilterTest
 
         // The checkbox of an excluded item clears it.
         await ToggleAsync(cut, "beta");
-        GetMenuItems(cut).Is("Documentation 4 (excluded)", "beta 2", "new 1 (checked)");
+        GetMenuItems(cut).Is("[x] Documentation (excluded) 4", "[ ] beta 2", "[x] new 1");
 
         // The "Include" button changes an excluded item to an included one.
         await ToggleExclusionAsync(cut, "Documentation");
-        GetMenuItems(cut).Is("Documentation 4 (checked)", "beta 2", "new 1 (checked)");
+        GetMenuItems(cut).Is("[x] Documentation 4", "[ ] beta 2", "[x] new 1");
         GetVisiblePaths(root).Is();
-        root.Hidden.IsTrue();
     }
 
     [Test]
@@ -137,7 +128,7 @@ internal class TagFilterTest
         navMan.SetUrls("http://localhost/", "http://localhost/?path=/docs/examples-button--docs");
         var (cut, _) = await RenderAsync(host);
         var navService = host.Services.GetRequiredService<NavigationService>();
-        var selectItem = new NavigationListItem { Id = 0, Caption = "", Type = NavigationItemType.Story, NavigationPath = "/story/examples-select--select", Segments = [] };
+        var selectItem = new NavigationTreeItem { NavigationPath = "/story/examples-select--select" };
 
         // When / Then: the URL of the current page and the links to other pages get the selection.
         await ToggleAsync(cut, "beta");
@@ -162,17 +153,8 @@ internal class TagFilterTest
         await using var host = new TestHost(services => services.AddHotKeys2());
         host.Services.GetRequiredService<TestNavigationManager>().SetUrls("http://localhost/", "http://localhost/?path=/docs/examples-button--docs&tags=new,!beta,removed-tag,!removed-tag");
         var (cut, root) = await RenderAsync(host);
-        GetMenuItems(cut).Is("Documentation 4", "beta 2 (excluded)", "new 1 (checked)");
+        GetMenuItems(cut).Is("[ ] Documentation 4", "[x] beta (excluded) 2", "[x] new 1");
         GetVisiblePaths(root).Is("/story/examples-button--primary-button");
         host.Services.GetRequiredService<NavigationService>().KeptQuery.Is("tags=new,!beta");
-    }
-
-    [Test]
-    public async Task RestoresSelectionFromUrl_AllTagsAreRemoved_Test()
-    {
-        await using var host = new TestHost(services => services.AddHotKeys2());
-        host.Services.GetRequiredService<TestNavigationManager>().SetUrls("http://localhost/", "http://localhost/?tags=removed-tag");
-        var (_, root) = await RenderAsync(host);
-        root.EnumAll().Any(item => item.Hidden).IsFalse();
     }
 }

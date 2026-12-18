@@ -509,9 +509,6 @@ svg.svg-icon {
   border-bottom: 1px solid var(--bs-popup-divider-color);
   height: 0;
 }
-.menu-item-divider:last-child {
-  display: none;
-}
 
 .toolbar-viewport {
   --bs-toolbar-height: 40px;

@@ -57,18 +57,11 @@
     }
 
     .excluded-note {
-        display: none;
         color: var(--bs-dimmed-text-color);
     }
 
-    &.excluded {
-        .excluded-note {
-            display: inline;
-        }
-
-        .count {
-            text-decoration: line-through;
-        }
+    &.excluded .count {
+        text-decoration: line-through;
     }
 
     .exclusion-button {

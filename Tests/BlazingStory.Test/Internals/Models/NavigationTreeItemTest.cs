@@ -1,4 +1,5 @@
-﻿using BlazingStory.Internals.Models;
+﻿using BlazingStory.Abstractions;
+using BlazingStory.Internals.Models;
 
 namespace BlazingStory.Test.Internals.Models;
 
@@ -248,5 +249,28 @@ internal class NavigationTreeItemTest
         parentOfComponentA.IsNotNull().Caption.Is("Heading A");
         parentOfStoryA1.IsNotNull().Caption.Is("Component A");
         parentOfStoryB2.IsNotNull().Caption.Is("Component B");
+    }
+
+    [Test]
+    public void GetFirstPage_Test()
+    {
+        // Given: a component that also holds a sub-component lists its own pages after the sub-component.
+        var docs = new NavigationTreeItem { Type = NavigationItemType.Docs };
+        var subStory = new NavigationTreeItem { Type = NavigationItemType.Story };
+        var component = new NavigationTreeItem
+        {
+            Type = NavigationItemType.Component,
+            SubItems = {
+                new() { Type = NavigationItemType.Component, SubItems = { subStory } },
+                docs
+            }
+        };
+
+        // When / Then: the own page of the component comes first.
+        component.GetFirstPage().IsSameReferenceAs(docs);
+
+        // A page of the sub-component is used when the own pages are hidden.
+        component.ApplyFilter(item => item != docs);
+        component.GetFirstPage().IsSameReferenceAs(subStory);
     }
 }

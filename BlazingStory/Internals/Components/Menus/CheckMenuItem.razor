@@ -8,7 +8,7 @@
                 <SvgIcon Type="icon.Value" Class="check-icon" />
             }
             <input type="checkbox" checked="@this.Checked" @onchange="() => this.OnChange.InvokeAsync()" />
-            <span>@this.Text<span class="excluded-note"> (excluded)</span></span>
+            <span>@this.Text@if (this.Excluded) {<span class="excluded-note"> (excluded)</span>}</span>
         </span>
         <span class="count">@this.Count</span>
     </label>
@@ -33,7 +33,7 @@
     public string? Text { get; set; }
 
     [Parameter]
-    public int? Count { get; set; }
+    public int Count { get; set; }
 
     [Parameter]
     public bool Checked { get; set; }

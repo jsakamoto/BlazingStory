@@ -8,7 +8,7 @@
         <IconButton Icon="SvgIconType.Filter" Title="Tag filters" Active="this._Selection.Count > 0" />
     </Trigger>
     <MenuItems>
-        @{ var selectAll = this._Selection.Count == 0; }
+        @{ var selectAll = this._Selection.Count == 0; var tags = this.Tags.ToArray(); }
         @* Stop the click event, so that the popup menu stays open, as Storybook does. *@
         <div @onclick:stopPropagation="true">
             <MenuItem OnClick="this.ToggleAllAsync">
@@ -20,8 +20,11 @@
         </div>
         <MenuItemDivider />
         @CheckItem(DocumentationKey, "Documentation", this.Pages.Count(IsDocumentation), SvgIconType.Document, "var(--bs-icon-document-color)")
-        <MenuItemDivider />
-        @foreach (var tag in this.Tags)
+        @if (tags.Any())
+        {
+            <MenuItemDivider />
+        }
+        @foreach (var tag in tags)
         {
             @CheckItem(tag.Key, tag.Key, tag.Count())
         }
@@ -72,7 +75,7 @@
         var query = HttpUtility.ParseQueryString(new Uri(this.NavigationManager.Uri).Query)[QueryName];
         this._Selection.UnionWith((query ?? "").Split(','));
         this._Selection.IntersectWith(this.AllKeys.SelectMany(key => new[] { key, Exclusion(key) }));
-        if (this._Selection.Count > 0) this.Apply();
+        this.Apply();
     }
 
     private static bool IsDocumentation(INavigationItem item) => item.Type is NavigationItemType.Docs or NavigationItemType.CustomPage;
