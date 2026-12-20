@@ -1,3 +1,10 @@
+v.1.0.0-preview.105
+- Feature: Added a tag filter to the sidebar. You can include or exclude stories by their tags, and the selection is kept in the URL. (Issue #165)
+- Improve: Updated axe-core, which the Accessibility panel uses, to version 4.14.1.
+- Fix: Resolved an issue where a Blazor WebAssembly app failed to build when it referenced a Blazor Web App or a Blazor Server project. (Issue #171)
+- Fix: Resolved an issue where stories that used a built-in layout through the `Layout` parameter showed an error in published Blazor WebAssembly apps. (Issue #170)
+- Fix: Renamed the misspelled CSS classes `preferes-color-scheme-light` and `preferes-color-scheme-dark` to `prefers-color-scheme-light` and `prefers-color-scheme-dark`. The old class names still work. (Issue #168)
+
 v.1.0.0-preview.104.1
 - Improve: Updated the agent skills in the project templates to cover story tags and the item label extension point of addons.
 
