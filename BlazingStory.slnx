@@ -36,6 +36,8 @@
     <Project Path="Tests/Fixtures/BlazingStoryApp1/BlazingStoryApp1.csproj" />
     <Project Path="Tests/Fixtures/BlazingStoryApp2/BlazingStoryApp2.csproj" />
     <Project Path="Tests/Fixtures/BlazingStoryApp3/BlazingStoryApp3.csproj" />
+    <Project Path="Tests/Fixtures/BlazingStoryApp4/BlazingStoryApp4.csproj" />
+    <Project Path="Tests/Fixtures/BlazorWebApp1/BlazorWebApp1.csproj" />
     <Project Path="Tests/Fixtures/BlazingStoryMcpApp1/BlazingStoryMcpApp1.csproj" />
     <Project Path="Tests/Fixtures/ComponentPack1/ComponentPack1.csproj" />
     <Project Path="Tests/Fixtures/EmptyBlazorServerApp1/EmptyBlazorServerApp1.csproj" />

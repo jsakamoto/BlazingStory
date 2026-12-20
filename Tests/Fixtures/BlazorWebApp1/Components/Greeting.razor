@@ -1,0 +1,8 @@
+@using Microsoft.AspNetCore.Components.Web
+
+<p class="greeting">@this.Text</p>
+
+@code {
+    [Parameter]
+    public string Text { get; set; } = "Hello from the web app";
+}

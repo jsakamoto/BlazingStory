@@ -11,6 +11,15 @@
   </PropertyGroup>
 
   <!--
+  Let a Blazor WebAssembly app refer to a project of the Web SDK. Without these, the build fails with NETSDK1082
+  (no browser-wasm runtime pack of Microsoft.AspNetCore.App), and then NETSDK1150. See: Issue #171.
+  -->
+  <PropertyGroup Condition=" '$(UsingMicrosoftNETSdkBlazorWebAssembly)' == 'true' ">
+    <DisableTransitiveFrameworkReferences Condition=" '$(DisableTransitiveFrameworkReferences)' == '' ">true</DisableTransitiveFrameworkReferences>
+    <ValidateExecutableReferencesMatchSelfContained Condition=" '$(ValidateExecutableReferencesMatchSelfContained)' == '' ">false</ValidateExecutableReferencesMatchSelfContained>
+  </PropertyGroup>
+
+  <!--
   Exclude iframe.html from static web asset pre-compression.
   .NET 10's MapStaticAssets pre-compresses HTML files (gzip), but Visual Studio's dev server
   applies additional compression on top of the already-compressed response, causing

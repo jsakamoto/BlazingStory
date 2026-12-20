@@ -210,6 +210,10 @@ following things.
   the descriptions of components. The test runs for both Blazor WebAssembly and Blazor Server apps.
   It also checks that the dev server sends the new content of an XML documentation file after an
   incremental build, even in the compressed response (issue #164).
+- `ReferenceWebAppTest` checks that a Blazor WebAssembly app can refer to a project of the Web SDK, such as
+  a Blazor Web App (issue #171). It builds such an app with each SDK. It also publishes the
+  `BlazingStoryApp4` fixture, and checks in a browser that a component of the referenced `BlazorWebApp1`
+  fixture renders with its scoped CSS.
 - `StoryIndexAPITest` publishes a Blazing Story app as Blazor WebAssembly, which trims the IL. Then
   it checks in a browser that `BlazingStory.getStoryIndex()` returns the story index.
 - `AccessibilityPanelTest` opens stories of a published Blazor WebAssembly app in a browser, and
