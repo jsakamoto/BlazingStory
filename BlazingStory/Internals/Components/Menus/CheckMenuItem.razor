@@ -1,19 +1,20 @@
-<div class="@CssClass("check-menu-item", new { this.Excluded })">
-    <label class="menu-item" style="@(this.IconColor is { } color && !this.Excluded ? $"--bs-check-icon-color:{color}" : null)">
+@{ var excluded = this.State == CheckState.Excluded; }
+<div class="@CssClass("check-menu-item", new { excluded })">
+    <label class="menu-item" style="@(this.IconColor is { } color && !excluded ? $"--bs-check-icon-color:{color}" : null)">
         <span class="menu-item-content">
-            @{ var icon = this.Excluded ? (SvgIconType?)SvgIconType.Ban : this.Checked ? null : this.Icon; }
+            @{ var icon = this.State switch { CheckState.Excluded => SvgIconType.Ban, CheckState.Included => null, _ => this.Icon }; }
             @if (icon.HasValue)
             {
                 <SvgIcon Type="icon.Value" Class="check-icon" />
             }
-            <input type="checkbox" checked="@this.Checked" @onchange="() => this.OnChange.InvokeAsync()" />
-            <span>@this.Text@if (this.Excluded) {<span class="excluded-note"> (excluded)</span>}</span>
+            <input type="checkbox" checked="@(this.State != CheckState.Unchecked)" @onchange="() => this.OnChange.InvokeAsync()" />
+            <span>@this.Text@if (excluded) {<span class="excluded-note"> (excluded)</span>}</span>
         </span>
         <span class="count">@this.Count</span>
     </label>
     @if (this.OnToggleExclusion.HasDelegate)
     {
-        <button class="exclusion-button" @onclick="() => this.OnToggleExclusion.InvokeAsync()">@(this.Excluded ? "Include" : "Exclude")</button>
+        <button class="exclusion-button" @onclick="() => this.OnToggleExclusion.InvokeAsync()">@(excluded ? "Include" : "Exclude")</button>
     }
 </div>
 
@@ -35,13 +36,7 @@
     public int Count { get; set; }
 
     [Parameter]
-    public bool Checked { get; set; }
-
-    /// <summary>
-    /// Whether the checked item means to exclude, instead of to include. Set it together with <see cref="Checked"/>.
-    /// </summary>
-    [Parameter]
-    public bool Excluded { get; set; }
+    public CheckState State { get; set; }
 
     [Parameter]
     public EventCallback OnChange { get; set; }

@@ -54,8 +54,7 @@
 
     private RenderFragment CheckItem(string key, string text, int count, SvgIconType? icon = null, string? iconColor = null) =>
         @<CheckMenuItem @key="key" Text="@text" Count="count" Icon="icon" IconColor="@iconColor"
-                        Checked="this._Selection.Contains(key) || this._Selection.Contains(Exclusion(key))"
-                        Excluded="this._Selection.Contains(Exclusion(key))"
+                        State="this._Selection.Contains(Exclusion(key)) ? CheckState.Excluded : this._Selection.Contains(key) ? CheckState.Included : CheckState.Unchecked"
                         OnChange="() => this.ToggleAsync(key)" OnToggleExclusion="() => this.ToggleExclusionAsync(key)" />;
 
     // A key that starts with "!" excludes the items that match the rest of the key, as in the URL of Storybook.
