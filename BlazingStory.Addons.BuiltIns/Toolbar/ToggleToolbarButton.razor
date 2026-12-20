@@ -1,0 +1,57 @@
+@inject IJSRuntime JSRuntime
+
+<IconButton Icon="this.Icon" Title="@this.Title" Active="this._Enable" OnClick="this.OnClickButton" />
+
+@code
+{
+    /// <summary>Gets the global arguments that receive the state of the button.</summary>
+    [CascadingParameter]
+    public GlobalArguments Globals { get; set; } = default!;
+
+    /// <summary>
+    /// The icon of the button.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public SvgIconType Icon { get; set; }
+
+    /// <summary>
+    /// The tooltip text of the button.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public string? Title { get; set; }
+
+    /// <summary>
+    /// The key of the local storage item that keeps the state of the button.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public string StorageKey { get; set; } = "";
+
+    /// <summary>
+    /// The key of the global argument that is "true" while the button is on, and null while it is off.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public string GlobalKey { get; set; } = "";
+
+    private bool _Enable = false;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        var enableStr = await this.JSRuntime.GetLocalStorageItemAsync(this.StorageKey);
+        this._Enable = bool.TryParse(enableStr, out var enable) ? enable : this._Enable;
+        this.StateHasChanged();
+        this.UpdateGlobalArguments();
+    }
+
+    private async Task OnClickButton()
+    {
+        this._Enable = !this._Enable;
+        this.UpdateGlobalArguments();
+        await this.JSRuntime.SetLocalStorageItemAsync(this.StorageKey, this._Enable);
+    }
+
+    private void UpdateGlobalArguments()
+    {
+        this.Globals[this.GlobalKey] = this._Enable ? "true" : null;
+    }
+}
