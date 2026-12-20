@@ -5,16 +5,15 @@
 <div class="navigation-tree">
     @if (this.Item != null)
     {
-        @foreach (var item in this.Item.SubItems)
+        @foreach (var item in this.Item.VisibleSubItems)
         {
             var key = item.Type + "/" + string.Join('/', item.PathSegments) + "/" + item.Caption;
             var href = this._NavigationService?.GetNavigationUrl(item);
             var style = $"padding-left: calc({this.IndentLevel} * var(--bs-sidebar-nav-indent-size));";
             var tabIndex = this.SubHeading ? "unset" : "-1";
-            var isDocsOrStoryOrCustom = item.Type is NavigationItemType.Docs or NavigationItemType.Story or NavigationItemType.CustomPage;
             var isRouteToStoryDocsOrCustom = this.RouteData?.RouteToStoryDocsOrCustom == true;
             var isPathMatch = this.RouteData?.Path == item.NavigationPath;
-            var active = isDocsOrStoryOrCustom && isRouteToStoryDocsOrCustom && isPathMatch;
+            var active = item.IsPage && isRouteToStoryDocsOrCustom && isPathMatch;
 
             <div @key="key" class="navigation-tree-item @CssClass(new {item.Expanded, Type = item.Type.ToString(), active })">
 
@@ -106,10 +105,9 @@
         item.Expanded = !item.Expanded;
         await ExpansionChanged.InvokeAsync();
 
-        if (item.Type == NavigationItemType.Component && item.Expanded && item.SubItems.Any())
+        if (item.Type == NavigationItemType.Component && item.Expanded)
         {
-            var storyItemOf1st = item.SubItems.First();
-            this._NavigationService?.NavigateTo(storyItemOf1st);
+            this._NavigationService?.NavigateTo(item.GetFirstPage());
         }
     }
 

@@ -9,7 +9,14 @@
             <div style="padding: 6px 0; font-size: 13px;">The navigation tree stopped because of an error.</div>
         </ErrorContent>
         <ChildContent>
-            <NavigationTreeItemComponent Item="NavigationRoot" SubHeading="true" />
+            @if (this.NavigationRoot.Hidden)
+            {
+                <NothingFound Title="No stories found" Hint="No stories match the filters." />
+            }
+            else
+            {
+                <NavigationTreeItemComponent Item="NavigationRoot" SubHeading="true" />
+            }
         </ChildContent>
     </ErrorBoundary>
 </div>

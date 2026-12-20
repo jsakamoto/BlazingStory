@@ -1,10 +1,10 @@
 .search-field {
     position: relative;
 
-    input {
+    & > input {
         appearance: none;
         height: 32px;
-        padding: 1px 32px 1px 29px;
+        padding: 1px 56px 1px 29px;
         border: 1px solid var(--bs-border-color);
         background: transparent;
         border-radius: 6px;
@@ -32,21 +32,24 @@
         pointer-events: none;
     }
 
-    .shortcut-keymap {
+    .trailing {
         position: absolute;
-        top: 8px;
-        right: 16px;
+        inset: 0 2px 0 auto;
+        display: flex;
+        align-items: center;
+    }
+
+    .shortcut-keymap {
+        gap: 4px;
+        padding: 0 4px;
     }
 
     .clear-icon {
         display: none;
-        position: absolute;
-        top: 5px;
-        right: 11px;
+        margin: 0 2px;
         width: 16px;
         height: 16px;
         padding: 4px;
-        z-index: 1;
         border-radius: 16px;
         background: var(--bs-keymap-back-color);
         color: var(--bs-keymap-text-color);

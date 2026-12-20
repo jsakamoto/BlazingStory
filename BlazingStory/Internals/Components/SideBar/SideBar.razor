@@ -20,7 +20,9 @@
 
     </div>
 
-    <SearchAndHistory @bind-SearchMode="this._SearchMode" />
+    <SearchAndHistory @bind-SearchMode="this._SearchMode">
+        <TagFilter NavigationRoot="this._NavigationRoot" OnFilterChanged="this.StateHasChanged" />
+    </SearchAndHistory>
 
     @if (!_SearchMode)
     {

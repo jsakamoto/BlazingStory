@@ -1,0 +1,93 @@
+.check-menu-item {
+    display: flex;
+    align-items: center;
+
+    .menu-item {
+        flex: 1;
+        min-width: 0;
+        gap: 16px;
+        white-space: nowrap;
+    }
+
+    input {
+        appearance: none;
+        display: grid;
+        place-items: center;
+        width: 14px;
+        height: 14px;
+        border: 1px solid var(--bs-dimmed-text-color);
+        border-radius: 2px;
+        background: var(--bs-inputs-background);
+        cursor: pointer;
+
+        &:checked {
+            border-color: var(--bs-focused-color);
+            background: var(--bs-focused-color);
+
+            &::before {
+                content: '';
+                width: 4px;
+                height: 8px;
+                margin-top: -2px;
+                border: solid #fff;
+                border-width: 0 2px 2px 0;
+                transform: rotate(45deg);
+            }
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--bs-focused-color);
+            outline-offset: 1px;
+        }
+    }
+
+    .check-icon {
+        color: var(--bs-check-icon-color, var(--bs-dimmed-text-color));
+    }
+
+    // Show the icon in place of the checkbox, unless the item is hovered or focused. Keep the hidden checkbox focusable.
+    &:hover .check-icon,
+    .check-icon:has(+ input:focus-visible) {
+        display: none;
+    }
+
+    &:not(:hover) .check-icon + input:not(:focus-visible) {
+        position: absolute;
+        opacity: 0;
+    }
+
+    .excluded-note {
+        color: var(--bs-dimmed-text-color);
+    }
+
+    &.excluded .count {
+        text-decoration: line-through;
+    }
+
+    .exclusion-button {
+        width: 0;
+        height: 32px;
+        padding: 0;
+        overflow: hidden;
+        opacity: 0;
+        border-radius: 4px;
+        font-size: 12px;
+        font-weight: bold;
+        color: var(--bs-dimmed-text-color);
+        white-space: nowrap;
+        transition: width 0.2s ease-out, padding 0.2s ease-out, opacity 0.2s ease-out;
+
+        &:hover,
+        &:focus-visible {
+            color: var(--bs-focused-color);
+            background-color: var(--bs-popup-hover-back-color);
+        }
+    }
+
+    &:hover .exclusion-button,
+    .exclusion-button:focus-visible {
+        width: 63px;
+        padding: 0 9px;
+        opacity: 1;
+    }
+}

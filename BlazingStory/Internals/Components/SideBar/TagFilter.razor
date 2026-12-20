@@ -1,0 +1,137 @@
+@using System.Text.RegularExpressions
+@using System.Web
+@implements IDisposable
+@inject NavigationManager NavigationManager
+
+<PopupMenu Class="tag-filter">
+    <Trigger>
+        <IconButton Icon="SvgIconType.Filter" Title="Tag filters" Active="this._Selection.Count > 0" />
+    </Trigger>
+    <MenuItems>
+        @{ var selectAll = this._Selection.Count == 0; var tags = this.Tags.ToArray(); }
+        @* Stop the click event, so that the popup menu stays open, as Storybook does. *@
+        <div @onclick:stopPropagation="true">
+            <MenuItem OnClick="this.ToggleAllAsync">
+                <span class="menu-item-content">
+                    <SvgIcon Type="(selectAll ? SvgIconType.SelectAll : SvgIconType.Sweep)" />
+                    @(selectAll ? "Select all" : "Clear filters")
+                </span>
+            </MenuItem>
+        </div>
+        <MenuItemDivider />
+        @CheckItem(DocumentationKey, "Documentation", this.Pages.Count(IsDocumentation), SvgIconType.Document, "var(--bs-icon-document-color)")
+        @if (tags.Any())
+        {
+            <MenuItemDivider />
+        }
+        @foreach (var tag in tags)
+        {
+            @CheckItem(tag.Key, tag.Key, tag.Count())
+        }
+    </MenuItems>
+</PopupMenu>
+
+@code
+{
+    [CascadingParameter]
+    protected IServiceProvider Services { get; init; } = default!;
+
+    [Parameter, EditorRequired]
+    public NavigationTreeItem NavigationRoot { get; set; } = default!;
+
+    [Parameter]
+    public EventCallback OnFilterChanged { get; set; }
+
+    private const string QueryName = "tags";
+
+    // The same name as in the URL of Storybook. A tag of this name would be mixed up with it.
+    private const string DocumentationKey = "$docs";
+
+    private readonly HashSet<string> _Selection = [];
+
+    private NavigationService _NavigationService = default!;
+
+    private IEnumerable<NavigationTreeItem> Pages => this.NavigationRoot.EnumAll().Where(item => item.IsPage);
+
+    private IEnumerable<IGrouping<string, string>> Tags => this.Pages.SelectMany(item => item.Tags).GroupBy(tag => tag).OrderBy(tag => tag.Key);
+
+    private IEnumerable<string> AllKeys => this.Tags.Select(tag => tag.Key).Append(DocumentationKey);
+
+    private RenderFragment CheckItem(string key, string text, int count, SvgIconType? icon = null, string? iconColor = null) =>
+        @<CheckMenuItem @key="key" Text="@text" Count="count" Icon="icon" IconColor="@iconColor"
+                        Checked="this._Selection.Contains(key) || this._Selection.Contains(Exclusion(key))"
+                        Excluded="this._Selection.Contains(Exclusion(key))"
+                        OnChange="() => this.ToggleAsync(key)" OnToggleExclusion="() => this.ToggleExclusionAsync(key)" />;
+
+    // A key that starts with "!" excludes the items that match the rest of the key, as in the URL of Storybook.
+    private static string Exclusion(string key) => "!" + key;
+
+    protected override void OnInitialized()
+    {
+        this._NavigationService = this.Services.GetRequiredService<NavigationService>();
+        this._NavigationService.Filters.Add(this.IsMatch);
+
+        // Ignore the tags in the URL that no story has now, because the menu cannot show them.
+        var query = HttpUtility.ParseQueryString(new Uri(this.NavigationManager.Uri).Query)[QueryName];
+        this._Selection.UnionWith((query ?? "").Split(','));
+        this._Selection.IntersectWith(this.AllKeys.SelectMany(key => new[] { key, Exclusion(key) }));
+        this.Apply();
+    }
+
+    private static bool IsDocumentation(INavigationItem item) => item.Type is NavigationItemType.Docs or NavigationItemType.CustomPage;
+
+    // The same rule as Storybook: no excluded key matches, AND "Documentation" matches if it is included,
+    // AND one of the included tags matches if any tag is included.
+    private bool IsMatch(INavigationItem item)
+    {
+        bool matches(string key) => key == DocumentationKey ? IsDocumentation(item) : item.Tags.Contains(key);
+        var includedTags = this._Selection.Where(key => key != DocumentationKey && !key.StartsWith('!'));
+        return !this._Selection.Any(key => key.StartsWith('!') && matches(key[1..]))
+            && (!this._Selection.Contains(DocumentationKey) || IsDocumentation(item))
+            && (!includedTags.Any() || includedTags.Any(matches));
+    }
+
+    private Task ToggleAsync(string key)
+    {
+        if (!this._Selection.Remove(key) && !this._Selection.Remove(Exclusion(key))) this._Selection.Add(key);
+        return this.ApplyAsync();
+    }
+
+    private Task ToggleExclusionAsync(string key)
+    {
+        var excluded = this._Selection.Remove(Exclusion(key));
+        this._Selection.Remove(key);
+        this._Selection.Add(excluded ? key : Exclusion(key));
+        return this.ApplyAsync();
+    }
+
+    private Task ToggleAllAsync()
+    {
+        if (this._Selection.Count > 0) this._Selection.Clear();
+        else this._Selection.UnionWith(this.AllKeys);
+        return this.ApplyAsync();
+    }
+
+    private async Task ApplyAsync()
+    {
+        this.Apply();
+        await this.OnFilterChanged.InvokeAsync();
+
+        var uri = this.NavigationManager.GetUriWithQueryParameter(QueryName, (string?)null);
+        var keptQuery = this._NavigationService.KeptQuery;
+        // Put the query before the fragment, such as "#heading", or the fragment takes it in.
+        var end = uri.IndexOf('#') is >= 0 and var hash ? hash : uri.Length;
+        if (keptQuery != "") uri = uri.Insert(end, (uri[..end].Contains('?') ? "&" : "?") + keptQuery);
+        this.NavigationManager.NavigateTo(uri, replace: true);
+    }
+
+    // The links in the sidebar keep the selection in the URL, such as "tags=beta,!outdated,$docs".
+    private void Apply()
+    {
+        var value = string.Join(',', this._Selection.Select(key => Regex.Replace(key, "[%&#+ ]", c => $"%{(int)c.Value[0]:X2}")));
+        this._NavigationService.KeptQuery = value == "" ? "" : QueryName + "=" + value;
+        this._NavigationService.ApplyFilters();
+    }
+
+    public void Dispose() => this._NavigationService.Filters.Remove(this.IsMatch);
+}

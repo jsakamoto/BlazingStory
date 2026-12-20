@@ -23,6 +23,18 @@ public class NavigationTreeItem : INavigationPath, INavigationItem
 
     internal List<NavigationTreeItem> SubItems { get; } = new();
 
+    /// <summary>
+    /// Gets whether the filters of the navigation tree hide this item.
+    /// </summary>
+    internal bool Hidden { get; private set; }
+
+    internal IEnumerable<NavigationTreeItem> VisibleSubItems => this.SubItems.Where(item => !item.Hidden);
+
+    /// <summary>
+    /// Gets whether this item opens a page, which is a story, a Docs page, or a custom page.
+    /// </summary>
+    internal bool IsPage => this.Type is NavigationItemType.Story or NavigationItemType.Docs or NavigationItemType.CustomPage;
+
     internal NavigationTreeItem? Parent { get; set; }
 
     internal IStory? Story { get; set; }
@@ -111,7 +123,24 @@ public class NavigationTreeItem : INavigationPath, INavigationItem
         }
     }
 
-    internal bool IsExpandedAll => !this.SubItems.Any() || (this.Expanded && this.SubItems.All(subItem => subItem.IsExpandedAll));
+    /// <summary>
+    /// Recursively hides the pages that do not match the filter, and the items that have no visible page under them.
+    /// </summary>
+    /// <param name="filter">A function that returns <see langword="true"/> for a page to show.</param>
+    internal void ApplyFilter(Func<INavigationItem, bool> filter)
+    {
+        this.SubItems.ForEach(item => item.ApplyFilter(filter));
+        this.Hidden = !(this.IsPage && filter(this)) && !this.VisibleSubItems.Any();
+    }
+
+    /// <summary>
+    /// Returns the visible page to open for this item. The own Docs page or story of a component comes first.
+    /// </summary>
+    internal NavigationTreeItem GetFirstPage() => this.IsPage ? this :
+        this.VisibleSubItems.FirstOrDefault(item => item.Type is NavigationItemType.Docs or NavigationItemType.Story) ??
+        this.EnumAll().First(item => item.IsPage && !item.Hidden);
+
+    internal bool IsExpandedAll => !this.VisibleSubItems.Any() || (this.Expanded && this.VisibleSubItems.All(subItem => subItem.IsExpandedAll));
 
     internal void ToggleSubItemsExpansion()
     {

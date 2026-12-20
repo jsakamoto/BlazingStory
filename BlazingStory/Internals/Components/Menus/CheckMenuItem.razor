@@ -1,0 +1,55 @@
+@* This item stops the click event, so that the popup menu stays open. *@
+<div class="@CssClass("check-menu-item", new { this.Excluded })" @onclick:stopPropagation="true">
+    <label class="menu-item" style="@(this.IconColor is { } color && !this.Excluded ? $"--bs-check-icon-color:{color}" : null)">
+        <span class="menu-item-content">
+            @{ var icon = this.Excluded ? (SvgIconType?)SvgIconType.Ban : this.Checked ? null : this.Icon; }
+            @if (icon.HasValue)
+            {
+                <SvgIcon Type="icon.Value" Class="check-icon" />
+            }
+            <input type="checkbox" checked="@this.Checked" @onchange="() => this.OnChange.InvokeAsync()" />
+            <span>@this.Text@if (this.Excluded) {<span class="excluded-note"> (excluded)</span>}</span>
+        </span>
+        <span class="count">@this.Count</span>
+    </label>
+    @if (this.OnToggleExclusion.HasDelegate)
+    {
+        <button class="exclusion-button" @onclick="() => this.OnToggleExclusion.InvokeAsync()">@(this.Excluded ? "Include" : "Exclude")</button>
+    }
+</div>
+
+@code
+{
+    /// <summary>
+    /// The icon to show in place of the checkbox while this item is not checked, hovered, or focused.
+    /// </summary>
+    [Parameter]
+    public SvgIconType? Icon { get; set; }
+
+    [Parameter]
+    public string? IconColor { get; set; }
+
+    [Parameter, EditorRequired]
+    public string? Text { get; set; }
+
+    [Parameter]
+    public int Count { get; set; }
+
+    [Parameter]
+    public bool Checked { get; set; }
+
+    /// <summary>
+    /// Whether the checked item means to exclude, instead of to include. Set it together with <see cref="Checked"/>.
+    /// </summary>
+    [Parameter]
+    public bool Excluded { get; set; }
+
+    [Parameter]
+    public EventCallback OnChange { get; set; }
+
+    /// <summary>
+    /// Called when the "Exclude" or "Include" button is clicked. The button appears on hover only when this is set.
+    /// </summary>
+    [Parameter]
+    public EventCallback OnToggleExclusion { get; set; }
+}

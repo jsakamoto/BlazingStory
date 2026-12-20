@@ -4,10 +4,7 @@
 
     @if (!this._Results.Any())
     {
-        <div class="no-components-found">
-            <strong>No components found</strong>
-            <small>Find components by name or path.</small>
-        </div>
+        <NothingFound Title="No components found" Hint="Find components by name or path." />
     }
 
 </div>
@@ -42,8 +39,6 @@
         if (this._NavigationService == null) return;
 
         var seachKeywords = (this.SearchText ?? "").Split(' ').Select(word => word.Trim()).Where(word => !string.IsNullOrEmpty(word)).ToArray();
-        if (this._SearchKeywords.SequenceEqual(seachKeywords)) return;
-
         this._SearchKeywords = seachKeywords;
         this._Results = this._NavigationService.Search(this._SearchKeywords);
     }

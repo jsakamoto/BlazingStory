@@ -35,11 +35,15 @@
                     justify-content: center;
                 }
             }
-
-            .popup-menu-holder {
-                min-width: 180px;
-            }
         }
+    }
+
+    .popup-menu-body {
+        padding: 4px;
+    }
+
+    .tag-filter .popup-menu-body {
+        min-width: 240px;
     }
 
     .explorer-menu {
