@@ -42,7 +42,8 @@
     // The same name as in the URL of Storybook. A tag of this name would be mixed up with it.
     private const string DocumentationKey = "$docs";
 
-    private readonly HashSet<string> _Selection = [];
+    // The checked tags and DocumentationKey. Only the URL writes an excluded key with "!", as in the URL of Storybook.
+    private readonly Dictionary<string, CheckState> _Selection = [];
 
     private NavigationService _NavigationService = default!;
 
@@ -54,11 +55,8 @@
 
     private RenderFragment CheckItem(string key, string text, int count, SvgIconType? icon = null, string? iconColor = null) =>
         @<CheckMenuItem @key="key" Text="@text" Count="count" Icon="icon" IconColor="@iconColor"
-                        State="this._Selection.Contains(Exclusion(key)) ? CheckState.Excluded : this._Selection.Contains(key) ? CheckState.Included : CheckState.Unchecked"
+                        State="this._Selection.GetValueOrDefault(key)"
                         OnChange="() => this.ToggleAsync(key)" OnToggleExclusion="() => this.ToggleExclusionAsync(key)" />;
-
-    // A key that starts with "!" excludes the items that match the rest of the key, as in the URL of Storybook.
-    private static string Exclusion(string key) => "!" + key;
 
     protected override void OnInitialized()
     {
@@ -67,8 +65,13 @@
 
         // Ignore the tags in the URL that no story has now, because the menu cannot show them.
         var query = HttpUtility.ParseQueryString(new Uri(this.NavigationManager.Uri).Query)[QueryName];
-        this._Selection.UnionWith((query ?? "").Split(','));
-        this._Selection.IntersectWith(this.AllKeys.SelectMany(key => new[] { key, Exclusion(key) }));
+        var allKeys = this.AllKeys.ToHashSet();
+        foreach (var value in (query ?? "").Split(','))
+        {
+            var excluded = value.StartsWith('!');
+            var key = excluded ? value[1..] : value;
+            if (allKeys.Contains(key)) this._Selection[key] = excluded ? CheckState.Excluded : CheckState.Included;
+        }
         this.Apply();
     }
 
@@ -79,30 +82,28 @@
     private bool IsMatch(INavigationItem item)
     {
         bool matches(string key) => key == DocumentationKey ? IsDocumentation(item) : item.Tags.Contains(key);
-        var includedTags = this._Selection.Where(key => key != DocumentationKey && !key.StartsWith('!'));
-        return !this._Selection.Any(key => key.StartsWith('!') && matches(key[1..]))
-            && (!this._Selection.Contains(DocumentationKey) || IsDocumentation(item))
+        var includedTags = this._Selection.Where(s => s.Key != DocumentationKey && s.Value == CheckState.Included).Select(s => s.Key);
+        return !this._Selection.Any(s => s.Value == CheckState.Excluded && matches(s.Key))
+            && (this._Selection.GetValueOrDefault(DocumentationKey) != CheckState.Included || IsDocumentation(item))
             && (!includedTags.Any() || includedTags.Any(matches));
     }
 
     private Task ToggleAsync(string key)
     {
-        if (!this._Selection.Remove(key) && !this._Selection.Remove(Exclusion(key))) this._Selection.Add(key);
+        if (!this._Selection.Remove(key)) this._Selection[key] = CheckState.Included;
         return this.ApplyAsync();
     }
 
     private Task ToggleExclusionAsync(string key)
     {
-        var excluded = this._Selection.Remove(Exclusion(key));
-        this._Selection.Remove(key);
-        this._Selection.Add(excluded ? key : Exclusion(key));
+        this._Selection[key] = this._Selection.GetValueOrDefault(key) == CheckState.Excluded ? CheckState.Included : CheckState.Excluded;
         return this.ApplyAsync();
     }
 
     private Task ToggleAllAsync()
     {
         if (this._Selection.Count > 0) this._Selection.Clear();
-        else this._Selection.UnionWith(this.AllKeys);
+        else foreach (var key in this.AllKeys) this._Selection[key] = CheckState.Included;
         return this.ApplyAsync();
     }
 
@@ -122,7 +123,8 @@
     // The links in the sidebar keep the selection in the URL, such as "tags=beta,!outdated,$docs".
     private void Apply()
     {
-        var value = string.Join(',', this._Selection.Select(key => Regex.Replace(key, "[%&#+ ]", c => $"%{(int)c.Value[0]:X2}")));
+        var value = string.Join(',', this._Selection.Select(s =>
+            (s.Value == CheckState.Excluded ? "!" : "") + Regex.Replace(s.Key, "[%&#+ ]", c => $"%{(int)c.Value[0]:X2}")));
         this._NavigationService.KeptQuery = value == "" ? "" : QueryName + "=" + value;
         this._NavigationService.ApplyFilters();
     }
