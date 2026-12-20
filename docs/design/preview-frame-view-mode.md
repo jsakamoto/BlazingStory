@@ -52,5 +52,4 @@ pages without navigating it. So the URL of the frame says nothing about the page
   pooled frame moves from a Docs page to the canvas page, the value changes, the decorator renders,
   and it scans by itself.
 - `ViewMode?` is a public API, so third-party addons and stories can use it too. The addon docs of the
-  documentation site need an update when a package with this change is released
-  (BlazingStory/docs issue #8).
+  documentation site describe it from version 1.0.0-preview.103 (BlazingStory/docs issue #8).

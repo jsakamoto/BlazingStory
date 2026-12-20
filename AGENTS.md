@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-**Blazing Story** is a clone of [Storybook](https://storybook.js.org/) for Blazor, providing a frontend workshop for building and cataloging UI components and pages in isolation. It is built on almost 100% Blazor native, requiring no JavaScript toolchain such as npm or webpack. It also offers an MCP (Model Context Protocol) server feature to expose component information to AI agents.
+**Blazing Story** is a clone of [Storybook](https://storybook.js.org/) for Blazor, providing a frontend workshop for building and cataloging UI components and pages in isolation. It is built on almost 100% Blazor native, so the apps that use it need no JavaScript toolchain such as npm or webpack. (Building this repository itself needs Node.js. See "axe-core and npm" below.) It also offers an MCP (Model Context Protocol) server feature to expose component information to AI agents.
 
 License: MPL-2.0
 
@@ -36,6 +36,9 @@ ProjectTemplate/               - dotnet templates (BlazingStory.ProjectTemplates
 Samples/                       - Sample applications
 Tests/
   BlazingStory.Test/           - Main test project
+  BlazingStory.Addons.BuiltIns.Test/ - Unit tests of BlazingStory.Addons.BuiltIns
+  BlazingStory.McpServer.Test/ - Unit tests of BlazingStory.McpServer
+  BlazingStory.Test.Shared/    - Fixture types shared by the test projects, such as SampleComponent
   BlazingStory.E2E.Test/       - End-to-end tests that build and run fixture apps
   BlazingStory.E2E.Test.Shared/ - Helpers shared by the E2E tests and the VRT template test
   BlazingStory.VRTTemplate.Test/ - Tests of the project that the VRT project template makes
@@ -62,6 +65,19 @@ Blazing Story apps often run on Blazor WebAssembly. There, every line of library
 the download size of the first page load. Prefer a small change to the existing code over a new
 class or a general-purpose helper. For example, the fix for issue #138 is a few lines inside
 `XmlDocCommentBase.GetInnerText`, not a new class of over 100 lines.
+
+When several components repeat the same markup and logic, a small shared component is better. Use
+these before you write the same thing again.
+
+- `NullableEditor` (BlazingStory.Addons.BuiltIns) wraps the editor of a parameter controller of the
+  Controls panel. It shows the "Set ..." button while there is no value, and the "null" radio buttons
+  for a nullable type. The bool, number, and date and time controllers use it.
+- `ToggleToolbarButton` (BlazingStory.Addons.BuiltIns) is an on and off toolbar button. It keeps its
+  state in the local storage and passes it to the preview through the global arguments. The Grid,
+  Measure, and Outlines addons use it.
+- `PopupMenu` and `MenuItem` (BlazingStory.ToolKit) have `CloseOnClick` and `Icon` parameters. Do not
+  stop the click event in an item to keep a menu open, and do not write the icon markup of an item by
+  hand.
 
 ### IL trimming warnings on reflected types
 
@@ -209,6 +225,11 @@ following things.
 - `CodeHighlightingTest` publishes the `BlazingStoryApp1` fixture as Blazor WebAssembly. Then it checks
   in a browser that the code blocks of a Markdown page and the "Show code" view of a Docs page are
   highlighted. The Markdown page uses languages from both language registries.
+- `ControlsPanelTest` publishes the `BlazingStoryApp1` fixture as Blazor WebAssembly. Then it checks in
+  a browser that the date and time editors of the Controls panel send a new value to the story, and
+  that clearing a nullable one sends null. It also checks that a parameter with
+  `<ArgType Hidden="true">` has no row on the Controls panel of the canvas page and of a Docs page,
+  while its argument still reaches the component. This test runs only for .NET 11 with the .NET 11 SDK.
 
 By default, NUnit runs as many tests at once as there are logical processors.
 The builds then compete for the CPU, and the `dotnet run` tests fail because they wait only 30 seconds

@@ -34,8 +34,14 @@ all of these are true.
 - If "Documentation" is included, it is a Docs page or a custom page.
 - If some tags are included, it has at least one of them.
 
-The selection is a set of keys, such as `beta`, `!beta` (excluded), `$docs`, and `!$docs`, as in the URL of
-Storybook. A tag cannot start with "!", because "!" in the `Tags` parameter removes a tag.
+The selection is a dictionary from a key to its `CheckState` (`Included` or `Excluded`). A key is a tag
+name or `$docs` for "Documentation". An unchecked key is not in the dictionary. Only the URL writes an
+excluded key with "!" in front, such as `!beta` and `!$docs`, as the URL of Storybook does. A tag cannot
+start with "!", because "!" in the `Tags` parameter removes a tag.
+
+The menu stays open when an item is clicked, as in Storybook, because `TagFilter` sets
+`CloseOnClick="false"` on its `PopupMenu`. Each tag is a `CheckMenuItem`, and its `State` parameter
+takes the same `CheckState`.
 
 The selection is kept in the `tags` query parameter of the URL, such as `?path=/story/...&tags=beta,!new`, so
 that a reload or a shared link shows the same filter. The keys are joined with ",", because a tag cannot have
