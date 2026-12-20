@@ -1,5 +1,4 @@
-@* This item stops the click event, so that the popup menu stays open. *@
-<div class="@CssClass("check-menu-item", new { this.Excluded })" @onclick:stopPropagation="true">
+<div class="@CssClass("check-menu-item", new { this.Excluded })">
     <label class="menu-item" style="@(this.IconColor is { } color && !this.Excluded ? $"--bs-check-icon-color:{color}" : null)">
         <span class="menu-item-content">
             @{ var icon = this.Excluded ? (SvgIconType?)SvgIconType.Ban : this.Checked ? null : this.Icon; }

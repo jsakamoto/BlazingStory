@@ -13,7 +13,7 @@
             {
                 <div class="popup-menu-holder" style="@this._PopupStylesString">
                     <div class="popup-menu-leader"></div>
-                    <div class="popup-menu-body" @onclick="@(async () => await ClosePopup())">
+                    <div class="popup-menu-body" @onclick="this.OnClickBody">
                         @MenuItems
                     </div>
                 </div>
@@ -36,6 +36,12 @@
     /// </summary>
     [Parameter]
     public int MarginTop { get; set; } = 0;
+
+    /// <summary>
+    /// Whether a click on an item in the popup panel closes the popup menu. The default is <see langword="true"/>.
+    /// </summary>
+    [Parameter]
+    public bool CloseOnClick { get; set; } = true;
 
     /// <summary>
     /// The content rendered as the trigger that opens the popup menu.
@@ -76,6 +82,11 @@
     {
         this._This = DotNetObjectReference.Create(this);
         this._JSModule = JSModuleFactory.Create(() => this.JSRuntime, "Menus/PopupMenu.razor.js");
+    }
+
+    private async Task OnClickBody()
+    {
+        if (this.CloseOnClick) await this.ClosePopup();
     }
 
     private async Task OpenPopup()

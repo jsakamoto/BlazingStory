@@ -3,21 +3,19 @@
 @implements IDisposable
 @inject NavigationManager NavigationManager
 
-<PopupMenu Class="tag-filter">
+@* The popup menu stays open on a click, as Storybook does. *@
+<PopupMenu Class="tag-filter" CloseOnClick="false">
     <Trigger>
         <IconButton Icon="SvgIconType.Filter" Title="Tag filters" Active="this._Selection.Count > 0" />
     </Trigger>
     <MenuItems>
         @{ var selectAll = this._Selection.Count == 0; var tags = this.Tags.ToArray(); }
-        @* Stop the click event, so that the popup menu stays open, as Storybook does. *@
-        <div @onclick:stopPropagation="true">
-            <MenuItem OnClick="this.ToggleAllAsync">
-                <span class="menu-item-content">
-                    <SvgIcon Type="(selectAll ? SvgIconType.SelectAll : SvgIconType.Sweep)" />
-                    @(selectAll ? "Select all" : "Clear filters")
-                </span>
-            </MenuItem>
-        </div>
+        <MenuItem OnClick="this.ToggleAllAsync">
+            <span class="menu-item-content">
+                <SvgIcon Type="(selectAll ? SvgIconType.SelectAll : SvgIconType.Sweep)" />
+                @(selectAll ? "Select all" : "Clear filters")
+            </span>
+        </MenuItem>
         <MenuItemDivider />
         @CheckItem(DocumentationKey, "Documentation", this.Pages.Count(IsDocumentation), SvgIconType.Document, "var(--bs-icon-document-color)")
         @if (tags.Any())
