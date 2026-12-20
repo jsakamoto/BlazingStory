@@ -1,5 +1,15 @@
 <div class="menu-item @(this.Active ? "active": "")" @onclick="() => this.OnClick.InvokeAsync()">
-    @ChildContent
+    @if (this.Icon is { } icon)
+    {
+        <span class="menu-item-content">
+            <SvgIcon Type="icon" />
+            @ChildContent
+        </span>
+    }
+    else
+    {
+        @ChildContent
+    }
 </div>
 
 @code
@@ -15,6 +25,12 @@
     /// </summary>
     [Parameter]
     public bool Active { get; set; }
+
+    /// <summary>
+    /// The icon shown before the content.
+    /// </summary>
+    [Parameter]
+    public SvgIconType? Icon { get; set; }
 
     /// <summary>
     /// The content rendered inside the menu item.

@@ -10,11 +10,8 @@
     </Trigger>
     <MenuItems>
         @{ var selectAll = this._Selection.Count == 0; var tags = this.Tags.ToArray(); }
-        <MenuItem OnClick="this.ToggleAllAsync">
-            <span class="menu-item-content">
-                <SvgIcon Type="(selectAll ? SvgIconType.SelectAll : SvgIconType.Sweep)" />
-                @(selectAll ? "Select all" : "Clear filters")
-            </span>
+        <MenuItem Icon="(selectAll ? SvgIconType.SelectAll : SvgIconType.Sweep)" OnClick="this.ToggleAllAsync">
+            @(selectAll ? "Select all" : "Clear filters")
         </MenuItem>
         <MenuItemDivider />
         @CheckItem(DocumentationKey, "Documentation", this.Pages.Count(IsDocumentation), SvgIconType.Document, "var(--bs-icon-document-color)")
