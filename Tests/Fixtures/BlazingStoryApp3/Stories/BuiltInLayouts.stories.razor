@@ -1,0 +1,24 @@
+@using BlazingStory.Components.Layouts
+@attribute [Stories("Components/BuiltInLayouts")]
+
+<Stories TComponent="Counter" Layout="typeof(CenteredLayout)">
+
+    <Story Name="Centered">
+        <Template>
+            <Counter @attributes="context.Args" />
+        </Template>
+    </Story>
+
+    <Story Name="FullFrame" Layout="typeof(FullFrameLayout)">
+        <Template>
+            <Counter @attributes="context.Args" />
+        </Template>
+    </Story>
+
+    <Story Name="NoMargin" Layout="typeof(NoMarginLayout)">
+        <Template>
+            <Counter @attributes="context.Args" />
+        </Template>
+    </Story>
+
+</Stories>
