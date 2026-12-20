@@ -1,26 +1,9 @@
 @using System.Globalization
 @inherits ParameterControllerBase
-@{
-    var nullable = this.Context.Parameter.TypeStructure.IsNullable;
-}
-@if (this.Context.Value is Unknown || (!nullable && this.Context.Value is null))
-{
-    <SquareButton OnClick="@(() => this.OnInputAsync(this.ParseOrNow()))">Set value</SquareButton>
-}
-else if (nullable)
-{
-    <div class="datetime-parameter-controller">
-        <NullInputRadio Name="@(this.Context.Key + "-value-type")" Checked="@(this.Context.Value is null)" OnChange="() => this.OnInputAsync(null)" />
-        <label class="input-value">
-            <input type="radio" name="@(this.Context.Key + "-value-type")" checked="@(this.Context.Value is not null)" @onchange="() => this.OnInputAsync(this.ParseOrNow())" />
-            <input class="bs-basic-inputs datetime-input" type="@this._InputType" step="@this._Step" value="@this._Text" required="@(this.Context.Value is not null)" @onchange="this.OnChangeAsync" />
-        </label>
-    </div>
-}
-else
-{
-    <input class="bs-basic-inputs datetime-input" type="@this._InputType" step="@this._Step" value="@this._Text" required @onchange="this.OnChangeAsync" />
-}
+
+<NullableEditor SetButtonText="Set value" OnSetValue="() => this.OnInputAsync(this.ParseOrNow())">
+    <input class="bs-basic-inputs datetime-input" type="@this._InputType" step="@this._Step" value="@this._Text" required="@(this.Context.Value is not null)" @onchange="this.OnChangeAsync" />
+</NullableEditor>
 
 @code
 {

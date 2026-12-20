@@ -1,16 +1,4 @@
-.bool-parameter-controller {
-    display: flex;
-    gap: 12px;
-    width: 100%;
-    align-items: center;
-
-    label {
-        display: flex;
-        gap: 4px;
-        align-items: center;
-
-        .toggle-button {
-            margin: 0;
-        }
-    }
+// The toggle button has a bottom margin that moves it off the middle of the row.
+.nullable-editor .toggle-button {
+    margin: 0;
 }

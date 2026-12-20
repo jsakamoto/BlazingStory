@@ -125,49 +125,25 @@
   flex: 1;
 }
 
-.bool-parameter-controller {
-  display: flex;
-  gap: 12px;
-  width: 100%;
-  align-items: center;
-}
-.bool-parameter-controller label {
-  display: flex;
-  gap: 4px;
-  align-items: center;
-}
-.bool-parameter-controller label .toggle-button {
+.nullable-editor .toggle-button {
   margin: 0;
-}
-
-.datetime-parameter-controller {
-  display: flex;
-  gap: 12px;
-  width: 100%;
-}
-.datetime-parameter-controller label {
-  display: flex;
-  gap: 4px;
-  align-items: center;
-}
-.datetime-parameter-controller .input-value {
-  flex: 1;
 }
 
 .prefers-color-scheme-dark .datetime-input {
   color-scheme: dark;
 }
 
-.number-parameter-controller {
+.nullable-editor {
   display: flex;
   gap: 12px;
   width: 100%;
+  align-items: center;
 }
-.number-parameter-controller label {
+.nullable-editor label {
   display: flex;
   gap: 4px;
   align-items: center;
 }
-.number-parameter-controller .input-value {
+.nullable-editor .input-value {
   flex: 1;
 }
