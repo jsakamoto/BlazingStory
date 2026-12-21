@@ -56,6 +56,7 @@ Read the matching document before you start one of these tasks.
 | Task | Document |
 |---|---|
 | Preparing a new release (version number, package references, release notes, NuGet packages) | [docs/release-procedure.md](docs/release-procedure.md) |
+| Re-releasing only the project templates package with a branch number, such as `1.0.0-preview.105.1` | [docs/release-templates-only.md](docs/release-templates-only.md) |
 
 ## Coding Guidelines
 
