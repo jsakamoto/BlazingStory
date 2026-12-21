@@ -24,7 +24,7 @@
     //#if (SnapshotsStorage == "gcp")
     "@google-cloud/storage": "^9.0.0",
     //#endif
-    "@playwright/test": "1.66.0",
+    "@playwright/test": "1.66.1",
     "@types/node": "^26.6.12",
     "typescript": "^7.0.2"
   }
