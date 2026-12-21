@@ -1,3 +1,6 @@
+v.1.0.0-preview.105.1
+- Improve: Updated Playwright in the VRT project template to version 1.66.1. (Issue #174)
+
 v.1.0.0-preview.105
 - Feature: Added a tag filter to the sidebar. You can include or exclude stories by their tags, and the selection is kept in the URL. (Issue #165)
 - Improve: Updated axe-core, which the Accessibility panel uses, to version 4.14.1.
