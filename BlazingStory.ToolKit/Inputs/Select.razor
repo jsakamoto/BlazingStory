@@ -10,7 +10,7 @@
                type="text"
                role="combobox"
                aria-autocomplete="list"
-               aria-controls="@this._ListBoxId"
+               aria-controls="@(this._IsDropdownOpen ? this._ListBoxId : null)"
                aria-expanded="@(this._IsDropdownOpen ? "true" : "false")"
                aria-activedescendant="@(this._IsDropdownOpen && this._ActiveIndex >= 0 ? $"{this._ListBoxId}-{this._ActiveIndex}" : null)"
                value="@_FilterText"
@@ -220,9 +220,13 @@ else
     private void _MoveActiveIndex(int delta)
     {
         if (!_IsDropdownOpen) this._OpenDropdown();
-        else if (this._FilteredOptions.Length > 0)
+        else
         {
-            this._ActiveIndex = this._ActiveIndex < 0 ? 0 : Math.Clamp(this._ActiveIndex + delta, 0, this._FilteredOptions.Length - 1);
+            if (this._FilteredOptions.Length == 0) return;
+            var nextIndex = this._ActiveIndex < 0 ? 0 : Math.Clamp(this._ActiveIndex + delta, 0, this._FilteredOptions.Length - 1);
+            // Skip the re-rendering and the scrolling while the key repeats at either end of the list.
+            if (nextIndex == this._ActiveIndex) return;
+            this._ActiveIndex = nextIndex;
             this._ScrollToActive = true;
         }
         // A hotkey callback comes from JavaScript, not from a Blazor event handler, so the component does not re-render by itself.

@@ -237,6 +237,10 @@ following things.
   while its argument still reaches the component. It also checks that the arrow keys, F4, Alt+Down,
   Enter, and Escape work on the searchable drop-down list of an enum parameter with more than 20
   values. This test runs only for .NET 11 with the .NET 11 SDK.
+- `KeyboardShortcutsPanelTest` opens the keyboard shortcuts page of the settings in the published
+  `BlazingStoryApp1` fixture. It checks that Tab and Shift+Tab move the focus between the key inputs,
+  and that Tab, Shift+Tab, and Escape are not recorded as shortcuts, while another key is. This test
+  runs only for .NET 11 with the .NET 11 SDK.
 
 By default, NUnit runs as many tests at once as there are logical processors.
 The builds then compete for the CPU, and the `dotnet run` tests fail because they wait only 30 seconds

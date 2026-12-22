@@ -94,11 +94,14 @@ internal class ControlsPanelTest
         await input.PressAsync("ArrowUp");
         await Assertions.Expect(activeOption).ToHaveTextAsync("Delta");
         await Assertions.Expect(input).ToHaveAttributeAsync("aria-activedescendant", await activeOption.GetAttributeAsync("id") ?? "");
+        await Assertions.Expect(input).ToHaveAttributeAsync("aria-controls", await page.Locator(".controls-panel [role=listbox]").GetAttributeAsync("id") ?? "");
         await input.PressAsync("Enter");
 
         // Then: the component in the preview iframe gets the value, and the drop-down list is closed.
         await Assertions.Expect(value).ToHaveTextAsync("Value1: Delta");
         await Assertions.Expect(input).ToHaveAttributeAsync("aria-expanded", "false");
+        // The closed list is not in the DOM, so aria-controls must not refer to it.
+        (await input.GetAttributeAsync("aria-controls")).IsNull();
 
         // When: open the drop-down list again with the arrow key, and go down to the last option.
         await input.PressAsync("ArrowDown");
