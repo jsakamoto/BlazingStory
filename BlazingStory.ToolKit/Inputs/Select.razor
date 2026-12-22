@@ -156,7 +156,9 @@ else
                     .Add(Code.ArrowDown, () => this._MoveActiveIndex(+1), options)
                     .Add(Code.ArrowUp, () => this._MoveActiveIndex(-1), options)
                     .Add(Code.Enter, this._SelectActiveOption, options)
-                    .Add(Code.Escape, this._CloseDropdown, options);
+                    .Add(Code.Escape, this._CloseDropdown, options)
+                    .Add(Code.F4, this._OpenDropdownByKey, options)
+                    .Add(ModCode.Alt, Code.ArrowDown, this._OpenDropdownByKey, options);
                 this._HotKeysElementId = inputElementId;
             }
         }
@@ -224,6 +226,13 @@ else
             this._ScrollToActive = true;
         }
         // A hotkey callback comes from JavaScript, not from a Blazor event handler, so the component does not re-render by itself.
+        this.StateHasChanged();
+    }
+
+    private void _OpenDropdownByKey()
+    {
+        if (_IsDropdownOpen) return;
+        this._OpenDropdown();
         this.StateHasChanged();
     }
 

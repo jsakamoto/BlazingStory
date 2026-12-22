@@ -128,6 +128,21 @@ internal class ControlsPanelTest
         // Then: the value does not change.
         await Assertions.Expect(input).ToHaveAttributeAsync("aria-expanded", "false");
         await Assertions.Expect(value).ToHaveTextAsync("Value1: Delta");
+
+        foreach (var openKey in new[] { "F4", "Alt+ArrowDown" })
+        {
+            // When: open the drop-down list with the key, and press it again.
+            await input.PressAsync(openKey);
+            await Assertions.Expect(input).ToHaveAttributeAsync("aria-expanded", "true");
+            await input.PressAsync(openKey);
+
+            // Then: the list stays open, and the selected option stays active.
+            await Assertions.Expect(input).ToHaveAttributeAsync("aria-expanded", "true");
+            await Assertions.Expect(activeOption).ToHaveTextAsync("Delta");
+
+            await input.PressAsync("Escape");
+            await Assertions.Expect(input).ToHaveAttributeAsync("aria-expanded", "false");
+        }
     }
 
     [TestCase("story", ".controls-panel")]
