@@ -1,25 +1,40 @@
+@using Microsoft.Extensions.DependencyInjection
+@implements IAsyncDisposable
+@inject IJSRuntime JSRuntime
+
 @if (_IsSearchable)
 {
     <div class="searchable-select bs-basic-inputs-holder" @onfocusout="_OnFocusOut">
-        <input class="bs-basic-inputs searchable-select-input"
+        <input @ref="this._InputElement"
+               class="bs-basic-inputs searchable-select-input"
                type="text"
+               role="combobox"
+               aria-autocomplete="list"
+               aria-controls="@(this._IsDropdownOpen ? this._ListBoxId : null)"
+               aria-expanded="@(this._IsDropdownOpen ? "true" : "false")"
+               aria-activedescendant="@(this._IsDropdownOpen && this._ActiveIndex >= 0 ? $"{this._ListBoxId}-{this._ActiveIndex}" : null)"
                value="@_FilterText"
                placeholder="@_InputPlaceholder"
                @oninput="_OnFilterInput"
                @onfocus="_OnInputFocus"
-               @onkeydown="_OnKeyDown"
                autocomplete="off" />
         @if (_IsDropdownOpen)
         {
-            <div class="searchable-select-dropdown">
-                @{ var filteredOptions = string.IsNullOrEmpty(_FilterText) ? _Options : _FilteredOptions.ToArray(); }
-                @if (filteredOptions.Any())
+            <div class="searchable-select-dropdown" role="listbox" id="@this._ListBoxId">
+                @if (this._FilteredOptions.Length > 0)
                 {
-                    @foreach (var option in filteredOptions)
+                    @for (var i = 0; i < this._FilteredOptions.Length; i++)
                     {
-                        var capturedOption = option;
-                        <div class="searchable-select-option @(option.Selected ? "selected" : "")"
-                             @onmousedown="() => _SelectOption(capturedOption)">
+                        var index = i;
+                        var option = this._FilteredOptions[index];
+                        var active = index == this._ActiveIndex;
+                        <div @ref="this._OptionElements[index]"
+                             id="@($"{this._ListBoxId}-{index}")"
+                             role="option"
+                             aria-selected="@(active ? "true" : "false")"
+                             class="searchable-select-option @(option.Selected ? "selected" : "") @(active ? "active" : "")"
+                             @onmousemove="() => this._OnOptionMouseMove(index)"
+                             @onmousedown="() => _SelectOption(option)">
                             @option.Text
                         </div>
                     }
@@ -39,7 +54,7 @@ else
 
         @*
         The `@key` directive is used to force the re-rendering of the select element when the `_NoSelected` field changes.
-        This is necessary because once any available options are selected, adding the `selected` attribute to the disabled 
+        This is necessary because once any available options are selected, adding the `selected` attribute to the disabled
         option element for the purpose of restoring the initial state never affects the select element.
         *@
         <select @key="_NoSelected" class="bs-basic-inputs" @onchange="this.OnChange">
@@ -74,7 +89,34 @@ else
     [Parameter]
     public EventCallback<ChangeEventArgs> OnChange { get; set; }
 
+    /// <summary>
+    /// The cascading service provider used to resolve dependencies such as <see cref="HotKeys"/>.
+    /// </summary>
+    [CascadingParameter]
+    internal IServiceProvider? Services { get; init; }
+
+    private static int _InstanceCount = 0;
+
+    private readonly string _ListBoxId = $"bs-select-listbox-{Interlocked.Increment(ref _InstanceCount)}";
+
     private (bool Selected, string? Text)[] _Options = [];
+
+    private (bool Selected, string? Text)[] _FilteredOptions = [];
+
+    private ElementReference[] _OptionElements = [];
+
+    private ElementReference _InputElement;
+
+    private HotKeysContext? _HotKeysContext;
+
+    // The hotkeys context keeps watching the input element that it was created for, so it must be re-created when Blazor re-creates the element.
+    private string? _HotKeysElementId;
+
+    private int _ActiveIndex = -1;
+
+    private bool _ScrollToActive = false;
+
+    private bool _SkipRender = false;
 
     private bool _NoSelected = false;
 
@@ -86,11 +128,6 @@ else
 
     private string? _InputPlaceholder => _Options.FirstOrDefault(x => x.Selected).Text ?? "Choose option...";
 
-    private IEnumerable<(bool Selected, string? Text)> _FilteredOptions =>
-        string.IsNullOrEmpty(_FilterText)
-            ? _Options
-            : _Options.Where(x => x.Text?.Contains(_FilterText, StringComparison.OrdinalIgnoreCase) == true);
-
     protected override void OnParametersSet()
     {
         base.OnParametersSet();
@@ -100,18 +137,121 @@ else
             .ToArray();
 
         this._NoSelected = !this._Options.Any(item => item.Selected);
+        this._UpdateFilteredOptions();
+        this._ActiveIndex = Math.Min(this._ActiveIndex, this._FilteredOptions.Length - 1);
     }
 
-    private void _OnInputFocus()
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var inputElementId = this._IsSearchable ? this._InputElement.Id : null;
+        if (this._HotKeysElementId != inputElementId)
+        {
+            await this._DisposeHotKeysContextAsync();
+            var hotKeys = this.Services?.GetService<HotKeys>();
+            if (inputElementId is not null && hotKeys is not null)
+            {
+                // Stop the propagation so that the hotkeys of the other contexts on the document do not handle these keys too.
+                var options = new HotKeyOptions { StopPropagation = true };
+                this._HotKeysContext = hotKeys.CreateContext(this._InputElement)
+                    .Add(Code.ArrowDown, () => this._MoveActiveIndex(+1), options)
+                    .Add(Code.ArrowUp, () => this._MoveActiveIndex(-1), options)
+                    .Add(Code.Enter, this._SelectActiveOption, options)
+                    .Add(Code.Escape, this._CloseDropdown, options)
+                    .Add(Code.F4, this._OpenDropdownByKey, options)
+                    .Add(ModCode.Alt, Code.ArrowDown, this._OpenDropdownByKey, options);
+                this._HotKeysElementId = inputElementId;
+            }
+        }
+
+        if (this._ScrollToActive)
+        {
+            this._ScrollToActive = false;
+            if (this._IsDropdownOpen && this._ActiveIndex >= 0 && this._ActiveIndex < this._FilteredOptions.Length)
+            {
+                // Call Element.prototype.scrollIntoView with no JavaScript file. IJSRuntime walks the dotted path only through objects, so it cannot start from "Element".
+                await this.JSRuntime.InvokeVoidAsync("document.documentElement.scrollIntoView.call", this._OptionElements[this._ActiveIndex], new Dictionary<string, string> { ["block"] = "nearest" });
+            }
+        }
+    }
+
+    private void _UpdateFilteredOptions()
+    {
+        this._FilteredOptions = string.IsNullOrEmpty(_FilterText)
+            ? this._Options
+            : this._Options.Where(x => x.Text?.Contains(_FilterText, StringComparison.OrdinalIgnoreCase) == true).ToArray();
+        // Only grow the array. Blazor captures an @ref only when it creates the element, so a new array would lose the references of the kept elements.
+        if (this._OptionElements.Length < this._FilteredOptions.Length) Array.Resize(ref this._OptionElements, this._FilteredOptions.Length);
+    }
+
+    private void _OpenDropdown()
     {
         _FilterText = "";
+        this._UpdateFilteredOptions();
+        this._ActiveIndex = Array.FindIndex(this._FilteredOptions, x => x.Selected);
+        this._ScrollToActive = true;
         _IsDropdownOpen = true;
     }
+
+    private void _OnInputFocus() => this._OpenDropdown();
 
     private void _OnFilterInput(ChangeEventArgs args)
     {
         _FilterText = args.Value?.ToString() ?? "";
+        this._UpdateFilteredOptions();
+        this._ActiveIndex = this._FilteredOptions.Length > 0 ? 0 : -1;
+        this._ScrollToActive = true;
         _IsDropdownOpen = true;
+    }
+
+    // Use mousemove, not mouseenter. The browser fires mouseenter when the list scrolls under a resting pointer, and that would undo the arrow keys.
+    private void _OnOptionMouseMove(int index)
+    {
+        this._SkipRender = index == this._ActiveIndex;
+        this._ActiveIndex = index;
+    }
+
+    protected override bool ShouldRender()
+    {
+        var shouldRender = !this._SkipRender;
+        this._SkipRender = false;
+        return shouldRender;
+    }
+
+    private void _MoveActiveIndex(int delta)
+    {
+        if (!_IsDropdownOpen) this._OpenDropdown();
+        else
+        {
+            if (this._FilteredOptions.Length == 0) return;
+            var nextIndex = this._ActiveIndex < 0 ? 0 : Math.Clamp(this._ActiveIndex + delta, 0, this._FilteredOptions.Length - 1);
+            // Skip the re-rendering and the scrolling while the key repeats at either end of the list.
+            if (nextIndex == this._ActiveIndex) return;
+            this._ActiveIndex = nextIndex;
+            this._ScrollToActive = true;
+        }
+        // A hotkey callback comes from JavaScript, not from a Blazor event handler, so the component does not re-render by itself.
+        this.StateHasChanged();
+    }
+
+    private void _OpenDropdownByKey()
+    {
+        if (_IsDropdownOpen) return;
+        this._OpenDropdown();
+        this.StateHasChanged();
+    }
+
+    private async ValueTask _SelectActiveOption()
+    {
+        if (!_IsDropdownOpen || this._ActiveIndex < 0 || this._ActiveIndex >= this._FilteredOptions.Length) return;
+        await this._SelectOption(this._FilteredOptions[this._ActiveIndex]);
+        this.StateHasChanged();
+    }
+
+    private void _CloseDropdown()
+    {
+        _IsDropdownOpen = false;
+        _FilterText = "";
+        this.StateHasChanged();
     }
 
     private async Task _SelectOption((bool Selected, string? Text) option)
@@ -128,22 +268,15 @@ else
         _FilterText = selectedText ?? "";
     }
 
-    private async Task _OnKeyDown(KeyboardEventArgs args)
+    private async ValueTask _DisposeHotKeysContextAsync()
     {
-        if (args.Key == "Escape")
-        {
-            _IsDropdownOpen = false;
-            _FilterText = "";
-            return;
-        }
-
-        if (args.Key == "Enter")
-        {
-            var matches = _FilteredOptions.ToArray();
-            if (matches.Length == 1)
-            {
-                await _SelectOption(matches.First());
-            }
-        }
+        var hotKeysContext = Interlocked.Exchange(ref this._HotKeysContext, null);
+        this._HotKeysElementId = null;
+        if (hotKeysContext is not null) await hotKeysContext.DisposeAsync();
     }
+
+    /// <summary>
+    /// Disposes the hotkeys context of the searchable drop-down list.
+    /// </summary>
+    public ValueTask DisposeAsync() => this._DisposeHotKeysContextAsync();
 }

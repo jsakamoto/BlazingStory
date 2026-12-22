@@ -1,5 +1,4 @@
 @implements IAsyncDisposable
-@inject IJSRuntime JSRuntime
 
 <PageTitle>Keyboard shortcuts - @this.BlazingStoryApp.Title</PageTitle>
 
@@ -51,7 +50,7 @@
 
     private ElementReference _commandListElementRef;
 
-    private IJSObjectReference? _keyHandler;
+    private HotKeysContext? _hotKeysContext;
 
     override protected void OnInitialized()
     {
@@ -63,12 +62,17 @@
             .ToArray();
     }
 
-    override protected async Task OnAfterRenderAsync(bool firstRender)
+    override protected void OnAfterRender(bool firstRender)
     {
         if (firstRender)
         {
-            await using var module = JSModuleFactory.Create(() => this.JSRuntime, "Internals/Pages/Settings/Panels/KeyboardShortcutsPanel.razor.js");
-            _keyHandler = await module.InvokeAsync<IJSObjectReference>("init", _commandListElementRef);
+            // Stop Tab and Escape before Blazor gets them, so that HotKeyEditorInput does not record them and Tab still moves the focus.
+            // The key inputs are text inputs, which the default Exclude flags skip.
+            var options = new HotKeyOptions { StopPropagation = true, PreventDefault = false, Exclude = Exclude.None };
+            _hotKeysContext = this.ServiceProvider.GetRequiredService<HotKeys>().CreateContext(_commandListElementRef)
+                .Add(Code.Tab, () => { }, options)
+                .Add(ModCode.Shift, Code.Tab, () => { }, options)
+                .Add(Code.Escape, () => { }, options);
         }
     }
 
@@ -90,6 +94,6 @@
 
     public async ValueTask DisposeAsync()
     {
-        await _keyHandler.DisposeIfConnectedAsync("dispose");
+        if (_hotKeysContext is not null) await _hotKeysContext.DisposeAsync();
     }
 }
