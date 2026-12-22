@@ -1,3 +1,8 @@
+v.1.0.0-preview.106
+- Feature: Added keyboard operation to the searchable drop-down list of the Controls panel. The arrow keys move the active option, Enter selects it, Escape closes the list, and F4 or Alt+Down opens it. (Issue #110)
+- Fix: Resolved an issue where the Blazor WebAssembly runtime downloaded all the XML documentation files of the app when it started, which made the start slower. (Issue #172)
+- Fix: Resolved an issue where the event names in the Actions panel were not aligned when some log lines had a simple value.
+
 v.1.0.0-preview.105.1
 - Improve: Updated Playwright in the VRT project template to version 1.66.1. (Issue #174)
 
