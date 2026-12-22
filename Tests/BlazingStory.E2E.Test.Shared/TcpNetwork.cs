@@ -11,13 +11,23 @@ public static class TcpNetwork
     /// Gets a free TCP port number.
     /// </summary>
     /// <returns>A free TCP port number.</returns>
-    public static int GetAvailableTCPv4Port() => EnumCandidatePorts().First(port => GetUsedTcpPorts().All(usedPort => usedPort != port));
+    public static int GetAvailableTCPv4Port()
+    {
+        var usedPorts = GetUsedTcpPorts();
+        return EnumCandidatePorts().First(port => !usedPorts.Contains(port));
+    }
 
     /// <summary>
-    /// Gets the list of used TCP ports.
+    /// Gets the TCP ports that are used by connections or listeners.
     /// </summary>
-    /// <returns>An enumerable of used TCP port numbers.</returns>
-    private static IEnumerable<int> GetUsedTcpPorts() => IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpConnections().Select(tcp => tcp.LocalEndPoint.Port);
+    /// <returns>A set of used TCP port numbers.</returns>
+    private static HashSet<int> GetUsedTcpPorts()
+    {
+        var properties = IPGlobalProperties.GetIPGlobalProperties();
+        return [
+            .. properties.GetActiveTcpConnections().Select(tcp => tcp.LocalEndPoint.Port),
+            .. properties.GetActiveTcpListeners().Select(endPoint => endPoint.Port)];
+    }
 
     private static int _portNumber = 6000;
 
