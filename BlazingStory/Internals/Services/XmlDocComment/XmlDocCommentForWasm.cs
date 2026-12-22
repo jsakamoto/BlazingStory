@@ -1,4 +1,5 @@
-﻿using System.Xml.Linq;
+﻿using System.Net;
+using System.Xml.Linq;
 using Microsoft.Extensions.Logging;
 
 namespace BlazingStory.Internals.Services.XmlDocComment;
@@ -66,7 +67,8 @@ internal class XmlDocCommentForWasm : XmlDocCommentBase
                 catch (Exception ex)
                 {
                     // An assembly with no XML documentation file is normal, and the Docs page works without it.
-                    this._Logger.LogDebug(ex, ex.Message);
+                    var notFound = ex is HttpRequestException { StatusCode: HttpStatusCode.NotFound };
+                    this._Logger.Log(notFound ? LogLevel.Debug : LogLevel.Error, ex, ex.Message);
                     xdocComment = null;
                 }
 
