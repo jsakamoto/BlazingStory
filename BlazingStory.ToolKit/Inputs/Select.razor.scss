@@ -55,6 +55,10 @@
                 font-weight: 600;
                 background: var(--bs-hover-light-back-color);
             }
+
+            &.active {
+                background: var(--bs-hover-back-color);
+            }
         }
 
         .searchable-select-no-results {

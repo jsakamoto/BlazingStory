@@ -4,7 +4,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <WarningsAsErrors>$(WarningsAsErrors);nullable</WarningsAsErrors>
-    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <NoWarn>$(NoWarn);CS1591;BL0016</NoWarn>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <GeneratePackageOnBuild Condition=" '$(Configuration)' == 'Release' ">true</GeneratePackageOnBuild>
     <IsTrimmable>true</IsTrimmable>
@@ -60,7 +60,7 @@
   <ItemGroup>
     <PackageReference Include="AspNetCore.SassCompiler" Version="1.105.1" PrivateAssets="all" ExcludeAssets="compile;runtime" />
     <PackageReference Include="Toolbelt.Web.CssClassInlineBuilder" Version="3.1.0.1" />
-    <PackageReference Include="Toolbelt.Blazor.HotKeys2" Version="6.1.0" />
+    <PackageReference Include="Toolbelt.Blazor.HotKeys2" Version="6.3.0" />
     <PackageReference Include="Toolbelt.Blazor.Prismizor" Version="2.0.0" />
     <PackageReference Include="Microsoft.TypeScript.MSBuild" Version="5.9.3">
       <PrivateAssets>all</PrivateAssets>

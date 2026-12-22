@@ -412,6 +412,9 @@ svg.svg-icon {
   font-weight: 600;
   background: var(--bs-hover-light-back-color);
 }
+.searchable-select .searchable-select-dropdown .searchable-select-option.active {
+  background: var(--bs-hover-back-color);
+}
 .searchable-select .searchable-select-dropdown .searchable-select-no-results {
   padding: 8px 12px;
   font-size: 13px;

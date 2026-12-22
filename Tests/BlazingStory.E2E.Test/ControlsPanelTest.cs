@@ -65,6 +65,71 @@ internal class ControlsPanelTest
         await Assertions.Expect(value).ToHaveTextAsync("null");
     }
 
+    [Test]
+    public async Task SearchableSelect_KeyboardNavigation_Test()
+    {
+        // Given: an enum parameter with more than 20 values shows the searchable select.
+        var page = await this._Browser.NewPageAsync();
+        var browserLogs = new List<string>();
+        page.Console += (_, message) => browserLogs.Add($"[{message.Type}] {message.Text}");
+        await page.GotoAsync($"{this._ListenUrl}/?path=/story/examples-largeenumselect--default");
+
+        var value = page.FrameLocator("iframe").Locator(".container div").First;
+        var input = page.Locator(".controls-panel tr:has(td.name span:text-is('Value1')) td.control input.searchable-select-input");
+        var activeOption = page.Locator(".controls-panel .searchable-select-option.active");
+        try { await input.WaitForAsync(new() { Timeout = 30000 }); }
+        catch (TimeoutException) { Assert.Fail("The Controls panel did not show up. The browser output is:\n" + string.Join('\n', browserLogs)); }
+        await Assertions.Expect(value).ToHaveTextAsync("Value1: Alpha");
+
+        // When: filter the options. "e" matches Beta, Delta, Epsilon, Zeta, Eta, and more.
+        await input.FocusAsync();
+        await input.PressSequentiallyAsync("e");
+
+        // Then: the first match is active.
+        await Assertions.Expect(activeOption).ToHaveTextAsync("Beta");
+
+        // When: move the active option, and select it with the Enter key.
+        await input.PressAsync("ArrowDown");
+        await input.PressAsync("ArrowDown");
+        await input.PressAsync("ArrowUp");
+        await Assertions.Expect(activeOption).ToHaveTextAsync("Delta");
+        await Assertions.Expect(input).ToHaveAttributeAsync("aria-activedescendant", await activeOption.GetAttributeAsync("id") ?? "");
+        await input.PressAsync("Enter");
+
+        // Then: the component in the preview iframe gets the value, and the drop-down list is closed.
+        await Assertions.Expect(value).ToHaveTextAsync("Value1: Delta");
+        await Assertions.Expect(input).ToHaveAttributeAsync("aria-expanded", "false");
+
+        // When: open the drop-down list again with the arrow key, and go down to the last option.
+        await input.PressAsync("ArrowDown");
+        await Assertions.Expect(activeOption).ToHaveTextAsync("Delta");
+        for (var i = 0; i < 40; i++) await input.PressAsync("ArrowDown");
+
+        // Then: the active option stops at the last one, and it is scrolled into view.
+        await Assertions.Expect(activeOption).ToHaveTextAsync("Violet");
+        await Assertions.Expect(activeOption).ToBeInViewportAsync();
+
+        // When: rest the mouse pointer on the list, and go up. The list scrolls under the pointer.
+        await activeOption.HoverAsync();
+        for (var i = 0; i < 10; i++)
+        {
+            await input.PressAsync("ArrowUp");
+            // Give the browser time to update the hover state after each scroll.
+            await page.WaitForTimeoutAsync(100);
+        }
+
+        // Then: the option under the pointer does not take the active state from the arrow keys.
+        await Assertions.Expect(activeOption).ToHaveTextAsync("Phi");
+        await Assertions.Expect(activeOption).ToBeInViewportAsync();
+
+        // When: close the drop-down list with the Escape key.
+        await input.PressAsync("Escape");
+
+        // Then: the value does not change.
+        await Assertions.Expect(input).ToHaveAttributeAsync("aria-expanded", "false");
+        await Assertions.Expect(value).ToHaveTextAsync("Value1: Delta");
+    }
+
     [TestCase("story", ".controls-panel")]
     [TestCase("docs", ".docs-page .controls-panel")]
     public async Task HiddenParameter_Test(string viewMode, string panelSelector)
