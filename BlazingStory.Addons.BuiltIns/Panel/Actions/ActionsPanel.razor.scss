@@ -9,9 +9,5 @@
         inset: 0;
         overflow: auto;
         padding: 10px 5px 20px 5px;
-
-        & > .action-log-line > .action-log-content > .action-log-parent > .action-args-node.no-children {
-            width: 4px;
-        }
     }
 }
