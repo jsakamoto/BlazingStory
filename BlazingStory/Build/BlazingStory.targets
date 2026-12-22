@@ -88,22 +88,16 @@
 
       <!-- Include the XML Doc Comment files of the Referenced NuGet packages -->
       <_XmlDocComment Include="@(_ReferenceDocumentationFiles)">
-        <AssetTraitValue>symbol</AssetTraitValue>
-        <AssetTraitName>BlazorWebAssemblyResource</AssetTraitName>
         <RelativePath>_framework/%(Filename).xml</RelativePath>
       </_XmlDocComment>
 
       <!-- Include the XML Doc Comment files of the Referenced Assemblies -->
       <_XmlDocComment Include="@(_ReferenceRelatedPaths)" Condition=" '%(Extension)' == '.xml' " RemoveMetadata="OriginalItemSpec">
-        <AssetTraitValue>symbol</AssetTraitValue>
-        <AssetTraitName>BlazorWebAssemblyResource</AssetTraitName>
         <RelativePath>_framework/%(Filename).xml</RelativePath>
       </_XmlDocComment>
 
       <!-- Include the XML Doc Comment file of this project -->
       <_XmlDocComment Include="@(DocumentationProjectOutputGroupOutput)">
-        <AssetTraitValue>symbol</AssetTraitValue>
-        <AssetTraitName>BlazorWebAssemblyResource</AssetTraitName>
         <RelativePath>_framework/%(Filename).xml</RelativePath>
       </_XmlDocComment>
 
@@ -112,13 +106,13 @@
 
     </ItemGroup>
 
+    <!-- No asset trait, so that the boot config does not list the files and the runtime does not download them at startup. See: Issue #172. -->
     <DefineStaticWebAssets
       CandidateAssets="@(_XmlDocComment)"
       SourceId="$(PackageId)"
       SourceType="Computed"
       AssetKind="Build"
       AssetRole="Primary"
-      AssetTraitName="WasmResource"
       CopyToOutputDirectory="PreserveNewest"
       CopyToPublishDirectory="Never"
       BasePath="$(StaticWebAssetBasePath)"

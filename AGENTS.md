@@ -211,6 +211,11 @@ following things.
   the descriptions of components. The test runs for both Blazor WebAssembly and Blazor Server apps.
   It also checks that the dev server sends the new content of an XML documentation file after an
   incremental build, even in the compressed response (issue #164).
+- `XmlDocCommentDownloadTest` runs the `BlazingStoryApp1` fixture with `dotnet run`, and opens a story in a
+  browser. It checks that the Controls panel shows the summary of a parameter, and that the browser
+  downloads only the XML documentation file of the component's assembly. The WebAssembly runtime must not
+  download the other XML documentation files while it starts (issue #172). This test runs only for
+  .NET 11 with the .NET 11 SDK.
 - `ReferenceWebAppTest` checks that a Blazor WebAssembly app can refer to a project of the Web SDK, such as
   a Blazor Web App (issue #171). It builds such an app with each SDK. It also publishes the
   `BlazingStoryApp4` fixture, and checks in a browser that a component of the referenced `BlazorWebApp1`

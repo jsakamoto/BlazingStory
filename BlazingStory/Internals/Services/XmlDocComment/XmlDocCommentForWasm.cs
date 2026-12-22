@@ -65,7 +65,8 @@ internal class XmlDocCommentForWasm : XmlDocCommentBase
                 }
                 catch (Exception ex)
                 {
-                    this._Logger.LogError(ex, ex.Message);
+                    // An assembly with no XML documentation file is normal, and the Docs page works without it.
+                    this._Logger.LogDebug(ex, ex.Message);
                     xdocComment = null;
                 }
 
