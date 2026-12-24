@@ -1,0 +1,43 @@
+<ErrorBoundary @ref="this._ErrorBoundary">
+    <ChildContent>
+        @this.ChildContent
+    </ChildContent>
+    <ErrorContent Context="exception">
+        <div class="retry-error-boundary">
+            @this.ErrorContent?.Invoke(exception)
+            <IconButton Icon="SvgIconType.Reload" Title="Retry" OnClick="() => this._ErrorBoundary?.Recover()" />
+        </div>
+    </ErrorContent>
+</ErrorBoundary>
+
+@code
+{
+    /// <summary>
+    /// The content to show while there is no error.
+    /// </summary>
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>
+    /// The content to show next to the Retry button after <see cref="ChildContent"/> throws an exception.
+    /// </summary>
+    [Parameter]
+    public RenderFragment<Exception>? ErrorContent { get; set; }
+
+    /// <summary>
+    /// When this value changes, a stopped <see cref="ChildContent"/> gets another chance without a click on the Retry button.
+    /// </summary>
+    [Parameter]
+    public object? RecoverKey { get; set; }
+
+    private ErrorBoundary? _ErrorBoundary;
+
+    private object? _PrevRecoverKey;
+
+    protected override void OnParametersSet()
+    {
+        if (Equals(this._PrevRecoverKey, this.RecoverKey)) return;
+        this._PrevRecoverKey = this.RecoverKey;
+        this._ErrorBoundary?.Recover();
+    }
+}

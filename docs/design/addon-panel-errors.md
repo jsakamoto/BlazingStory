@@ -1,22 +1,26 @@
 # Errors in Addon Panels
 
 This document explains what happens when an addon panel throws an exception. Read it before you change
-`BlazingStory/Internals/Pages/Canvas/AddOnPanel.razor`, `Docs/DocsPage.razor` or the `ErrorBoundary` in `ParameterController.razor`.
+`RetryErrorBoundary.razor`, `AddOnPanel.razor`, or `DocsPage.razor` in `BlazingStory/Internals`, or the
+`ErrorBoundary` in `ParameterController.razor`.
 
 ## How it works
 
-`AddOnPanel.razor` wraps each panel in an `ErrorBoundary`. When a panel throws while it renders, in a
-lifecycle method, or in an event handler, only that panel stops. The rest of the app keeps working.
+`RetryErrorBoundary.razor` wraps `ErrorBoundary` of Blazor. After its content throws, it shows the
+`ErrorContent` that the caller gives, and a Retry button next to it. It also tries again by itself when
+the value of its `RecoverKey` parameter changes, so a caller does not need a reference to it.
+
+`AddOnPanel.razor` (on the canvas page) and `DocsPage.razor` wrap each panel in a `RetryErrorBoundary`.
+When a panel throws while it renders, in a lifecycle method, or in an event handler, only that panel
+stops. The rest of the app keeps working.
 
 - The panel shows "This panel stopped because of an error." and a Retry button.
-- The tab still shows a title. `ErrorContent` sets it with `PanelTitle` to the name of the panel's
-  component type (for example `AccessibilityPanel`), because the panel that normally sets its own
-  title is gone.
-- When the story changes, `AddOnPanel` calls `Recover()` on every `ErrorBoundary`, so a stopped panel
-  gets another chance.
-
-`DocsPage.razor` wraps each panel it renders under the first story in the same way. A stopped panel
-shows the message and the Retry button, and gets a new `ErrorBoundary` when you open another page.
+- On the canvas page, the tab still shows a title. `ErrorContent` sets it with `PanelTitle` to the name of
+  the panel's component type (for example `AccessibilityPanel`), because the panel that normally sets its
+  own title is gone. The Docs page has no tabs, so it does not need this.
+- When the story changes on the canvas page, a stopped panel gets another chance, because `AddOnPanel`
+  passes the story as `RecoverKey`. `DocsPage` does not need `RecoverKey`. The element around its panels
+  has the path of the first story as `@key`, so another Docs page gets new panels.
 
 Before December 2026, an exception in any panel stopped the whole app. Issue #157 was one such case.
 

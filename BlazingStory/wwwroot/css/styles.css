@@ -887,6 +887,13 @@ body *:hover {
   inset: 0;
 }
 
+.retry-error-boundary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+}
+
 .check-menu-item {
   display: flex;
   align-items: center;
@@ -1072,13 +1079,6 @@ a.menu-item.command-menu-item {
 
 .add-on-panel-pane.active {
   display: block;
-}
-
-.add-on-panel-error {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 16px;
 }
 
 .code-view {
