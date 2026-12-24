@@ -1,7 +1,7 @@
 # Errors in Addon Panels
 
 This document explains what happens when an addon panel throws an exception. Read it before you change
-`BlazingStory/Internals/Pages/Canvas/AddOnPanel.razor` or the `ErrorBoundary` in `ParameterController.razor`.
+`BlazingStory/Internals/Pages/Canvas/AddOnPanel.razor`, `Docs/DocsPage.razor` or the `ErrorBoundary` in `ParameterController.razor`.
 
 ## How it works
 
@@ -15,12 +15,13 @@ lifecycle method, or in an event handler, only that panel stops. The rest of the
 - When the story changes, `AddOnPanel` calls `Recover()` on every `ErrorBoundary`, so a stopped panel
   gets another chance.
 
+`DocsPage.razor` wraps each panel it renders under the first story in the same way. A stopped panel
+shows the message and the Retry button, and gets a new `ErrorBoundary` when you open another page.
+
 Before December 2026, an exception in any panel stopped the whole app. Issue #157 was one such case.
 
 ## Known limits
 
-- **The Docs page has no `ErrorBoundary` around the panels.** `DocsPage.razor` renders them directly, so an
-  exception in a panel on a Docs page still stops the app. Issue #161 tracks this.
 - **`ErrorBoundary` does not catch an exception thrown by `Dispose` or `DisposeAsync`.** Such an
   exception still stops the app. For example, if the JavaScript module of `ActionsPanel` fails to load,
   `ActionsPanel.DisposeAsync` tries to use it again and throws. This was found in December 2026 and is

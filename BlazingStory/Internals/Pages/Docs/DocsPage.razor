@@ -81,7 +81,18 @@
                             <CascadingValue Value="ViewMode.Docs" IsFixed>
                                 <CascadingValue Name="Story" Value="firstStory">
                                     <CascadingValue @key="panel.Id" Value="panel">
-                                        <DynamicComponent Type="panel.ComponentType" />
+                                        @* An exception in an addon panel must not stop the whole app. *@
+                                        <ErrorBoundary @ref="this._ErrorBoundaries[panel.Id]">
+                                            <ChildContent>
+                                                <DynamicComponent Type="panel.ComponentType" />
+                                            </ChildContent>
+                                            <ErrorContent>
+                                                <div>
+                                                    <span>This panel stopped because of an error.</span>
+                                                    <IconButton Icon="SvgIconType.Reload" Title="Retry" OnClick="() => this._ErrorBoundaries[panel.Id].Recover()" />
+                                                </div>
+                                            </ErrorContent>
+                                        </ErrorBoundary>
                                     </CascadingValue>
                                 </CascadingValue>
                             </CascadingValue>
@@ -135,6 +146,8 @@
     private bool _ResetScrollTopRequired = false;
 
     private string _PageTitle = "";
+
+    private readonly Dictionary<Guid, ErrorBoundary> _ErrorBoundaries = [];
 
     private StoryContainer? _StoryComponent;
 
