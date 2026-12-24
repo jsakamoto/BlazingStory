@@ -10,10 +10,10 @@ using BlazingStory.Internals.Services.Navigation;
 using BlazingStory.Test._Fixtures;
 using Bunit;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
 using NSubstitute;
-using RazorClassLib1.Components.Button;
 using Toolbelt.Blazor.Extensions.DependencyInjection;
 
 namespace BlazingStory.Test.Internals.Pages.Docs;
@@ -23,6 +23,11 @@ internal class DocsPageTest
     private class ThrowingPanel : ComponentBase
     {
         protected override void OnInitialized() => throw new InvalidOperationException("Broken panel.");
+    }
+
+    private class WorkingPanel : ComponentBase
+    {
+        protected override void BuildRenderTree(RenderTreeBuilder builder) => builder.AddContent(0, "Working panel.");
     }
 
     [Test]
@@ -35,7 +40,9 @@ internal class DocsPageTest
             services.AddHotKeys2();
             services.AddScoped<AddonManager>();
         });
-        ((IAddonBuilder)host.Services.GetRequiredService<AddonManager>()).AddPanel<ThrowingPanel>(0, _ => true);
+        IAddonBuilder addons = host.Services.GetRequiredService<AddonManager>();
+        addons.AddPanel<ThrowingPanel>(order: 0, _ => true);
+        addons.AddPanel<WorkingPanel>(order: 1, _ => true);
         await host.Services.GetRequiredService<CommandService>().Commands.EnsureInitializedAsync(
             () => Enum.GetValues<CommandType>().Select(type => (type, new Command(type.ToString()))));
         var storiesStore = new StoriesStore();
@@ -59,6 +66,7 @@ internal class DocsPageTest
 
         // Then
         cut.Markup.Contains("This panel stopped because of an error.").IsTrue();
+        cut.Markup.Contains("Working panel.").IsTrue();
         cut.FindAll("h3").Count.Is(2);
     }
 }
