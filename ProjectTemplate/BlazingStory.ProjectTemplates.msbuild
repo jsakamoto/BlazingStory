@@ -13,7 +13,6 @@
 
   <PropertyGroup>
     <PackageVersion>$(Version)</PackageVersion>
-    <!-- A re-release of only the project templates. Remove this line at the next release. -->
     <!-- SDK 11+ reads $version$ from the nuspec in _GetOutputItemsFromPack, before any GenerateNuspec hook runs. -->
     <NuspecProperties>version=$(PackageVersion)</NuspecProperties>
   </PropertyGroup>

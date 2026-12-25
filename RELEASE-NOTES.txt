@@ -1,3 +1,8 @@
+v.1.0.0-preview.107
+- Fix: Resolved an issue where an exception in an addon panel on a Docs page stopped the whole app. Now only that panel stops, and it shows a Retry button. (Issue #161, PR #175 contributed by @enezmeric)
+- Fix: Resolved an issue where clicking a link to another page of the app inside a story, such as `<a href="">`, showed the whole Blazing Story UI inside the preview. (Issue #173, PR #176 contributed by @enezmeric)
+- Fix: Resolved an issue where the sidebar and the preview could show different stories after moving back or forward in the browser history.
+
 v.1.0.0-preview.106
 - Feature: Added keyboard operation to the searchable drop-down list of the Controls panel. The arrow keys move the active option, Enter selects it, Escape closes the list, and F4 or Alt+Down opens it. (Issue #110)
 - Fix: Resolved an issue where the Blazor WebAssembly runtime downloaded all the XML documentation files of the app when it started, which made the start slower. (Issue #172)
