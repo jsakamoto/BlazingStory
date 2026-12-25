@@ -7,7 +7,7 @@ declare global {
         /** The Blazor runtime object injected by the Blazor framework. */
         Blazor?: {
             /** Navigates the Blazor application to the specified URL. */
-            navigateTo: (url: string) => void;
+            navigateTo: (url: string, forceLoad?: boolean, replaceHistoryEntry?: boolean) => void;
             /** Registers a custom DOM event type so Blazor can handle it as a component event. */
             registerCustomEventType: <TEvent extends Event = Event, TOut = void>(eventName: keyof CustomEventMap, args: { browserEventName?: string, createEventArgs?: (event: TEvent) => TOut }) => void;
         },
