@@ -97,6 +97,6 @@ export const navigate = async (containerOrIFrame, url, baseUri) => {
     }
     else {
         const navigateUrl = url.startsWith(baseUri) ? ("./" + url.substring(baseUri.length)) : url;
-        blazor.navigateTo(navigateUrl);
+        blazor.navigateTo(navigateUrl, false, true);
     }
 };

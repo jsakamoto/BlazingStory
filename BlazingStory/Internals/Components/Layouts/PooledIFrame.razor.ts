@@ -110,6 +110,8 @@ export const navigate = async (containerOrIFrame: HTMLElement | HTMLIFrameElemen
     }
     else {
         const navigateUrl = url.startsWith(baseUri) ? ("./" + url.substring(baseUri.length)) : url;
-        blazor.navigateTo(navigateUrl);
+        // The frame shares the browser history with the manager window, so an entry of its own would put the two out of step.
+        // Do not pass an options object, because Blazor in the frame fails to recognize an object of another window.
+        blazor.navigateTo(navigateUrl, false, true);
     }
 }

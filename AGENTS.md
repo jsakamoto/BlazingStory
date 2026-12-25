@@ -246,6 +246,10 @@ following things.
   `BlazingStoryApp1` fixture. It checks that Tab and Shift+Tab move the focus between the key inputs,
   and that Tab, Shift+Tab, and Escape are not recorded as shortcuts, while another key is. This test
   runs only for .NET 11 with the .NET 11 SDK.
+- `BrowserHistoryTest` opens stories of the published `BlazingStoryApp1` fixture one after another, and moves
+  back and forward in the browser history. It checks that the manager window and the preview frame always
+  show the same story, also after an argument is edited and after a visit to the Docs page. This test runs
+  only for .NET 11 with the .NET 11 SDK.
 
 By default, NUnit runs as many tests at once as there are logical processors.
 The builds then compete for the CPU, and the `dotnet run` tests fail because they wait only 30 seconds
