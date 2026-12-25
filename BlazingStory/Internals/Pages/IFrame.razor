@@ -3,6 +3,7 @@
 @layout NullLayout
 @implements IAsyncDisposable
 @inject IJSRuntime JSRuntime
+@inject NavigationManager NavigationManager
 
 @* The story is rendered only after the view mode is known, so that null always means "no page of the manager shows this frame". *@
 @if (this._HostViewModeKnown)
@@ -26,6 +27,8 @@
 
     private bool _CanvasFrameInitialized;
 
+    private IDisposable? _LocationChangingRegistration;
+
     public IFrame()
     {
         this._JSModule = JSModuleFactory.Create(() => this.JSRuntime, "Internals/Pages/IFrame.razor.js");
@@ -35,6 +38,7 @@
     {
         if (firstRender)
         {
+            this._LocationChangingRegistration = this.NavigationManager.RegisterLocationChangingHandler(this.OnLocationChanging);
             this._DotNetRef = DotNetObjectReference.Create(this);
             var viewMode = await this._JSModule.InvokeAsync<string?>("subscribeHostViewMode", this._DotNetRef);
             this._HostViewModeKnown = true;
@@ -47,6 +51,19 @@
         }
     }
 
+    // This frame only ever shows iframe.html. Following a link to another page of the app, such as
+    // <a href=""> in a story, would render the whole catalog inside the frame.
+    private ValueTask OnLocationChanging(LocationChangingContext context)
+    {
+        var target = this.NavigationManager.ToAbsoluteUri(context.TargetLocation).GetLeftPart(UriPartial.Path);
+        var frame = this.NavigationManager.ToAbsoluteUri("iframe.html").AbsoluteUri;
+        if (target.StartsWith(this.NavigationManager.BaseUri, StringComparison.OrdinalIgnoreCase) && !target.Equals(frame, StringComparison.OrdinalIgnoreCase))
+        {
+            context.PreventNavigation();
+        }
+        return ValueTask.CompletedTask;
+    }
+
     [JSInvokable]
     public void OnHostViewModeChanged(string? viewMode)
     {
@@ -56,6 +73,7 @@
 
     public async ValueTask DisposeAsync()
     {
+        this._LocationChangingRegistration?.Dispose();
         await this._JSModule.InvokeVoidIfConnectedAsync("unsubscribeHostViewMode");
         await this._JSModule.DisposeAsync();
         this._DotNetRef?.Dispose();
