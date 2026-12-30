@@ -37,7 +37,10 @@
         {
             if (parameter.Type.IsAssignableTo(typeof(EventCallback)))
             {
-                var eventCallback = EventCallback.Factory.Create(this, () => this.EventVoidMonitorHandler(parameter.Name));
+                var eventCallback = EventCallback.Factory.Create(this, async () =>
+                {
+                    await this._JSModule.InvokeVoidAsync("dispatchComponentActionEvent", parameter.Name, "void");
+                });
                 await this.Story.Context.AddOrUpdateArgumentAsync(parameter.Name, eventCallback);
             }
 
@@ -52,38 +55,17 @@
     }
 
     /// <summary>
-    /// Creates a <c>Func&lt;TArgs, Task&gt;</c> delegate that reports an invocation of the event callback to the Actions panel.
-    /// </summary>
-    /// <remarks>
-    /// The delegate is made from a regular method, not from a compiled expression tree, on purpose.
-    /// The method of a compiled expression tree has a hidden leading "Closure" parameter, and Blazor rejects such a method
-    /// as an event handler of a custom event (registered by "Blazor.registerCustomEventType"), because it has more than one parameter.
-    /// </remarks>
-    /// <param name="name">The name of the event callback parameter.</param>
-    internal Func<TArgs, Task> CreateEventTArgMonitorHandler<[DynamicallyAccessedMembers(PublicProperties)] TArgs>(string name)
-    {
-        return eventArgs => this.EventTArgMonitorHandler(name, eventArgs);
-    }
-
-    private EventCallback<TArgs> CreateMonitorCallback<[DynamicallyAccessedMembers(PublicProperties)] TArgs>(string name)
-    {
-        return EventCallback.Factory.Create(this, this.CreateEventTArgMonitorHandler<TArgs>(name));
-    }
-
-    private async Task EventVoidMonitorHandler(string name)
-    {
-        await _JSModule.InvokeVoidAsync("dispatchComponentActionEvent", name, "void");
-    }
-
-    /// <summary>
-    /// Handles a generic event callback invocation by serializing the arguments and dispatching the action event to the Actions panel.
+    /// Creates an event callback that sends its event arguments to the Actions panel.
     /// </summary>
     /// <param name="name">The name of the event callback parameter.</param>
-    /// <param name="eventArgs">The event arguments to serialize and dispatch.</param>
-    internal async Task EventTArgMonitorHandler<[DynamicallyAccessedMembers(PublicProperties)] TArgs>(string name, TArgs eventArgs)
+    internal EventCallback<TArgs> CreateMonitorCallback<[DynamicallyAccessedMembers(PublicProperties)] TArgs>(string name)
     {
-        var json = JsonFallbackSerializer.Serialize(eventArgs);
-        await _JSModule.InvokeVoidAsync("dispatchComponentActionEvent", name, json);
+        // Do not build this handler with a compiled expression tree. Blazor rejects it for custom events, because it has a hidden parameter.
+        return EventCallback.Factory.Create<TArgs>(this, async eventArgs =>
+        {
+            var json = JsonFallbackSerializer.Serialize(eventArgs);
+            await this._JSModule.InvokeVoidAsync("dispatchComponentActionEvent", name, json);
+        });
     }
 
     private static readonly Lazy<MethodInfo> _CreateMonitorCallbackMethod = new(() => typeof(ActionsPanelPreviewDecorator).GetMethod(nameof(CreateMonitorCallback), BindingFlags.NonPublic | BindingFlags.Instance) ?? throw new InvalidOperationException());
