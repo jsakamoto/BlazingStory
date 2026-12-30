@@ -6,13 +6,13 @@ namespace BlazingStory.Addons.BuiltIns.Test.Panel.Actions;
 public class ActionsPanelPreviewDecoratorTest
 {
     [Test]
-    public void CreateEventTArgMonitorHandlerDelegate_MethodHasOnlyEventArgsParameter_Test()
+    public void CreateEventTArgMonitorHandler_MethodHasOnlyEventArgsParameter_Test()
     {
         // Given
         var decorator = new ActionsPanelPreviewDecorator();
 
         // When
-        var handler = decorator.CreateEventTArgMonitorHandlerDelegate(typeof(MouseEventArgs), "OnClick");
+        var handler = decorator.CreateEventTArgMonitorHandler<MouseEventArgs>("OnClick");
 
         // Then
         // Blazor resolves the event args type of a custom event (registered by "Blazor.registerCustomEventType")
