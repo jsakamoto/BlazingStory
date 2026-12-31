@@ -60,4 +60,14 @@ internal class HtmlParserToRenderFragmentTest
         Render("Fish &amp; Chips")
             .Is("Fish &amp; Chips");
     }
+
+    [Test]
+    public void ToRenderFragment_CharacterReferences_AreNotEncodedTwice_Test()
+    {
+        Render("<a href=\"?a=1&amp;b=2\">Fish &amp; Chips</a>")
+            .Is("<a href=\"?a=1&amp;b=2\">Fish &amp; Chips</a>");
+
+        Render("<span><i></i> Fish &amp; Chips &#x8FFD;&#x52A0;</span>")
+            .Is("<span><i></i> Fish &amp; Chips &#x8FFD;&#x52A0;</span>");
+    }
 }

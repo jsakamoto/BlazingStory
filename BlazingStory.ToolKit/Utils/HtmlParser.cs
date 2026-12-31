@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text.RegularExpressions;
 
 namespace BlazingStory.ToolKit.Utils;
@@ -144,11 +145,11 @@ internal static class HtmlParser
         {
             if (match.Groups["name"].Success)
             {
-                attributesDict[match.Groups["name"].Value] = match.Groups["value"].Value;
+                attributesDict[match.Groups["name"].Value] = WebUtility.HtmlDecode(match.Groups["value"].Value);
             }
             else if (match.Groups["nameNoQuotes"].Success)
             {
-                attributesDict[match.Groups["nameNoQuotes"].Value] = match.Groups["valueNoQuotes"].Value;
+                attributesDict[match.Groups["nameNoQuotes"].Value] = WebUtility.HtmlDecode(match.Groups["valueNoQuotes"].Value);
             }
         }
 

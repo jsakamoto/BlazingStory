@@ -81,7 +81,7 @@ internal static class HtmlParserToRenderFragment
         {
             if (!string.IsNullOrEmpty(element.Content))
             {
-                builder.AddContent(sequence++, element.Content);
+                builder.AddMarkupContent(sequence++, element.Content);
             }
 
             return;
@@ -148,7 +148,7 @@ internal static class HtmlParserToRenderFragment
         {
             if (!string.IsNullOrEmpty(element.Content))
             {
-                builder.AddContent(sequence++, element.Content);
+                builder.AddMarkupContent(sequence++, element.Content);
             }
         }
 
