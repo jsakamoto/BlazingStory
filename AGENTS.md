@@ -132,6 +132,7 @@ documents below explain the reasons. Read the matching one before you change the
 | How code in a preview frame knows whether the canvas page or a Docs page shows it (the cascaded `ViewMode?`) | [docs/design/preview-frame-view-mode.md](docs/design/preview-frame-view-mode.md) |
 | Why `BlazingStoryApp`, `StoriesRazorDetector`, and `Stories` avoid re-rendering (`IHandleEvent`, `IsFixed`, `ShouldRender`) | [docs/design/story-rerendering.md](docs/design/story-rerendering.md) |
 | What happens when an addon panel or one row of the Controls panel throws (`RetryErrorBoundary` around each panel, `ErrorBoundary` in `ParameterController`) | [docs/design/addon-panel-errors.md](docs/design/addon-panel-errors.md) |
+| How an addon adds a tab to the settings page, and how the "MCP Server" tab finds its URL (`AddSettingsTab`, addons in the service container of the app) | [docs/design/settings-tabs.md](docs/design/settings-tabs.md) |
 | How a `RenderFragment` argument travels to the preview as HTML text, and why there is an HTML parser (issue #46) | [docs/design/render-fragment-arguments.md](docs/design/render-fragment-arguments.md) |
 | How the build gets axe-core from npm, how to update it, and why there is no bundler | [docs/design/axe-core-package.md](docs/design/axe-core-package.md) |
 | How the `.scss` files are compiled, and how to add a stylesheet | [docs/design/stylesheet-build.md](docs/design/stylesheet-build.md) |
