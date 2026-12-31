@@ -1,3 +1,5 @@
+using BlazingStory.ToolKit.Buttons;
+using BlazingStory.ToolKit.Icons;
 using BlazingStory.ToolKit.Utils;
 using Bunit;
 using Microsoft.AspNetCore.Components;
@@ -124,5 +126,38 @@ internal class HtmlParserToRenderFragmentTest
 
         using var ctx = new BunitContext();
         ctx.Render(fragment(1)).Markup.Is("<b>Fish &amp; Chips</b> 1");
+    }
+
+    [Test]
+    public void ToRenderFragment_ContentOfComponent_IsKept_Test()
+    {
+        Render("<SquareButton>Fish <b>&amp;</b> Chips</SquareButton>")
+            .Is(markup => markup.Contains("Fish <b>&amp;</b> Chips</button>"));
+
+        Render("<SquareButton>\n  <ChildContent><b>Fish</b> &amp; Chips</ChildContent>\n</SquareButton>")
+            .Is(markup => markup.Contains("<b>Fish</b> &amp; Chips</button>"));
+    }
+
+    [Test]
+    public void ToRenderFragment_SelfClosingComponents_Test()
+    {
+        Render("<SvgIcon Type=\"Gear\" /> Add new")
+            .Is(markup => markup.Contains("#icon--gear") && markup.EndsWith("</svg> Add new"));
+
+        Render("<SquareButton><SvgIcon Type=\"Gear\" /> Add new</SquareButton>")
+            .Is(markup => markup.Contains("#icon--gear") && markup.EndsWith("</svg> Add new</button>"));
+    }
+
+    [Test]
+    public void ToRenderFragment_ContentOfComponent_IsNotRecreatedByRerendering_Test()
+    {
+        using var ctx = new BunitContext();
+        var button = ctx.Render("<SquareButton><ChildContent><SvgIcon Type=\"Gear\" /></ChildContent></SquareButton>".ToRenderFragment())
+            .FindComponent<SquareButton>();
+        var icon = button.FindComponent<SvgIcon>().Instance;
+
+        button.Render();
+
+        ReferenceEquals(button.FindComponent<SvgIcon>().Instance, icon).IsTrue();
     }
 }

@@ -20,28 +20,18 @@ internal static class HtmlParserToRenderFragment
     /// </returns>
     internal static RenderFragment ToRenderFragment(this string? internalValue)
     {
-        RenderFragment fragment;
-
-        var tags = HtmlParser.ParseMarkupString(internalValue);
-
-        if (tags is not null && tags.Any())
-        {
-            fragment = builder =>
-            {
-                var sequence = 0;
-                foreach (var tag in tags)
-                {
-                    RenderElement(builder, tag, ref sequence);
-                }
-            };
-        }
-        else
-        {
-            fragment = builder => { builder.AddMarkupContent(0, internalValue); };
-        }
-
-        return fragment;
+        var nodes = HtmlParser.ParseMarkupString(internalValue);
+        return nodes.Count > 0 ? ToRenderFragment(nodes) : builder => builder.AddMarkupContent(0, internalValue);
     }
+
+    private static RenderFragment ToRenderFragment(IEnumerable<HtmlElement> nodes) => builder =>
+    {
+        var sequence = 0;
+        foreach (var node in nodes)
+        {
+            RenderNode(builder, node, ref sequence);
+        }
+    };
 
     /// <summary>
     /// Convert the given string to <see cref="RenderFragment&lt;TValue&gt;" />.
@@ -67,54 +57,40 @@ internal static class HtmlParserToRenderFragment
     }
 
     [SuppressMessage("Trimming", "IL2072:Target parameter argument does not satisfy 'DynamicallyAccessedMembersAttribute' in call to target method. The return value of the source method does not have matching annotations.", Justification = "<Pending>")]
-    private static void RenderElement(RenderTreeBuilder builder, HtmlElement element, ref int sequence)
+    private static void RenderNode(RenderTreeBuilder builder, HtmlElement node, ref int sequence)
     {
         // If there's no tag name, it is a text node, so just render its text
-        if (string.IsNullOrWhiteSpace(element.TagName))
+        if (node.TagName is null)
         {
-            builder.AddMarkupContent(sequence++, element.Text);
+            builder.AddMarkupContent(sequence++, node.Text);
             return;
         }
 
-        var isHtmlTag = element.TagName.IsHtmlTag();
-        var componentType = !isHtmlTag ? ComponentExtensions.FindComponentType(element.TagName) : null;
+        var componentType = node.TagName.IsHtmlTag() ? null :
+            ComponentExtensions.FindComponentType(node.TagName) ?? (node.TagName == nameof(EditForm) ? typeof(EditForm) : null);
 
-        if (isHtmlTag)
+        if (componentType is null)
         {
-            RenderHtmlElement(builder, element, ref sequence);
-        }
-        else if (componentType != null || element.TagName.Equals(nameof(EditForm)))
-        {
-            if (componentType != null)
-            {
-                RenderBlazorComponent(builder, element, componentType, ref sequence);
-            }
-            else
-            {
-                RenderBlazorComponent(builder, element, typeof(EditForm), ref sequence);
-            }
+            RenderHtmlElement(builder, node, node.TagName, ref sequence);
         }
         else
         {
-            RenderHtmlElement(builder, element, ref sequence);
+            RenderBlazorComponent(builder, node, componentType, ref sequence);
         }
     }
 
-    private static void RenderHtmlElement(RenderTreeBuilder builder, HtmlElement element, ref int sequence)
+    private static void RenderHtmlElement(RenderTreeBuilder builder, HtmlElement element, string tagName, ref int sequence)
     {
-        builder.OpenElement(sequence++, element.TagName!);
+        builder.OpenElement(sequence++, tagName);
 
-        if (element.Attributes != null)
+        foreach (var (name, value) in element.Attributes)
         {
-            foreach (var attribute in element.Attributes)
-            {
-                AddAttribute(builder, ref sequence, attribute.Key, attribute.Value);
-            }
+            builder.AddAttribute(sequence++, name, value);
         }
 
         foreach (var node in element.ChildNodes)
         {
-            RenderElement(builder, node, ref sequence);
+            RenderNode(builder, node, ref sequence);
         }
 
         builder.CloseElement();
@@ -124,196 +100,52 @@ internal static class HtmlParserToRenderFragment
     {
         builder.OpenComponent(sequence++, componentType);
 
-        if (element.Attributes != null)
+        foreach (var (name, value) in element.Attributes)
         {
-            var attributes = element.Attributes;
-
-            // Check if componentType is EditForm and add EditContext if so
-            if (componentType == typeof(EditForm) && attributes.TryGetValue(nameof(EditForm.Model), out var model))
+            if (componentType == typeof(EditForm) && name == nameof(EditForm.Model))
             {
-                var editContext = new EditContext(model);
-                builder.AddAttribute(sequence++, nameof(EditContext), editContext);
-
-                // Remove Model attribute from dictionary
-                attributes = attributes.Where(x => x.Key != nameof(EditForm.Model)).ToDictionary(x => x.Key, x => x.Value);
+                builder.AddAttribute(sequence++, nameof(EditContext), new EditContext(value));
             }
-
-            foreach (var attribute in attributes)
+            else
             {
-                if (attribute.Key.Equals("childcontent", StringComparison.OrdinalIgnoreCase) && element.Children is not null && element.Children.Any())
-                {
-                    // Create the RenderFragment
-                    RenderFragment childContent = builder2 =>
-                    {
-                        var childSequence = 0;
-                        foreach (var child in element.Children)
-                        {
-                            RenderElement(builder2, child, ref childSequence);
-                        }
-                    };
-                    builder.AddAttribute(sequence++, "ChildContent", childContent);
-                }
-                else
-                {
-                    AddAttribute(builder, ref sequence, attribute.Key, attribute.Value, componentType);
-                }
+                // Blazor ignores the case of parameter names.
+                var parameterType = componentType.GetProperty(name, BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase)?.PropertyType;
+                builder.AddAttribute(sequence++, name, ConvertAttributeValue(value, parameterType));
             }
         }
 
-        if (element.Children != null && element.Children.Count > 0)
-        {
-            foreach (var child in element.Children)
-            {
-                if (child.TagName != null)
-                {
-                    var property = componentType.GetProperty(child.TagName);
-                    if (property != null)
-                    {
-                        if (property.PropertyType.IsGenericType && property.PropertyType.GetGenericTypeDefinition() == typeof(RenderFragment<>))
-                        {
-                            HandleGenericRenderFragment(builder, ref sequence, child, property, element);
-                        }
-                        else if (property.PropertyType == typeof(RenderFragment))
-                        {
-                            if (child.Children != null && child.Children.Count > 0)
-                            {
-                                var sequenceChild = sequence++;
-                                var sequenceChildContent = sequenceChild;
+        // A child element that has the name of a RenderFragment parameter is the content of that parameter. The rest is the "ChildContent".
+        var slots = element.ChildNodes
+            .Where(node => node.TagName is not null && RenderFragmentKit.IsRenderFragment(componentType.GetProperty(node.TagName)?.PropertyType))
+            .ToArray();
 
-                                // Create the RenderFragment
-                                RenderFragment renderFragment = builderChild =>
-                                {
-                                    foreach (var childChild in child.ChildNodes)
-                                    {
-                                        RenderElement(builderChild, childChild, ref sequenceChild);
-                                    }
-                                };
-                                builder.AddAttribute(sequenceChildContent, child.TagName, renderFragment);
-                            }
-                            else
-                            {
-                                if (!string.IsNullOrWhiteSpace(child.Content))
-                                {
-                                    var childContentRender = child.Content.ToRenderFragment();
-                                    builder.AddAttribute(sequence++, child.TagName, childContentRender);
-                                }
-                            }
-                        }
-                        else
-                        {
-                            RenderElement(builder, child, ref sequence);
-                        }
-                    }
-                    else
-                    {
-                        RenderElement(builder, child, ref sequence);
-                    }
-                }
-                else
-                {
-                    RenderElement(builder, child, ref sequence);
-                }
-            }
-        }
-        else
+        AddFragmentParameter(builder, componentType, "ChildContent", [.. element.ChildNodes.Except(slots)], ref sequence);
+        foreach (var slot in slots)
         {
-            if (!string.IsNullOrWhiteSpace(element.Content))
-            {
-                var childContent = element.Content.ToRenderFragment();
-                builder.AddAttribute(sequence++, "ChildContent", childContent);
-            }
+            AddFragmentParameter(builder, componentType, slot.TagName!, slot.ChildNodes, ref sequence);
         }
 
         builder.CloseComponent();
     }
 
-    private static void HandleGenericRenderFragment(RenderTreeBuilder builder, ref int sequence, HtmlElement child, PropertyInfo property, HtmlElement element)
+    private static void AddFragmentParameter(RenderTreeBuilder builder, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] Type componentType, string name, List<HtmlElement> nodes, ref int sequence)
     {
-        if (string.IsNullOrWhiteSpace(child.TagName))
-        {
-            return;
-        }
+        if (nodes.All(node => node.TagName is null && string.IsNullOrWhiteSpace(node.Text))) return;
 
-        if (property.PropertyType == typeof(RenderFragment<EditContext>))
-        {
-            if (child.Children != null && child.Children.Count > 0 && element.Attributes != null && element.Attributes.TryGetValue("Model", out var model))
-            {
-                var editContext = new EditContext(model);
+        var parameterType = componentType.GetProperty(name)?.PropertyType;
+        if (parameterType is null || !RenderFragmentKit.IsRenderFragment(parameterType)) return;
 
-                RenderFragment<EditContext> renderFragmentEditContext = context =>
-                {
-                    return builderChild =>
-                    {
-                        var sequenceChild = 0;
-                        foreach (var childChild in child.ChildNodes)
-                        {
-                            RenderElement(builderChild, childChild, ref sequenceChild);
-                        }
-                    };
-                };
-
-                var temp = renderFragmentEditContext.Invoke(editContext);
-
-                builder.AddAttribute(sequence++, child.TagName, temp);
-            }
-        }
-        else
-        {
-            var typeOfContext = property.PropertyType.GetGenericArguments()[0];
-            var renderFragment = child.Content?.ToRenderFragment(typeOfContext);
-
-            if (renderFragment != null)
-            {
-                builder.AddAttribute(sequence++, child.TagName, renderFragment);
-            }
-        }
+        var fragment = ToRenderFragment(nodes);
+        builder.AddAttribute(sequence++, name, parameterType == typeof(RenderFragment) ? fragment : ToGenericRenderFragment(fragment, parameterType.GetGenericArguments()[0]));
     }
 
-    private static void AddAttribute(RenderTreeBuilder builder, ref int sequence, string name, string value, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] Type? componentType = null)
+    private static object? ConvertAttributeValue(string value, Type? parameterType)
     {
-        if (componentType != null)
-        {
-            var property = componentType.GetProperty(name);
-
-            if (property != null)
-            {
-                if (TryParseAttributeValue(value, property.PropertyType, out var parsedValue))
-                {
-                    builder.AddAttribute(sequence++, name, parsedValue);
-                }
-                else if (property.PropertyType.IsGenericType && property.PropertyType.GetGenericTypeDefinition() == typeof(RenderFragment<>))
-                {
-                    var typeOfContext = property.PropertyType.GetGenericArguments()[0];
-                    var renderFragment = value?.ToRenderFragment(typeOfContext);
-
-                    if (renderFragment != null)
-                    {
-                        builder.AddAttribute(sequence++, name, renderFragment);
-                    }
-                }
-                else if (property.PropertyType == typeof(RenderFragment))
-                {
-                    var renderFragment = value?.ToRenderFragment();
-
-                    if (renderFragment != null)
-                    {
-                        builder.AddAttribute(sequence++, name, renderFragment);
-                    }
-                }
-                else
-                {
-                    builder.AddAttribute(sequence++, name, value);
-                }
-            }
-            else
-            {
-                builder.AddAttribute(sequence++, name, value);
-            }
-        }
-        else
-        {
-            builder.AddAttribute(sequence++, name, value);
-        }
+        if (parameterType is null) return value;
+        if (TryParseAttributeValue(value, parameterType, out var parsedValue)) return parsedValue;
+        if (parameterType == typeof(RenderFragment)) return value.ToRenderFragment();
+        if (RenderFragmentKit.IsRenderFragment(parameterType)) return value.ToRenderFragment(parameterType.GetGenericArguments()[0]);
+        return value;
     }
 
     /// <summary>

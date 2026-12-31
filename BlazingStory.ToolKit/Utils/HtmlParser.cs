@@ -47,7 +47,7 @@ internal static class HtmlParser
             }
         }
 
-        return root.Children.Count > 0 ? root.ChildNodes : [];
+        return root.ChildNodes.Any(node => node.TagName is not null) ? root.ChildNodes : [];
     }
 }
 
@@ -64,10 +64,4 @@ internal class HtmlElement
 
     /// <summary>The child elements and the text nodes, in the order they were written.</summary>
     public List<HtmlElement> ChildNodes { get; } = [];
-
-    /// <summary>The child elements only.</summary>
-    public List<HtmlElement> Children => [.. this.ChildNodes.Where(node => node.TagName != null)];
-
-    /// <summary>The trimmed text directly inside this element, or null if there is none.</summary>
-    public string? Content => string.Concat(this.ChildNodes.Select(node => node.Text)).Trim() is { Length: > 0 } text ? text : null;
 }
