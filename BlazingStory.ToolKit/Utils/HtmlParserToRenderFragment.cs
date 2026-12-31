@@ -79,11 +79,7 @@ internal static class HtmlParserToRenderFragment
         // If there's no tag name, it is a text node, so just render its text
         if (string.IsNullOrWhiteSpace(element.TagName))
         {
-            if (!string.IsNullOrEmpty(element.Content))
-            {
-                builder.AddMarkupContent(sequence++, element.Content);
-            }
-
+            builder.AddMarkupContent(sequence++, element.Text);
             return;
         }
 
@@ -113,21 +109,7 @@ internal static class HtmlParserToRenderFragment
 
     private static void RenderHtmlElement(RenderTreeBuilder builder, HtmlElement element, ref int sequence)
     {
-        // If there's no tag name, just render the inner HTML or children
-        if (string.IsNullOrWhiteSpace(element.TagName))
-        {
-            if (!string.IsNullOrWhiteSpace(element.Content) && element.Children is not null && element.Children.Any())
-            {
-                foreach (var child in element.Children)
-                {
-                    RenderElement(builder, child, ref sequence);
-                }
-            }
-
-            return;
-        }
-
-        builder.OpenElement(sequence++, element.TagName);
+        builder.OpenElement(sequence++, element.TagName!);
 
         if (element.Attributes != null)
         {
@@ -137,19 +119,9 @@ internal static class HtmlParserToRenderFragment
             }
         }
 
-        if (element.Children is not null && element.Children.Any())
+        foreach (var node in element.ChildNodes)
         {
-            foreach (var child in element.Children)
-            {
-                RenderElement(builder, child, ref sequence);
-            }
-        }
-        else
-        {
-            if (!string.IsNullOrEmpty(element.Content))
-            {
-                builder.AddMarkupContent(sequence++, element.Content);
-            }
+            RenderElement(builder, node, ref sequence);
         }
 
         builder.CloseElement();
@@ -218,7 +190,7 @@ internal static class HtmlParserToRenderFragment
                                 // Create the RenderFragment
                                 RenderFragment renderFragment = builderChild =>
                                 {
-                                    foreach (var childChild in child.Children)
+                                    foreach (var childChild in child.ChildNodes)
                                     {
                                         RenderElement(builderChild, childChild, ref sequenceChild);
                                     }
@@ -280,7 +252,7 @@ internal static class HtmlParserToRenderFragment
                     return builderChild =>
                     {
                         var sequenceChild = 0;
-                        foreach (var childChild in child.Children)
+                        foreach (var childChild in child.ChildNodes)
                         {
                             RenderElement(builderChild, childChild, ref sequenceChild);
                         }

@@ -53,25 +53,14 @@ internal static class HtmlParser
                 var newElement = new HtmlElement
                 {
                     TagName = tagName,
-                    Attributes = attributes,
-                    Children = []
+                    Attributes = attributes
                 };
 
                 if (currentElement != null)
                 {
                     stack.Push(currentElement);
 
-                    currentElement.Children ??= [];
-
-                    // If the text precedes this child element, keep it as a text node to preserve the order of the text and the child elements.
-                    if (IsHtmlElement(currentElement) && currentElement.Children.Count == 0 && !string.IsNullOrWhiteSpace(currentElement.RawContent))
-                    {
-                        currentElement.Children.Add(new HtmlElement { Content = currentElement.RawContent });
-                        currentElement.Content = null;
-                        currentElement.RawContent = null;
-                    }
-
-                    currentElement.Children.Add(newElement);
+                    currentElement.ChildNodes.Add(newElement);
                 }
                 else
                 {
@@ -101,26 +90,8 @@ internal static class HtmlParser
             }
             else if (match.Groups["text"].Success)
             {
-                // Text content
-                if (currentElement != null)
-                {
-                    var text = match.Groups["text"].Value;
-                    if (IsHtmlElement(currentElement) && currentElement.Children is { Count: > 0 })
-                    {
-                        // The text follows a child element, so keep it as a text node to preserve the order of the text and the child elements.
-                        currentElement.Children.Add(new HtmlElement { Content = text });
-                    }
-                    else
-                    {
-                        currentElement.Content += text.Trim();
-                        currentElement.RawContent += text;
-                    }
-                }
-                else
-                {
-                    // The text is at the top level, next to the top level elements.
-                    elements.Add(new HtmlElement { Content = match.Groups["text"].Value });
-                }
+                // Keep the text as a node, so that the order of the text and the elements is preserved.
+                (currentElement?.ChildNodes ?? elements).Add(new HtmlElement { Text = match.Groups["text"].Value });
             }
         }
 
@@ -129,8 +100,6 @@ internal static class HtmlParser
 
         return elements;
     }
-
-    private static bool IsHtmlElement(HtmlElement element) => element.TagName?.IsHtmlTag() == true;
 
     private static Dictionary<string, string>? ParseAttributes(string? attributes)
     {
@@ -164,12 +133,16 @@ internal class HtmlElement
 {
     public string? TagName { get; set; }
     public Dictionary<string, string>? Attributes { get; set; }
-    public string? Content { get; set; }
 
-    /// <summary>
-    /// The text content as it was written, including the leading and trailing white spaces that the <see cref="Content"/> doesn't have.
-    /// </summary>
-    public string? RawContent { get; set; }
+    /// <summary>The text of a text node, as it was written.</summary>
+    public string? Text { get; set; }
 
-    public List<HtmlElement>? Children { get; set; }
+    /// <summary>The child elements and the text nodes, in the order they were written.</summary>
+    public List<HtmlElement> ChildNodes { get; } = [];
+
+    /// <summary>The child elements only.</summary>
+    public List<HtmlElement> Children => [.. this.ChildNodes.Where(node => node.TagName != null)];
+
+    /// <summary>The trimmed text directly inside this element, or null if there is none.</summary>
+    public string? Content => string.Concat(this.ChildNodes.Select(node => node.Text)).Trim() is { Length: > 0 } text ? text : null;
 }

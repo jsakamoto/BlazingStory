@@ -70,4 +70,18 @@ internal class HtmlParserToRenderFragmentTest
         Render("<span><i></i> Fish &amp; Chips &#x8FFD;&#x52A0;</span>")
             .Is("<span><i></i> Fish &amp; Chips &#x8FFD;&#x52A0;</span>");
     }
+
+    [Test]
+    public void ToRenderFragment_SpacesInsideElement_AreKept_Test()
+    {
+        Render("Some<b> bold </b>text")
+            .Is("Some<b> bold </b>text");
+    }
+
+    [Test]
+    public void ToRenderFragment_TextNextToComponent_IsKept_Test()
+    {
+        Render("<SquareButton>Fish &amp; Chips</SquareButton> Add new")
+            .Is(markup => markup.StartsWith("<button ") && markup.EndsWith("Fish &amp; Chips</button> Add new"));
+    }
 }
