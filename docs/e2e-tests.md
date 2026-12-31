@@ -1,0 +1,89 @@
+# E2E Tests
+
+This document explains how to run the end-to-end tests in `Tests/BlazingStory.E2E.Test`, what each of them
+checks, and what to know when you write a new one.
+
+These tests build, run, and publish the fixture apps in `Tests/Fixtures`, and then check them from the outside.
+They find problems that the unit tests cannot see, such as a member that the IL trimmer removed from a
+published app. The `tests` workflow on GitHub does not run them, so run them on your machine.
+
+## How to run them
+
+```
+cd Tests/BlazingStory.E2E.Test
+dotnet test --settings .settings/4-test-workers.runsettings
+```
+
+Keep the `--settings` option, which limits the run to four test workers. By default, NUnit runs as many tests at
+once as there are logical processors. The builds then compete for the CPU, and the `dotnet run` tests fail
+because they wait only 30 seconds for the `Now listening on` output.
+
+A full run takes about 4 to 11 minutes. On the first run, the first test that uses a browser downloads
+Chromium for Playwright.
+
+## What they check
+
+### Tests for many SDKs and target frameworks
+
+- `BuildXmlDocCommentTest` checks that `BlazingStory/Build/BlazingStory.targets` puts the XML
+  documentation comment files (`.xml`) into the build and publish output. This covers the files of the
+  app, of the libraries it refers to, and of the framework. The Docs pages read these files to show
+  the descriptions of components. The test runs for both Blazor WebAssembly and Blazor Server apps.
+  It also checks that the dev server sends the new content of an XML documentation file after an
+  incremental build, even in the compressed response (issue #164).
+- `ReferenceWebAppTest` checks that a Blazor WebAssembly app can refer to a project of the Web SDK, such as
+  a Blazor Web App (issue #171). It builds such an app with each SDK. It also publishes the
+  `BlazingStoryApp4` fixture, only for .NET 11, and checks in a browser that a component of the referenced
+  `BlazorWebApp1` fixture renders with its scoped CSS.
+- `StoryIndexAPITest` publishes a Blazing Story app as Blazor WebAssembly, which trims the IL. Then
+  it checks in a browser that `BlazingStory.getStoryIndex()` returns the story index.
+- `StoryTemplatesTest` builds the `StoryTemplatesLib1` fixture. Its `.stories.razor` files are in
+  folders with unusual names, and some use `@namespace`. The test checks that the assembly has a
+  story template resource for every stories component, and that it does not contain the path of the
+  build folder.
+
+### Tests only for .NET 11
+
+All of these open a Blazor WebAssembly app in a browser. `XmlDocCommentDownloadTest` starts the app with
+`dotnet run`. The others publish it.
+
+- `XmlDocCommentDownloadTest` checks that the Controls panel shows the summary of a parameter, and that the
+  browser downloads only the XML documentation file of the component's assembly. The WebAssembly runtime must
+  not download the other XML documentation files while it starts (issue #172).
+- `AccessibilityPanelTest` checks that the Accessibility panel shows the axe results. One story renders a
+  large table, so its axe result is bigger than 512,000 bytes. It also checks that the results appear when the
+  preview frame is put into the page late, and that a Docs page and a preview frame opened in a new tab do not
+  load axe.
+- `BuiltInLayoutTest` checks that a story shows up with each of the built-in layouts. The trimmer once removed
+  their constructors (issue #170).
+- `CodeHighlightingTest` checks that the code blocks of a Markdown page and the "Show code" view of a Docs page
+  are highlighted. The Markdown page uses languages from both language registries (see
+  [syntax-highlighting.md](design/syntax-highlighting.md)).
+- `ControlsPanelTest` checks the following things.
+  - The date and time editors of the Controls panel send a new value to the story, and clearing a nullable one
+    sends null.
+  - A parameter with `<ArgType Hidden="true">` has no row on the Controls panel of the canvas page and of a
+    Docs page, while its argument still reaches the component.
+  - The arrow keys, F4, Alt+Down, Alt+Up, Enter, and Escape work on the searchable drop-down list of an enum
+    parameter with more than 20 values.
+- `RenderFragmentArgumentTest` checks that a `RenderFragment` argument with a component that injects a service,
+  such as `NavLink`, shows up in the preview, on the Controls panel, and in "Show code" (issue #177).
+- `KeyboardShortcutsPanelTest` opens the keyboard shortcuts page of the settings. It checks that Tab and
+  Shift+Tab move the focus between the key inputs, and that Tab, Shift+Tab, and Escape are not recorded as
+  shortcuts, while another key is.
+- `BrowserHistoryTest` opens stories one after another, and moves back and forward in the browser history. It
+  checks that the manager window and the preview frame always show the same story, also after an argument is
+  edited and after a visit to the Docs page.
+
+## When you write a new test
+
+- **Get a published app from `SharedPublishedApp.GetAsync`.** It publishes each fixture app only once, and all
+  the test classes share it. Publishing takes most of the time of such a test.
+- **Pass `TestFixtureSpace.ConfigureXProcessOptions` to `XProcess.Start` when you start the `dotnet` command.**
+  It removes the environment variables that `dotnet test` and the C# Dev Kit of VS Code set for the test
+  process. With them, a build with an older SDK uses the wrong SDK or fails with `MSB4062` (issue #156).
+- **Adding a stories file to `BlazingStoryApp1` also changes the unit tests.** `StoriesRazorDetectorTest` in
+  `Tests/BlazingStory.Test` expects the exact number of its stories files, and `StoryContainerTypesDetectorTest`
+  expects their exact list.
+- **A Docs page has one preview frame for each story.** So `page.Locator("iframe")` alone can match more than
+  one element there, and Playwright then throws.

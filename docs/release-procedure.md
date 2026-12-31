@@ -129,7 +129,8 @@ of each project below. They can run at the same time.
 - `Tests/BlazingStory.E2E.Test` (add `--settings .settings/4-test-workers.runsettings`)
 - `Tests/BlazingStory.VRTTemplate.Test` (needs Docker)
 
-With all of them at the same time, this takes about 10 minutes. `AGENTS.md` explains the last two.
+With all of them at the same time, this takes about 10 minutes. See [e2e-tests.md](e2e-tests.md) and
+[vrt-project-template.md](vrt-project-template.md) for the last two.
 
 ## 8. When a change is added after the release commit
 

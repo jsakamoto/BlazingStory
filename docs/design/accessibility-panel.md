@@ -111,8 +111,8 @@ be bigger than the 512,000 bytes default limit, issue #159) and then revokes the
 
 ## How to check a change
 
-- Run `AccessibilityPanelTest` in `Tests/BlazingStory.E2E.Test` (see "Running the E2E Tests" in
-  AGENTS.md). It covers a large result, a preview frame that appears late (it delays the
+- Run `AccessibilityPanelTest` in `Tests/BlazingStory.E2E.Test` (see
+  [e2e-tests.md](../e2e-tests.md)). It covers a large result, a preview frame that appears late (it delays the
   `IntersectionObserver` callbacks by 7 seconds), a Docs page, and a frame opened in a new tab.
 - To count scans in a browser with Playwright, do these things.
   - Count `AxeResult` messages with a `message` listener that `addInitScript` adds to the top window.

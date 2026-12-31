@@ -28,7 +28,7 @@ Before December 2026, an exception in any panel stopped the whole app. Issue #15
 
 - **`ErrorBoundary` does not catch an exception thrown by `Dispose` or `DisposeAsync`.** Such an
   exception still stops the app. For example, if the JavaScript module of `ActionsPanel` fails to load,
-  `ActionsPanel.DisposeAsync` tries to use it again and throws. This was found in December 2026 and is
+  `ActionsPanel.DisposeAsync` awaits the failed task and throws. This was found in December 2026 and is
   not fixed yet. When you write a panel, make its `DisposeAsync` safe even when its initialization
   failed.
 
