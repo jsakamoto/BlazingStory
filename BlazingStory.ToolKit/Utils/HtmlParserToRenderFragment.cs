@@ -9,10 +9,6 @@ namespace BlazingStory.ToolKit.Utils;
 
 internal static class HtmlParserToRenderFragment
 {
-    private static readonly Lazy<MethodInfo> AddContentMethod = new(() => typeof(RenderTreeBuilder).GetMethod(nameof(RenderTreeBuilder.AddContent), [typeof(int), typeof(string)]) ?? throw new InvalidOperationException());
-
-    private static readonly Lazy<ParameterExpression> BuilderParam = new(() => Expression.Parameter(typeof(RenderTreeBuilder), "builder"));
-
     /// <summary>
     /// Convert the given string to <see cref="RenderFragment" />.
     /// </summary>
@@ -61,16 +57,13 @@ internal static class HtmlParserToRenderFragment
     /// </returns>
     internal static object ToRenderFragment(this string text, Type argumentType)
     {
-        var addContentCall = Expression.Call(BuilderParam.Value, AddContentMethod.Value, Expression.Constant(0), Expression.Constant(text));
-        var renderFragment = Expression.Lambda(typeof(RenderFragment), addContentCall, BuilderParam.Value);
+        return ToGenericRenderFragment(text.ToRenderFragment(), argumentType);
+    }
 
-        var argParam = Expression.Parameter(argumentType, "arg");
-        var renderFragmentTDelegateType = typeof(RenderFragment<>).MakeGenericType(argumentType);
-        var renderFragmentT = Expression.Lambda(renderFragmentTDelegateType, renderFragment, argParam);
-
-        var result = renderFragmentT.Compile();
-
-        return result;
+    private static object ToGenericRenderFragment(RenderFragment fragment, Type argumentType)
+    {
+        var delegateType = typeof(RenderFragment<>).MakeGenericType(argumentType);
+        return Expression.Lambda(delegateType, Expression.Constant(fragment), Expression.Parameter(argumentType)).Compile();
     }
 
     [SuppressMessage("Trimming", "IL2072:Target parameter argument does not satisfy 'DynamicallyAccessedMembersAttribute' in call to target method. The return value of the source method does not have matching annotations.", Justification = "<Pending>")]

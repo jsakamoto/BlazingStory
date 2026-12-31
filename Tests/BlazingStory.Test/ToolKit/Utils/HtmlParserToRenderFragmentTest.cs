@@ -1,5 +1,6 @@
 using BlazingStory.ToolKit.Utils;
 using Bunit;
+using Microsoft.AspNetCore.Components;
 
 namespace BlazingStory.Test.ToolKit.Utils;
 
@@ -114,5 +115,14 @@ internal class HtmlParserToRenderFragmentTest
     {
         Render("<my-element><b>x</b> y</my-element> z")
             .Is("<my-element><b>x</b> y</my-element> z");
+    }
+
+    [Test]
+    public void ToRenderFragment_Generic_RendersHtml_Test()
+    {
+        var fragment = (RenderFragment<int>)"<b>Fish &amp; Chips</b> 1".ToRenderFragment(typeof(int));
+
+        using var ctx = new BunitContext();
+        ctx.Render(fragment(1)).Markup.Is("<b>Fish &amp; Chips</b> 1");
     }
 }
