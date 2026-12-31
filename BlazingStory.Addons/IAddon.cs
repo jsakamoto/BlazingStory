@@ -1,7 +1,7 @@
 namespace BlazingStory.Addons;
 
 /// <summary>
-/// Represents an addon that can register toolbar content, panels, and preview decorators.
+/// Represents an addon that can register toolbar content, panels, preview decorators, item labels, and settings tabs.
 /// </summary>
 public interface IAddon
 {
