@@ -9,7 +9,11 @@ namespace BlazingStory.E2E.Test.Shared;
 public class TestFixtureSpace : IDisposable
 {
     // "dotnet test" can leak these to the test process, which pins child builds to the parent's SDK regardless of global.json.
-    private static readonly string[] _VariablesToClear = ["MSBuildSDKsPath", "MSBuildExtensionsPath", "MSBUILD_EXE_PATH", "DOTNET_HOST_PATH"];
+    private static readonly string[] _VariablesToClear = [
+        "MSBuildSDKsPath", "MSBuildExtensionsPath", "MSBUILD_EXE_PATH", "DOTNET_HOST_PATH",
+        // The C# Dev Kit of VS Code sets these to import its own targets file, which the SDKs older than .NET 10 cannot load.
+        "CustomAfterMicrosoftCommonTargets", "CustomAfterMicrosoftCommonCrossTargetingTargets",
+        "EnableProjectDataOnBuild", "EnableProjectDataInProjectFolder", "CSDEVKIT_PROJECTDATA_TASKS_ASSEMBLY"];
 
     /// <summary>
     /// Configures the options of a child process that runs the .NET CLI in a fixture project.
