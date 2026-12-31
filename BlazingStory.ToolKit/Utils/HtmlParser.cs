@@ -11,7 +11,8 @@ internal static class HtmlParser
     private static readonly Regex TokenPattern = new(
         @"<(?<tag>\w[\w-]*)(?:\s+(?<name>[\w-]+)(?:=""(?<value>[^""]*)""|='(?<value>[^']*)'|=(?<value>[^>\s]+?)|(?<value>)))*?\s*(?<selfClosing>/)?>" +
         @"|</(?<closingTag>\w[\w-]*)>" +
-        @"|(?<text>[^<]+)");
+        @"|<!--[\s\S]*?-->" +
+        @"|(?<text>[^<]+|<)"); // A "<" that is not a part of a tag or a comment is also text.
 
     /// <summary>
     /// Parse the given HTML string into a list of elements and text nodes. If there is no element in it, returns an empty list.
@@ -41,7 +42,7 @@ internal static class HtmlParser
                 // A closing tag that doesn't match the current element is ignored.
                 if (parent.TagName == match.Groups["closingTag"].Value) openElements.Pop();
             }
-            else
+            else if (match.Groups["text"].Success)
             {
                 parent.ChildNodes.Add(new HtmlElement { Text = match.Groups["text"].Value });
             }

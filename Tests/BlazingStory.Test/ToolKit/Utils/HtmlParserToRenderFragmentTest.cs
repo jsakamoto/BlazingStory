@@ -160,4 +160,18 @@ internal class HtmlParserToRenderFragmentTest
 
         ReferenceEquals(button.FindComponent<SvgIcon>().Instance, icon).IsTrue();
     }
+
+    [Test]
+    public void ToRenderFragment_LessThanSignInText_IsKept_Test()
+    {
+        Render("<p>x</p> 1 < 2")
+            .Is("<p>x</p> 1 < 2");
+    }
+
+    [Test]
+    public void ToRenderFragment_Comments_AreIgnored_Test()
+    {
+        Render("<p>x</p><!-- a <b> note --><b>y</b>")
+            .Is("<p>x</p><b>y</b>");
+    }
 }
