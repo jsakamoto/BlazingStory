@@ -80,6 +80,10 @@ these before you write the same thing again.
   stop the click event in an item to keep a menu open, and do not write the icon markup of an item by
   hand.
 
+To handle keys inside one element, do not add a JavaScript file for it. Make a HotKeys2 context for the
+element with `HotKeys.CreateContext(ElementReference)`. `Select` (BlazingStory.ToolKit) and
+`KeyboardShortcutsPanel` (BlazingStory) do this.
+
 ### IL trimming warnings on reflected types
 
 The libraries set `<IsTrimmable>true</IsTrimmable>`. Some `TypeUtility` methods, such as
@@ -198,6 +202,7 @@ documents below explain the reasons. Read the matching one before you change the
 | How code in a preview frame knows whether the canvas page or a Docs page shows it (the cascaded `ViewMode?`) | [docs/design/preview-frame-view-mode.md](docs/design/preview-frame-view-mode.md) |
 | Why `BlazingStoryApp`, `StoriesRazorDetector`, and `Stories` avoid re-rendering (`IHandleEvent`, `IsFixed`, `ShouldRender`) | [docs/design/story-rerendering.md](docs/design/story-rerendering.md) |
 | What happens when an addon panel or one row of the Controls panel throws (`ErrorBoundary` in `AddOnPanel` and `ParameterController`) | [docs/design/addon-panel-errors.md](docs/design/addon-panel-errors.md) |
+| How the searchable drop-down list of `Select` handles the keyboard (a HotKeys2 context, no JavaScript file) | [docs/design/searchable-select.md](docs/design/searchable-select.md) |
 
 ## Running the E2E Tests
 

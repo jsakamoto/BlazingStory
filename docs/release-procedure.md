@@ -58,11 +58,15 @@ Add a new block for the new version at the top of `RELEASE-NOTES.txt`. Follow th
 
 - Each item starts with a tag. Use `Feature:`, `Fix:`, `Improve:`, or `Obsolete:`.
 - Start the description with a past-tense verb, such as "Resolved" or "Added".
+- Keep each item to one short sentence. When several fixes are about the same feature, combine them into
+  one item with a general description, such as "Resolved several issues where ...". Do not list each symptom.
 - Describe only what package users can see. Leave out internal changes, such as refactoring,
   build system changes, and changes to the test or sample projects.
 - Do not explain the technical cause of a fixed bug.
 - Leave out bugs that were added and fixed between the two releases.
 - Credit outside contributors, for example `(PR #135 contributed by @Kebechet)`.
+  Do this also for a PR that was closed without merging, when a part of it was used. In that case, add
+  the contributor to the commit of that part with a `Co-authored-by` line.
 
 Use `git log --oneline <previous release commit>..HEAD` to find the changes since the previous release.
 The previous release commit is the one whose subject is `v.<previous version> release`.
@@ -100,3 +104,16 @@ This step needs the GitHub CLI (`gh`), because it downloads the agent skills tha
   BlazingStory.ToolKit, BlazingStory.McpServer, and BlazingStory.ProjectTemplates.
 - The `.csproj` files inside the project templates package refer to the new version.
 - The `<releaseNotes>` in the `.nuspec` of each package has the new release notes.
+- The `commit` attribute of `<repository>` in the `.nuspec` is the ID of the release commit, if the release
+  commit already exists. The project templates package does not have this element.
+
+## 7. When a change is added after the release commit
+
+Do this only while the release commit is not pushed and the packages are not published. After that, make
+a new version instead.
+
+1. Commit the change, and put this commit before the release commit. The release commit must stay the last
+   one, because the version tag is put on it and the next release looks for changes after it.
+2. Put the change of `RELEASE-NOTES.txt` into the release commit itself, not into a separate commit.
+3. Delete the `.nupkg` files of this version in `_dist/`, and do steps 5 and 6 again. This is necessary even
+   when only the commits changed, because each package has the ID of the commit that it was built from.
