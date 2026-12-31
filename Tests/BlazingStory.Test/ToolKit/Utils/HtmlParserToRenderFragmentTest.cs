@@ -91,4 +91,28 @@ internal class HtmlParserToRenderFragmentTest
         Render("<span><svg aria-hidden=\"true\"><path stroke-width=\"2\" d=\"M8 1V15\"></path></svg> Add new</span>")
             .Is("<span><svg aria-hidden=\"true\"><path stroke-width=\"2\" d=\"M8 1V15\"></path></svg> Add new</span>");
     }
+
+    [Test]
+    public void ToRenderFragment_VoidElements_DoNotContainFollowingContent_Test()
+    {
+        Render("one<br>two <img src=\"a.png\"> <b>three</b>")
+            .Is("one<br />two <img src=\"a.png\" /> <b>three</b>");
+    }
+
+    [Test]
+    public void ToRenderFragment_AttributesWithoutValue_AreKept_Test()
+    {
+        Render("<b>1</b><button type=\"button\" disabled>Go</button>")
+            .Is("<b>1</b><button type=\"button\" disabled=\"\">Go</button>");
+
+        Render("<SquareButton Disabled>Go</SquareButton>")
+            .Is(markup => markup.StartsWith("<button ") && markup.Contains(" disabled"));
+    }
+
+    [Test]
+    public void ToRenderFragment_TagNamesWithHyphens_AreKept_Test()
+    {
+        Render("<my-element><b>x</b> y</my-element> z")
+            .Is("<my-element><b>x</b> y</my-element> z");
+    }
 }

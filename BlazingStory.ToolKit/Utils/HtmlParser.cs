@@ -5,9 +5,12 @@ namespace BlazingStory.ToolKit.Utils;
 
 internal static class HtmlParser
 {
+    // The HTML elements that never have a closing tag. The names are case-sensitive, so a component such as "Link" is not one of them.
+    private static readonly HashSet<string> VoidElements = ["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"];
+
     private static readonly Regex TokenPattern = new(
-        @"<(?<tag>\w+)(?:\s+(?<name>[\w-]+)=(?:""(?<value>[^""]*)""|'(?<value>[^']*)'|(?<value>[^>\s]+?)))*?\s*(?<selfClosing>/)?>" +
-        @"|</(?<closingTag>\w+)>" +
+        @"<(?<tag>\w[\w-]*)(?:\s+(?<name>[\w-]+)(?:=""(?<value>[^""]*)""|='(?<value>[^']*)'|=(?<value>[^>\s]+?)|(?<value>)))*?\s*(?<selfClosing>/)?>" +
+        @"|</(?<closingTag>\w[\w-]*)>" +
         @"|(?<text>[^<]+)");
 
     /// <summary>
@@ -31,7 +34,7 @@ internal static class HtmlParser
                 }
 
                 parent.ChildNodes.Add(element);
-                if (!match.Groups["selfClosing"].Success) openElements.Push(element);
+                if (!match.Groups["selfClosing"].Success && !VoidElements.Contains(element.TagName)) openElements.Push(element);
             }
             else if (match.Groups["closingTag"].Success)
             {

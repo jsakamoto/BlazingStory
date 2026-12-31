@@ -363,7 +363,7 @@ internal static class HtmlParserToRenderFragment
                 parsedValue = intValue;
                 return true;
             }
-            if (targetType == typeof(bool) && bool.TryParse(value, out var boolValue))
+            if (targetType == typeof(bool) && bool.TryParse(value is "" ? "true" : value, out var boolValue))
             {
                 parsedValue = boolValue;
                 return true;
