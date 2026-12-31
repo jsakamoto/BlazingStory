@@ -132,20 +132,33 @@ internal class ControlsPanelTest
         await Assertions.Expect(input).ToHaveAttributeAsync("aria-expanded", "false");
         await Assertions.Expect(value).ToHaveTextAsync("Value1: Delta");
 
-        foreach (var openKey in new[] { "F4", "Alt+ArrowDown" })
+        foreach (var (openKey, closeKey) in new[] { ("F4", "F4"), ("Alt+ArrowDown", "Alt+ArrowUp") })
         {
-            // When: open the drop-down list with the key, and press it again.
-            await input.PressAsync(openKey);
-            await Assertions.Expect(input).ToHaveAttributeAsync("aria-expanded", "true");
+            // When: open the drop-down list with the key.
             await input.PressAsync(openKey);
 
-            // Then: the list stays open, and the selected option stays active.
+            // Then: the selected option is active.
             await Assertions.Expect(input).ToHaveAttributeAsync("aria-expanded", "true");
             await Assertions.Expect(activeOption).ToHaveTextAsync("Delta");
 
-            await input.PressAsync("Escape");
+            // When: move the active option, and close the list with the key.
+            await input.PressAsync("ArrowDown");
+            await Assertions.Expect(activeOption).ToHaveTextAsync("Epsilon");
+            await input.PressAsync(closeKey);
+
+            // Then: the value does not change.
             await Assertions.Expect(input).ToHaveAttributeAsync("aria-expanded", "false");
+            await Assertions.Expect(value).ToHaveTextAsync("Value1: Delta");
         }
+
+        // When: press Alt+Down twice.
+        await input.PressAsync("Alt+ArrowDown");
+        await Assertions.Expect(input).ToHaveAttributeAsync("aria-expanded", "true");
+        await input.PressAsync("Alt+ArrowDown");
+
+        // Then: the list stays open, and the selected option stays active.
+        await Assertions.Expect(input).ToHaveAttributeAsync("aria-expanded", "true");
+        await Assertions.Expect(activeOption).ToHaveTextAsync("Delta");
     }
 
     [TestCase("story", ".controls-panel")]

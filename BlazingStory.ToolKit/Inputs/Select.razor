@@ -157,8 +157,9 @@ else
                     .Add(Code.ArrowUp, () => this._MoveActiveIndex(-1), options)
                     .Add(Code.Enter, this._SelectActiveOption, options)
                     .Add(Code.Escape, this._CloseDropdown, options)
-                    .Add(Code.F4, this._OpenDropdownByKey, options)
-                    .Add(ModCode.Alt, Code.ArrowDown, this._OpenDropdownByKey, options);
+                    .Add(Code.F4, this._ToggleDropdownByKey, options)
+                    .Add(ModCode.Alt, Code.ArrowDown, this._OpenDropdownByKey, options)
+                    .Add(ModCode.Alt, Code.ArrowUp, this._CloseDropdown, options);
                 this._HotKeysElementId = inputElementId;
             }
         }
@@ -238,6 +239,12 @@ else
         if (_IsDropdownOpen) return;
         this._OpenDropdown();
         this.StateHasChanged();
+    }
+
+    private void _ToggleDropdownByKey()
+    {
+        if (_IsDropdownOpen) this._CloseDropdown();
+        else this._OpenDropdownByKey();
     }
 
     private async ValueTask _SelectActiveOption()
