@@ -4,6 +4,7 @@ using BlazingStory.Addons.BuiltIns.Panel.Controls.ParameterControllers.Controlle
 using BlazingStory.Types;
 using Bunit;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Routing;
 using NSubstitute;
 
 namespace BlazingStory.Addons.BuiltIns.Test.Panel.Controls.ParameterControllers;
@@ -237,6 +238,34 @@ public class ParameterControllerTest
 
         // Then
         cut.Markup.Normalize().Is("<span>-</span>");
+    }
+
+    /// <summary>
+    /// Verifies that the markup of a render fragment is shown even when a component in it injects a service. (issue #177)
+    /// </summary>
+    [TestCase(ControlType.Default)]
+    [TestCase(ControlType.None)]
+    public void ParameterController_RenderMarkup_WhenComponentInRenderFragmentInjectsService(ControlType control)
+    {
+        // Given: NavLink injects NavigationManager.
+        using var ctx = new BunitContext();
+        var parameter = CreateMockParameter(primaryType: typeof(RenderFragment), control: control);
+        RenderFragment value = builder =>
+        {
+            builder.OpenComponent<NavLink>(0);
+            builder.AddAttribute(1, "href", "guide");
+            builder.CloseComponent();
+        };
+
+        // When
+        var cut = ctx.Render<ParameterController>(builder => builder
+            .Add(c => c.Key, "test-key")
+            .Add(c => c.Parameter, parameter)
+            .Add(c => c.Value, value));
+
+        // Then
+        var text = control == ControlType.None ? cut.Find("span").TextContent : cut.Find("textarea").GetAttribute("value");
+        text.Is("<a href=\"guide\"></a>");
     }
 
     /// <summary>

@@ -248,6 +248,9 @@ following things.
   while its argument still reaches the component. It also checks that the arrow keys, F4, Alt+Down,
   Alt+Up, Enter, and Escape work on the searchable drop-down list of an enum parameter with more than
   20 values. This test runs only for .NET 11 with the .NET 11 SDK.
+- `RenderFragmentArgumentTest` opens a story of the published `BlazingStoryApp1` fixture that has `NavLink` in a
+  `RenderFragment` argument. `NavLink` injects a service. It checks that the preview, the Controls panel, and
+  "Show code" show its markup (issue #177). This test runs only for .NET 11 with the .NET 11 SDK.
 - `KeyboardShortcutsPanelTest` opens the keyboard shortcuts page of the settings in the published
   `BlazingStoryApp1` fixture. It checks that Tab and Shift+Tab move the focus between the key inputs,
   and that Tab, Shift+Tab, and Escape are not recorded as shortcuts, while another key is. This test

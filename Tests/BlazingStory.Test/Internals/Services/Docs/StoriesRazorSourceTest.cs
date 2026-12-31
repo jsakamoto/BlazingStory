@@ -6,8 +6,10 @@ using BlazingStory.Test._Fixtures.Components;
 using BlazingStory.Test.Shared._Fixtures.Components;
 using BlazingStory.Types;
 using BlazingStoryApp1.Stories;
+using Bunit;
 using Castle.Core.Internal;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Routing;
 using RazorClassLib1.Components.Button;
 using RazorClassLib1.Components.Rating;
 using static BlazingStory.Test._Fixtures.TestHelper;
@@ -183,6 +185,30 @@ internal class StoriesRazorSourceTest
             "        </Template1>\n" +
             "    </SampleComponent>\n" +
             "</div>\n");
+    }
+
+    [Test]
+    public async Task UpdateSourceTextWithArgument_RenderFragmentWithComponentThatInjectsService_Test()
+    {
+        // Given: NavLink injects NavigationManager.
+        using var ctx = new BunitContext();
+        var story = TestHelper.CreateStory<SampleComponent>();
+        RenderFragment childContent = builder =>
+        {
+            builder.OpenComponent<NavLink>(0);
+            builder.AddAttribute(1, "href", "guide");
+            builder.CloseComponent();
+        };
+        await story.Context.AddOrUpdateArgumentAsync(nameof(SampleComponent.ChildContent), childContent);
+
+        // When
+        var codeText = await StoriesRazorSource.UpdateSourceTextWithArgumentAsync(story, "<SampleComponent @attributes=\"context.Args\" />\n", ctx.Services);
+
+        // Then (issue #177)
+        codeText.Is(
+            "<SampleComponent>\n" +
+            "    <a href=\"guide\"></a>\n" +
+            "</SampleComponent>\n");
     }
 
     [Test]

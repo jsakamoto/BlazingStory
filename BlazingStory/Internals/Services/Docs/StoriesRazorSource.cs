@@ -43,10 +43,12 @@ internal static class StoriesRazorSource
     {
         public readonly IEnumerable<IComponentParameter> Parameters;
         public readonly string ComponentTagPattern;
-        public UpdateSourceContext(IEnumerable<IComponentParameter> parameters, string componentTagPattern)
+        public readonly IServiceProvider? Services;
+        public UpdateSourceContext(IEnumerable<IComponentParameter> parameters, string componentTagPattern, IServiceProvider? services)
         {
             this.Parameters = parameters;
             this.ComponentTagPattern = componentTagPattern;
+            this.Services = services;
         }
 
         public bool IsRenderFragmentParam(string paramName)
@@ -60,11 +62,12 @@ internal static class StoriesRazorSource
     /// </summary>
     /// <param name="story">The story to update the source code.</param>
     /// <param name="codeText">The source code of the story to update.</param>
+    /// <param name="services">The service provider of the app, for the components in the render fragments of the arguments.</param>
     /// <returns></returns>
-    internal static async ValueTask<string> UpdateSourceTextWithArgumentAsync(IStory story, string codeText)
+    internal static async ValueTask<string> UpdateSourceTextWithArgumentAsync(IStory story, string codeText, IServiceProvider? services = null)
     {
         var componentTagPattern = CreateComponentTagPattern(story);
-        var context = new UpdateSourceContext(story.Context.Parameters, componentTagPattern);
+        var context = new UpdateSourceContext(story.Context.Parameters, componentTagPattern, services);
         return await UpdateSourceTextWithArgumentAsync(context, codeText, story.Context.Args, hasAtAttributeOnce: false);
     }
 
@@ -216,7 +219,7 @@ internal static class StoriesRazorSource
         {
             if (renderFragmentKeys.Contains(arg.Key)) continue;
 
-            var text = await RenderFragmentKit.TryToMarkupStringAsync(arg.Value);
+            var text = await RenderFragmentKit.TryToMarkupStringAsync(arg.Value, services: context.Services);
 
             if (arg.Key == "ChildContent" && renderFragmentArgs.Length == 1)
             {

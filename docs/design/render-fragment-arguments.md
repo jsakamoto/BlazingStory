@@ -47,6 +47,10 @@ that comes from a `RenderFragment` with or without the parser.
   its child elements, and the text next to an icon was lost (issue #46).
 - **Void elements, such as `<br>`, have no closing tag.** Their names are case-sensitive in `HtmlParser`, because
   `<Link>` can be a component.
+- **Pass the service provider of the app to `RenderFragmentKit`.** A component in the `RenderFragment` can inject a
+  service. `NavLink` injects `NavigationManager`, for example. Without the services of the app, `HtmlRenderer`
+  throws, and the story does not open (issue #177). Use an injected `IServiceProvider`, not the cascaded one,
+  which has only the services of Blazing Story.
 - **Each `RenderFragment` counts its sequence numbers from 0 in its own local variable.** An older version
   shared the counter with the outer builder, so the numbers changed on every render. Blazor then threw away
   the components in the content and made them again.
@@ -61,9 +65,10 @@ These were checked in December 2026.
 
 - **The markup loses its event handlers.** The preview gets only the HTML, so an `@onclick` inside the
   `RenderFragment` of a story does nothing.
-- **A component that injects a service throws.** `RenderFragmentKit` gives an empty service provider to
-  `HtmlRenderer`. When the `RenderFragment` of a story has such a component, `ToMarkupStringAsync` throws an
-  `InvalidOperationException`.
+- **An exception in the `RenderFragment` stops the page.** When a component in it throws, the preview stays empty,
+  and the page shows "An unhandled error has occurred".
+- **The components also run in the manager window.** The preview, the Controls panel, and "Show code" each render
+  the `RenderFragment` to HTML. So a component in it runs several times, with the real services of the app.
 - **`RenderFragment<T>` is rendered with the default value of `T`.** The preview shows this one result for every
   item. If `T` is a class, the context is `null`, and a fragment that reads its members throws.
 - **An attribute name with a colon, such as `xlink:href`, is not read.** The start tag then becomes text. The

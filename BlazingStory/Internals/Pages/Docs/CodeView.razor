@@ -1,6 +1,7 @@
 @using BlazingStory.ToolKit.Views
 @implements IAsyncDisposable
 @inject IJSRuntime JSRuntime
+@inject IServiceProvider AppServices
 
 <div class="@CssClass("code-view", new { this.Visible })" inert="@(!this.Visible)">
     <div class="code-view-inner">
@@ -60,7 +61,7 @@
     {
         if (this.Story == null || this._SourceCodeTextTask == null) return;
         this._CodeText = await this._SourceCodeTextTask;
-        this._CodeText = await StoriesRazorSource.UpdateSourceTextWithArgumentAsync(this.Story, this._CodeText);
+        this._CodeText = await StoriesRazorSource.UpdateSourceTextWithArgumentAsync(this.Story, this._CodeText, this.AppServices);
     }
 
     private async Task OnClickCopyButton()

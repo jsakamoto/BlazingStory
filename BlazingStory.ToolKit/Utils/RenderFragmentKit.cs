@@ -14,16 +14,18 @@ namespace BlazingStory.ToolKit.Utils;
 /// </summary>
 public static class RenderFragmentKit
 {
+    private static readonly IServiceProvider _EmptyServices = new ServiceCollection().BuildServiceProvider();
+
     /// <summary>
     /// Get the string content what is the given <see cref="RenderFragment" /> renders.
     /// </summary>
     /// <param name="fragment">RenderFragment to get the string content.</param>
+    /// <param name="services">The service provider of the app. Without it, a component in the fragment cannot inject any services.</param>
     /// <returns>The string content what is the given <see cref="RenderFragment" /> renders.</returns>
     [SuppressMessage("Usage", "BL0006:Do not use RenderTree types", Justification = "<Pending>")]
-    public static async ValueTask<string> ToMarkupStringAsync(this RenderFragment fragment)
+    public static async ValueTask<string> ToMarkupStringAsync(this RenderFragment fragment, IServiceProvider? services = null)
     {
-        await using var services = new ServiceCollection().BuildServiceProvider();
-        await using var htmlRenderer = new HtmlRenderer(services, NullLoggerFactory.Instance);
+        await using var htmlRenderer = new HtmlRenderer(services ?? _EmptyServices, NullLoggerFactory.Instance);
 
         var result = await htmlRenderer.Dispatcher.InvokeAsync(async () =>
         {
@@ -38,15 +40,15 @@ public static class RenderFragmentKit
     }
 
     [UnconditionalSuppressMessage("Trimming", "IL2060")]
-    public static async ValueTask<string> TryToMarkupStringAsync(object? value, Func<object?, string>? fallback = null)
+    public static async ValueTask<string> TryToMarkupStringAsync(object? value, Func<object?, string>? fallback = null, IServiceProvider? services = null)
     {
         if (value is string str) return str;
-        if (value is RenderFragment renderFragment) return await renderFragment.ToMarkupStringAsync();
+        if (value is RenderFragment renderFragment) return await renderFragment.ToMarkupStringAsync(services);
         if (value?.GetType().IsGenericTypeOf(typeof(RenderFragment<>)) == true)
         {
             var typeOfContext = value.GetType().GetGenericArguments().First();
             var toMarkupStringAsyncMethod = RenderFragmentKit.ToMarkupStringAsyncT.Value.MakeGenericMethod(typeOfContext);
-            var result = toMarkupStringAsyncMethod.Invoke(null, [value]);
+            var result = toMarkupStringAsyncMethod.Invoke(null, [value, services]);
             if (result is ValueTask<string> taskResult) return await taskResult;
         }
 
@@ -57,13 +59,14 @@ public static class RenderFragmentKit
     /// Get the string content what is the given <see cref="RenderFragment&lt;TValue&gt;" /> renders.
     /// </summary>
     /// <param name="renderFragment">The <see cref="RenderFragment&lt;TValue&gt;" /> to get the string content.</param>
+    /// <param name="services">The service provider of the app. Without it, a component in the fragment cannot inject any services.</param>
     /// <returns>The string content what is the given <see cref="RenderFragment&lt;TValue&gt;" /> renders.</returns>
-    public static async ValueTask<string?> ToMarkupStringAsync<TContext>(this RenderFragment<TContext>? renderFragment)
+    public static async ValueTask<string?> ToMarkupStringAsync<TContext>(this RenderFragment<TContext>? renderFragment, IServiceProvider? services = null)
     {
         var innerRenderFragment = renderFragment?.Invoke(default!);
         if (innerRenderFragment is null) return string.Empty;
 
-        return await innerRenderFragment.ToMarkupStringAsync();
+        return await innerRenderFragment.ToMarkupStringAsync(services);
     }
 
     private static readonly Lazy<MethodInfo> ToMarkupStringAsyncT = new(() => typeof(RenderFragmentKit)

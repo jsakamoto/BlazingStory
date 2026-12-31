@@ -1,7 +1,10 @@
 using BlazingStory.Internals.Components.Layouts;
 using BlazingStory.Internals.Pages.Docs;
 using BlazingStory.Test._Fixtures;
+using BlazingStory.Test.Shared._Fixtures.Components;
 using Bunit;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
 using NSubstitute;
@@ -64,6 +67,29 @@ internal class StoryPreviewTest
         // The button reads the URL from the PreviewFrame through @ref, so it must not lag one render behind.
         var link = cut.Find("a[title='Open canvas in new tab']");
         link.GetAttribute("href").Is("./iframe.html?viewMode=story&id=examples-button--primary&args=Text:Hello&globals=");
+    }
+
+    [Test]
+    public async Task Render_RenderFragmentArgWithComponentThatInjectsService_Test()
+    {
+        // Given: NavLink injects NavigationManager.
+        using var ctx = CreateContext();
+        var story = TestHelper.CreateStory<SampleComponent>(title: "Examples/Sample", name: "Default");
+        RenderFragment childContent = builder =>
+        {
+            builder.OpenComponent<NavLink>(0);
+            builder.CloseComponent();
+        };
+        await story.Context.AddOrUpdateArgumentAsync(nameof(SampleComponent.ChildContent), childContent);
+
+        // When
+        var cut = ctx.Render<StoryPreview>(parameters => parameters
+            .Add(p => p.Story, story)
+            .Add(p => p.EnableZoom, true));
+
+        // Then: the URL has "<a></a>". (issue #177)
+        var link = cut.Find("a[title='Open canvas in new tab']");
+        link.GetAttribute("href").Is("./iframe.html?viewMode=story&id=examples-sample--default&args=ChildContent:%253Ca%253E%253C%252Fa%253E&globals=");
     }
 
     [Test]
