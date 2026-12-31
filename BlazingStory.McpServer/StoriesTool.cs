@@ -109,7 +109,9 @@ internal class StoriesTool
         var container = storiesStore.StoryContainers.FirstOrDefault(c => c.TargetComponentType.Name == componentName);
         if (container is null) throw new McpException($"Component '{componentName}' not found or has no stories.");
 
-        var projectionTasks = container.Stories.Select(async (BlazingStory.Internals.Models.Story s) =>
+        // One by one, because the components in the stories share the scoped services.
+        var stories = new List<ComponentStory>();
+        foreach (var s in container.Stories)
         {
             var originalCodeText = await StoriesRazorSource.GetSourceCodeAsync(s);
             var transformedCodeText = await StoriesRazorSource.UpdateSourceTextWithArgumentAsync(s, originalCodeText, scope.ServiceProvider);
@@ -117,18 +119,15 @@ internal class StoriesTool
             var description = await CustomStaticHtmlRenderer.RenderToHtmlStringAsync(s.Description, scope.ServiceProvider);
             description = string.Join('\n', description.Split('\n').Select(line => line.Trim(' ', '\t', '\n')));
 
-            return new ComponentStory
+            stories.Add(new
             (
                 s.Name,
                 s.Title,
                 Description: description,
                 CodeSnippet: transformedCodeText,
                 Tags: s.Tags
-            );
-        }).ToArray();
-
-        await Task.WhenAll(projectionTasks);
-        var stories = projectionTasks.Select(t => t.Result);
+            ));
+        }
 
         return new(stories);
     }
