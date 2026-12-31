@@ -84,4 +84,11 @@ internal class HtmlParserToRenderFragmentTest
         Render("<SquareButton>Fish &amp; Chips</SquareButton> Add new")
             .Is(markup => markup.StartsWith("<button ") && markup.EndsWith("Fish &amp; Chips</button> Add new"));
     }
+
+    [Test]
+    public void ToRenderFragment_AttributeNamesWithHyphens_AreKept_Test()
+    {
+        Render("<span><svg aria-hidden=\"true\"><path stroke-width=\"2\" d=\"M8 1V15\"></path></svg> Add new</span>")
+            .Is("<span><svg aria-hidden=\"true\"><path stroke-width=\"2\" d=\"M8 1V15\"></path></svg> Add new</span>");
+    }
 }

@@ -6,7 +6,7 @@ namespace BlazingStory.ToolKit.Utils;
 internal static class HtmlParser
 {
     private static readonly Regex TokenPattern = new(
-        @"<(?<tag>\w+)(?:\s+(?<name>\w+)=(?:""(?<value>[^""]*)""|'(?<value>[^']*)'|(?<value>[^>\s]+?)))*?\s*(?<selfClosing>/)?>" +
+        @"<(?<tag>\w+)(?:\s+(?<name>[\w-]+)=(?:""(?<value>[^""]*)""|'(?<value>[^']*)'|(?<value>[^>\s]+?)))*?\s*(?<selfClosing>/)?>" +
         @"|</(?<closingTag>\w+)>" +
         @"|(?<text>[^<]+)");
 
