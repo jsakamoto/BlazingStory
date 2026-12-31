@@ -66,6 +66,8 @@ internal class StoriesToolTest
         // The code snippet is the story's markup with the story's arguments applied.
         warning.CodeSnippet.Contains("<AlertBox").IsTrue();
         warning.CodeSnippet.Contains("Warning").IsTrue();
+        // A component in the content can inject a service. (issue #177)
+        warning.CodeSnippet.Contains("<a href=\"guide\">Read the guide</a>").IsTrue();
 
         // A story inherits the tags of its component, and "!" removes an inherited one.
         stories.Single(s => s.Name == "Info").Tags.Is("beta");

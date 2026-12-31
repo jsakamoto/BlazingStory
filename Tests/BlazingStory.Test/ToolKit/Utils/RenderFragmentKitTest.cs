@@ -1,5 +1,7 @@
 using BlazingStory.ToolKit.Utils;
+using Bunit;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Routing;
 
 namespace BlazingStory.Test.ToolKit.Utils;
 
@@ -122,5 +124,23 @@ public class RenderFragmentKitTest
 
         // Then
         str.Is("<div class=\"active\">Conditional content</div>");
+    }
+
+    [Test]
+    public async Task TryToMarkupStringAsync_ComponentThatInjectsService_Test()
+    {
+        // Given: NavLink injects NavigationManager.
+        using var ctx = new BunitContext();
+        RenderFragment renderFragment = builder =>
+        {
+            builder.OpenComponent<NavLink>(0);
+            builder.AddAttribute(1, "href", "guide");
+            builder.CloseComponent();
+        };
+        RenderFragment<int> genericRenderFragment = _ => renderFragment;
+
+        // When, Then (issue #177)
+        (await RenderFragmentKit.TryToMarkupStringAsync(renderFragment, services: ctx.Services)).Is("<a href=\"guide\"></a>");
+        (await RenderFragmentKit.TryToMarkupStringAsync(genericRenderFragment, services: ctx.Services)).Is("<a href=\"guide\"></a>");
     }
 }

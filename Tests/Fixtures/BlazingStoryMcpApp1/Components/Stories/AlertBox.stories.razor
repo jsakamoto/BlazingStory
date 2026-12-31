@@ -23,7 +23,7 @@
         <Arguments>
             <Arg For="_ => _.Title" Value="@("Careful")" />
             <Arg For="_ => _.Severity" Value="AlertSeverity.Warning" />
-            <Arg For="_ => _.ChildContent" Value="_AlertContent" />
+            <Arg For="_ => _.ChildContent" Value="_AlertContentWithLink" />
         </Arguments>
         <Template>
             <AlertBox @attributes="context.Args" />
@@ -34,4 +34,7 @@
 @code
 {
     private RenderFragment _AlertContent = @<text>Something happened.</text>;
+
+    // NavLink injects a service, NavigationManager.
+    private RenderFragment _AlertContentWithLink = @<NavLink href="guide">Read the guide</NavLink>;
 }

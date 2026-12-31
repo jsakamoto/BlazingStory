@@ -2,6 +2,7 @@
 @using System.Globalization
 @implements IAsyncDisposable
 @inject IJSRuntime JSRuntime
+@inject IServiceProvider AppServices
 
 <IntersectionView @ref="_IntersectionView"
                   class="preview-frame"
@@ -141,7 +142,7 @@
                 }
             }
             return ToFormattedString(value);
-        });
+        }, services: this.AppServices);
     }
 
     internal async ValueTask ReloadAsync()

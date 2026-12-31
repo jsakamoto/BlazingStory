@@ -55,7 +55,8 @@
         this._PrevValue = this.Value;
     }
 
-    [return: DynamicallyAccessedMembers(PublicConstructors | PublicMethods | PublicProperties)]
+    // Public members are not enough. "@inject" makes a private property, and the trimmer would remove its setter.
+    [return: DynamicallyAccessedMembers(All)]
     private Type GetParameterControllerType()
     {
         if (this.Parameter.Control is ControlType.None) return typeof(NoneParameterController);

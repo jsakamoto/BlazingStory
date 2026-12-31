@@ -112,7 +112,7 @@ internal class StoriesTool
         var projectionTasks = container.Stories.Select(async (BlazingStory.Internals.Models.Story s) =>
         {
             var originalCodeText = await StoriesRazorSource.GetSourceCodeAsync(s);
-            var transformedCodeText = await StoriesRazorSource.UpdateSourceTextWithArgumentAsync(s, originalCodeText);
+            var transformedCodeText = await StoriesRazorSource.UpdateSourceTextWithArgumentAsync(s, originalCodeText, scope.ServiceProvider);
 
             var description = await CustomStaticHtmlRenderer.RenderToHtmlStringAsync(s.Description, scope.ServiceProvider);
             description = string.Join('\n', description.Split('\n').Select(line => line.Trim(' ', '\t', '\n')));

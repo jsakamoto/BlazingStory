@@ -2,6 +2,7 @@
 @using BlazingStory.ToolKit.Utils
 
 @inherits ParameterControllerBase
+@inject IServiceProvider AppServices
 
 <span>@this._ValueText</span>
 
@@ -15,7 +16,7 @@
         this._ValueText = this.Context.Value switch
         {
             null or Unknown => "-",
-            var value when RenderFragmentKit.IsRenderFragment(value) => WebUtility.HtmlDecode(await RenderFragmentKit.TryToMarkupStringAsync(value)),
+            var value when RenderFragmentKit.IsRenderFragment(value) => WebUtility.HtmlDecode(await RenderFragmentKit.TryToMarkupStringAsync(value, services: this.AppServices)),
             Delegate => "-",
             var value => value.ToString() ?? "-"
         };
