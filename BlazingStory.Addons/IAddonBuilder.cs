@@ -6,7 +6,7 @@ using static System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes;
 namespace BlazingStory.Addons;
 
 /// <summary>
-/// Provides methods for registering addon components such as toolbar content, panels, preview decorators, and item labels.
+/// Provides methods for registering addon components such as toolbar content, panels, preview decorators, item labels, and settings tabs.
 /// </summary>
 public interface IAddonBuilder
 {
@@ -36,4 +36,13 @@ public interface IAddonBuilder
     /// <param name="match">A predicate that determines whether this label is rendered for a given item and location.</param>
     void AddItemLabel<[DynamicallyAccessedMembers(All)] TItemLabelComponent>(int order, Func<INavigationItem, ItemLabelLocation, bool> match)
         where TItemLabelComponent : IComponent, IItemLabel;
+
+    /// <summary>
+    /// Registers a component shown as a tab of the settings page, and adds a menu item that opens it to the settings menu of the sidebar.
+    /// </summary>
+    /// <param name="order">The display order of the tab relative to other registered tabs. The built-in tabs always come first.</param>
+    /// <param name="name">The name of the tab in the URL. For example, "mytab" is shown at "?path=/settings/mytab". It must be different from the names of the other tabs, including "about", "release-notes", and "shortcuts".</param>
+    /// <param name="caption">The text of the tab and of the menu item.</param>
+    void AddSettingsTab<[DynamicallyAccessedMembers(All)] TSettingsTabComponent>(int order, string name, string caption)
+        where TSettingsTabComponent : IComponent;
 }

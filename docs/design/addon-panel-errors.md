@@ -1,8 +1,8 @@
 # Errors in Addon Panels
 
 This document explains what happens when an addon panel throws an exception. Read it before you change
-`RetryErrorBoundary.razor`, `AddOnPanel.razor`, or `DocsPage.razor` in `BlazingStory/Internals`, or the
-`ErrorBoundary` in `ParameterController.razor`.
+`RetryErrorBoundary.razor`, `AddOnPanel.razor`, `DocsPage.razor`, or `SettingsPage.razor` in
+`BlazingStory/Internals`, or the `ErrorBoundary` in `ParameterController.razor`.
 
 ## How it works
 
@@ -21,6 +21,10 @@ stops. The rest of the app keeps working.
 - When the story changes on the canvas page, a stopped panel gets another chance, because `AddOnPanel`
   passes the story as `RecoverKey`. `DocsPage` does not need `RecoverKey`. The element around its panels
   has the path of the first story as `@key`, so another Docs page gets new panels.
+
+`SettingsPage.razor` wraps the content of the active settings tab in the same way, because an addon can add a
+settings tab too. It passes the route as `RecoverKey`, so a stopped tab gets another chance when the user opens
+it again.
 
 Before December 2026, an exception in any panel stopped the whole app. Issue #157 was one such case.
 

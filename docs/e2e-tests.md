@@ -71,6 +71,8 @@ All of these open a Blazor WebAssembly app in a browser. `XmlDocCommentDownloadT
 - `KeyboardShortcutsPanelTest` opens the keyboard shortcuts page of the settings. It checks that Tab and
   Shift+Tab move the focus between the key inputs, and that Tab, Shift+Tab, and Escape are not recorded as
   shortcuts, while another key is.
+- `SettingsTabTest` opens a settings tab that an addon adds from the settings menu of the sidebar. The tab component
+  injects a service, so this also finds a problem of the IL trimming.
 - `BrowserHistoryTest` opens stories one after another, and moves back and forward in the browser history. It
   checks that the manager window and the preview frame always show the same story, also after an argument is
   edited and after a visit to the Docs page.

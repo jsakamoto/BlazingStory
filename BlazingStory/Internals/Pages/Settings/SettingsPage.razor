@@ -1,12 +1,13 @@
+@using BlazingStory.Addons.Internals
 @using BlazingStory.Internals.Pages.Settings.Panels;
 @inject NavigationManager NavigationManager
 
 <ToolBar>
     <TabButtonGroup>
-        @foreach (var panel in _SettingsPanels)
+        @foreach (var tab in this._Tabs)
         {
-            <TabButton @key="panel.Caption" OnClick="() => this.OnClickTabButton(panel.Route)" Active="this.IsActive(panel.Route)">
-                @panel.Caption
+            <TabButton @key="tab" OnClick="() => this.OnClickTabButton(tab)" Active="this.IsActive(tab)">
+                @tab.Caption
             </TabButton>
         }
     </TabButtonGroup>
@@ -20,7 +21,15 @@
 <div class="settings-page-panel">
     <div class="viewport">
         <div>
-            <QueryRouteView Routes="_SettingsPanels.Select(r => r.Route)" />
+            @* An exception in a settings tab must not stop the whole app. *@
+            <RetryErrorBoundary RecoverKey="this.RouteData">
+                <ChildContent>
+                    <QueryRouteView Routes="this._Routes" />
+                </ChildContent>
+                <ErrorContent>
+                    <span>This page stopped because of an error.</span>
+                </ErrorContent>
+            </RetryErrorBoundary>
         </div>
     </div>
 </div>
@@ -33,21 +42,31 @@
     [CascadingParameter]
     internal IServiceProvider Services { get; init; } = default!;
 
-    private static readonly (string Caption, QueryRoute Route)[] _SettingsPanels = new (string, QueryRoute)[]
-    {
-        ("About",              new("*", "about",         typeof(AboutPanel))),
-        ("Release notes",      new("*", "release-notes", typeof(ReleaseNotesPanel))),
-        ("Keyboard shortcuts", new("*", "shortcuts",     typeof(KeyboardShortcutsPanel))),
-    };
+    private static readonly SettingsTabDescriptor[] _BuiltInTabs =
+    [
+        new(0, "about", "About", typeof(AboutPanel)),
+        new(0, "release-notes", "Release notes", typeof(ReleaseNotesPanel)),
+        new(0, "shortcuts", "Keyboard shortcuts", typeof(KeyboardShortcutsPanel)),
+    ];
 
-    private void OnClickTabButton(QueryRoute route)
+    private SettingsTabDescriptor[] _Tabs = [];
+
+    private QueryRoute[] _Routes = [];
+
+    protected override void OnInitialized()
     {
-        this.NavigationManager.NavigateTo($"./?path=/settings/{route.Parameter}");
+        this._Tabs = [.. _BuiltInTabs, .. this.Services.GetRequiredService<AddonManager>().GetSettingsTabs()];
+        this._Routes = [.. this._Tabs.Select(tab => new QueryRoute("*", tab.Name, tab.ComponentType))];
     }
 
-    private bool IsActive(QueryRoute route)
+    private void OnClickTabButton(SettingsTabDescriptor tab)
     {
-        return route.Parameter == this.RouteData?.Parameter;
+        this.NavigationManager.NavigateTo(tab.GetNavigationUrl());
+    }
+
+    private bool IsActive(SettingsTabDescriptor tab)
+    {
+        return tab.Name == this.RouteData?.Parameter;
     }
 
     private void OnClickCloseButton()

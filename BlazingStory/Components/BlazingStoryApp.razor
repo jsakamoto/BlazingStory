@@ -231,6 +231,9 @@
         var addonStore = new BlazingStory.Addons.Internals.AddonStore();
         this.ConfigureAddons(addonStore);
 
+        // A package such as BlazingStory.McpServer registers its addon in the service container of the app.
+        foreach (var addon in this.GlobalServices.GetServices<IAddon>()) addonStore.Add(addon);
+
         var serviceCollection = new ServiceCollection();
         this.ConfigureServices(serviceCollection);
 

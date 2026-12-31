@@ -31,6 +31,8 @@ http://localhost:5277/mcp/blazingstory
 
 The server uses HTTP transport with the Streamable HTTP protocol.
 
+You can also find this URL on the **MCP Server** page. Open it from the settings menu (the gear icon) of the sidebar.
+
 ### Setup in your project
 
 Add the MCP server NuGet package and wire it up in `Program.cs`:

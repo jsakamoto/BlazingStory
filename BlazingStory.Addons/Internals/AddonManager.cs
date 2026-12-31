@@ -6,7 +6,7 @@ using static System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes;
 namespace BlazingStory.Addons.Internals;
 
 /// <summary>
-/// Manages the registration and retrieval of addon toolbar content, panels, preview decorators, and item labels.
+/// Manages the registration and retrieval of addon toolbar content, panels, preview decorators, item labels, and settings tabs.
 /// </summary>
 internal class AddonManager : IAddonBuilder, IDisposable
 {
@@ -17,6 +17,8 @@ internal class AddonManager : IAddonBuilder, IDisposable
     private readonly List<PreviewDecoratorDescriptor> _previewDecorators = [];
 
     private readonly List<ItemLabelDescriptor> _itemLabels = [];
+
+    private readonly List<SettingsTabDescriptor> _settingsTabs = [];
 
     internal event EventHandler? GlobalArgumentsChanged;
 
@@ -57,6 +59,11 @@ internal class AddonManager : IAddonBuilder, IDisposable
         // Keep the list sorted by order, and keep the registration order for the same order.
         var index = this._itemLabels.FindLastIndex(x => x.Order <= order) + 1;
         this._itemLabels.Insert(index, new ItemLabelDescriptor(order, match, typeof(TItemLabelComponent)));
+    }
+
+    void IAddonBuilder.AddSettingsTab<[DynamicallyAccessedMembers(All)] TSettingsTabComponent>(int order, string name, string caption)
+    {
+        this._settingsTabs.Add(new SettingsTabDescriptor(order, name, caption, typeof(TSettingsTabComponent)));
     }
 
     /// <summary>
@@ -105,6 +112,14 @@ internal class AddonManager : IAddonBuilder, IDisposable
     internal IEnumerable<PreviewDecoratorDescriptor> GetPreviewDecorators()
     {
         return this._previewDecorators;
+    }
+
+    /// <summary>
+    /// Returns the registered settings tab descriptors, ordered by <c>Order</c>.
+    /// </summary>
+    internal IEnumerable<SettingsTabDescriptor> GetSettingsTabs()
+    {
+        return this._settingsTabs.OrderBy(x => x.Order);
     }
 
     private void OnGlobalArgumentsChanged(object? sender, EventArgs args)
