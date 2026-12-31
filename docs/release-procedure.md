@@ -52,6 +52,10 @@ curl -s https://api.nuget.org/v3-flatcontainer/microsoft.aspnetcore.components.w
 Update them in the same files as step 2, plus `ProjectTemplate/Content/BlazingStoryWasm/Server/StoryWasmApp.1.Server.csproj`.
 Always do this step when the project template is updated, so that new projects start with the latest patches.
 
+Also update the NuGet packages of the test projects (`Tests/*/*.csproj`, not the fixtures) to the latest stable
+versions, so that step 7 runs with them. This is not a part of the release itself, so commit it separately,
+before the release commit.
+
 ## 4. Write the release notes
 
 Add a new block for the new version at the top of `RELEASE-NOTES.txt`. Follow the format of the existing entries.
@@ -74,6 +78,10 @@ The previous release commit is the one whose subject is `v.<previous version> re
 The release notes are embedded in every NuGet package, so finish this step before step 5.
 
 ## 5. Build the NuGet packages
+
+If the user asked for commits, make the release commit before this step. Each package has the ID of the commit
+that it was built from. The first build after step 1 changes the `VersionInfo.cs` files, so build
+`BlazingStory.slnx` once before the release commit, and include them in it.
 
 Build each package project in the Release configuration. Each one produces its `.nupkg` in `_dist/`
 (`GeneratePackageOnBuild` is enabled for Release builds).
@@ -107,7 +115,23 @@ This step needs the GitHub CLI (`gh`), because it downloads the agent skills tha
 - The `commit` attribute of `<repository>` in the `.nuspec` is the ID of the release commit, if the release
   commit already exists. The project templates package does not have this element.
 
-## 7. When a change is added after the release commit
+## 7. Run all the tests
+
+Run all the tests before you push anything to GitHub or publish the packages. The `tests` workflow on GitHub
+does not run the E2E tests and the tests of the VRT project template, so this is the only time they run.
+
+Build `BlazingStory.slnx` in the Debug configuration first, and then run `dotnet test --no-build` in the folder
+of each project below. They can run at the same time.
+
+- `Tests/BlazingStory.Test`
+- `Tests/BlazingStory.Addons.BuiltIns.Test`
+- `Tests/BlazingStory.McpServer.Test`
+- `Tests/BlazingStory.E2E.Test` (add `--settings .settings/4-test-workers.runsettings`)
+- `Tests/BlazingStory.VRTTemplate.Test` (needs Docker)
+
+With all of them at the same time, this takes about 10 minutes. `AGENTS.md` explains the last two.
+
+## 8. When a change is added after the release commit
 
 Do this only while the release commit is not pushed and the packages are not published. After that, make
 a new version instead.
@@ -115,5 +139,5 @@ a new version instead.
 1. Commit the change, and put this commit before the release commit. The release commit must stay the last
    one, because the version tag is put on it and the next release looks for changes after it.
 2. Put the change of `RELEASE-NOTES.txt` into the release commit itself, not into a separate commit.
-3. Delete the `.nupkg` files of this version in `_dist/`, and do steps 5 and 6 again. This is necessary even
+3. Delete the `.nupkg` files of this version in `_dist/`, and do steps 5 to 7 again. This is necessary even
    when only the commits changed, because each package has the ID of the commit that it was built from.

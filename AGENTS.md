@@ -202,6 +202,7 @@ documents below explain the reasons. Read the matching one before you change the
 | How code in a preview frame knows whether the canvas page or a Docs page shows it (the cascaded `ViewMode?`) | [docs/design/preview-frame-view-mode.md](docs/design/preview-frame-view-mode.md) |
 | Why `BlazingStoryApp`, `StoriesRazorDetector`, and `Stories` avoid re-rendering (`IHandleEvent`, `IsFixed`, `ShouldRender`) | [docs/design/story-rerendering.md](docs/design/story-rerendering.md) |
 | What happens when an addon panel or one row of the Controls panel throws (`ErrorBoundary` in `AddOnPanel` and `ParameterController`) | [docs/design/addon-panel-errors.md](docs/design/addon-panel-errors.md) |
+| How a `RenderFragment` argument travels to the preview as HTML text, and why there is an HTML parser (issue #46) | [docs/design/render-fragment-arguments.md](docs/design/render-fragment-arguments.md) |
 | How the searchable drop-down list of `Select` handles the keyboard (a HotKeys2 context, no JavaScript file) | [docs/design/searchable-select.md](docs/design/searchable-select.md) |
 
 ## Running the E2E Tests
@@ -255,6 +256,10 @@ following things.
   back and forward in the browser history. It checks that the manager window and the preview frame always
   show the same story, also after an argument is edited and after a visit to the Docs page. This test runs
   only for .NET 11 with the .NET 11 SDK.
+
+When a test starts the `dotnet` command, pass `TestFixtureSpace.ConfigureXProcessOptions` to `XProcess.Start`.
+It removes the environment variables that `dotnet test` and the C# Dev Kit of VS Code set for the test process.
+With them, a build with an older SDK uses the wrong SDK or fails with `MSB4062` (issue #156).
 
 By default, NUnit runs as many tests at once as there are logical processors.
 The builds then compete for the CPU, and the `dotnet run` tests fail because they wait only 30 seconds
