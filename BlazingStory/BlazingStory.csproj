@@ -71,6 +71,7 @@
     <InternalsVisibleTo Include="BlazingStory.Test.Shared" />
     <InternalsVisibleTo Include="BlazingStory.Addons.BuiltIns.Test" />
     <InternalsVisibleTo Include="BlazingStory.McpServer" />
+    <InternalsVisibleTo Include="BlazingStory.McpServer.Test" />
     <InternalsVisibleTo Include="BlazingStory.Stories" />
   </ItemGroup>
 

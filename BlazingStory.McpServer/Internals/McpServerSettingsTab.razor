@@ -1,0 +1,93 @@
+@inject EndpointDataSource EndpointDataSource
+@inject NavigationManager NavigationManager
+
+<PageTitle>MCP Server - @this.BlazingStoryApp?.Title</PageTitle>
+
+@* Scoped CSS does not reach this page, because the index page of the app does not link the CSS bundle. *@
+<style>
+    .settings-mcp-server-tab .mcp-server-url {
+        position: relative;
+        margin: 20px 0;
+        padding: 20px 80px 20px 20px;
+        background-color: var(--bs-code-back-color);
+    }
+
+        .settings-mcp-server-tab .mcp-server-url pre {
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        .settings-mcp-server-tab .mcp-server-url .copy-button {
+            color: var(--bs-code-copy-text-color);
+            background-color: var(--bs-code-copy-back-color);
+        }
+</style>
+
+<div class="settings-mcp-server-tab">
+
+    <header>MCP Server</header>
+
+    <p>
+        This app has an MCP (Model Context Protocol) server. AI agents can use it to read about the components, stories, and custom pages of this app.
+    </p>
+
+    @if (this._McpServerUrl is not null)
+    {
+        <p>Add this URL to your AI agent as an HTTP MCP server.</p>
+
+        <div class="mcp-server-url">
+            <CodeBlock CodeText="@this._McpServerUrl" Language="text" />
+            <CornerButton Class="copy-button" OnClick="this.OnClickCopyButtonAsync">
+                @(this._Copied ? "Copied" : "Copy")
+            </CornerButton>
+        </div>
+    }
+    else
+    {
+        <p>The MCP server is not available yet. Call <code>app.MapBlazingStoryMcp()</code> in the <code>Program.cs</code> of this app.</p>
+    }
+
+    <SquareButton Href="https://blazingstory.github.io/docs/mcp-server-feature" Target="_blank">
+        <SvgIcon Type="SvgIconType.Document" />
+        Documentation
+    </SquareButton>
+
+</div>
+
+@code
+{
+    [CascadingParameter]
+    internal IServiceProvider? Services { get; init; }
+
+    [CascadingParameter]
+    internal BlazingStoryApp? BlazingStoryApp { get; init; }
+
+    private string? _McpServerUrl;
+
+    private bool _Copied;
+
+    protected override void OnInitialized()
+    {
+        var path = this.EndpointDataSource.Endpoints
+            .OfType<RouteEndpoint>()
+            .FirstOrDefault(endpoint => endpoint.Metadata.GetMetadata<McpEndpointMarker>() is not null)
+            ?.RoutePattern.RawText;
+
+        // Without the leading slash, the path base of the app stays in the URL.
+        if (path is not null) this._McpServerUrl = this.NavigationManager.ToAbsoluteUri(path.Trim('/')).ToString();
+    }
+
+    private async Task OnClickCopyButtonAsync()
+    {
+        if (this._McpServerUrl is null || this.Services is null) return;
+
+        // The browser has no clipboard on a plain HTTP page other than localhost, and that must not stop the page.
+        try { await this.Services.GetRequiredService<HelperScript>().CopyTextToClipboardAsync(this._McpServerUrl); }
+        catch (JSException) { return; }
+        this._Copied = true;
+        this.StateHasChanged();
+
+        await Task.Delay(1500);
+        this._Copied = false;
+    }
+}
