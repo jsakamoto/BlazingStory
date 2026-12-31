@@ -16,5 +16,11 @@ internal class AddonStore : IAddonStore
         return this;
     }
 
+    /// <summary>
+    /// Stores the given addon instance.
+    /// </summary>
+    /// <param name="addon">The addon to store.</param>
+    internal void Add(IAddon addon) => this._addon.Add(addon);
+
     internal IEnumerable<IAddon> GetAddons() => this._addon;
 }

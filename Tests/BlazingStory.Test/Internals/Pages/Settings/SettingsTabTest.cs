@@ -9,6 +9,7 @@ using BlazingStory.Test._Fixtures;
 using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
+using Microsoft.AspNetCore.Components.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
 using NSubstitute;
@@ -31,6 +32,11 @@ internal class SettingsTabTest
     private class ThrowingTab : ComponentBase
     {
         protected override void OnInitialized() => throw new InvalidOperationException("Broken tab.");
+    }
+
+    private class TestAddon : IAddon
+    {
+        public void Initialize(IAddonBuilder builder) => builder.AddSettingsTab<TestTab1>(order: 0, "tab1", "Tab 1");
     }
 
     private static ValueTask<IJSObjectReference> CreateJSObject()
@@ -146,5 +152,27 @@ internal class SettingsTabTest
         // Then
         host.Services.GetRequiredService<NavigationManager>().Uri.Is("http://localhost/?path=/settings/tab2");
         cut.WaitForState(() => cut.FindAll(".popup-menu-body").Count == 0);
+    }
+
+    [Test]
+    public async Task BlazingStoryApp_InitializesAddonsInAppServices_Test()
+    {
+        // Given
+        await using var ctx = new BunitContext();
+        var jsRuntime = Substitute.For<IJSRuntime>();
+        jsRuntime.InvokeAsync<IJSObjectReference>(default!, default).ReturnsForAnyArgs(_ => CreateJSObject());
+        ctx.Services.AddScoped(_ => jsRuntime);
+        ctx.ComponentFactories.AddStub<Router>();
+        ctx.Services.AddTransient<IAddon, TestAddon>();
+        AddonManager? addonManager = null;
+
+        // When
+        ctx.Render<BlazingStoryApp>(p => p
+            .Add(x => x.Assemblies, [])
+            .Add(x => x.OnInitialize, builder => builder.Services.AddScoped(_ => addonManager = new AddonManager())));
+
+        // Then
+        addonManager.IsNotNull();
+        addonManager!.GetSettingsTabs().Select(tab => tab.Name).Is("tab1");
     }
 }
