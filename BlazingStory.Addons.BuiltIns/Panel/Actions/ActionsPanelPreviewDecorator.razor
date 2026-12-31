@@ -58,7 +58,7 @@
     /// Creates an event callback that sends its event arguments to the Actions panel.
     /// </summary>
     /// <param name="name">The name of the event callback parameter.</param>
-    internal EventCallback<TArgs> CreateMonitorCallback<[DynamicallyAccessedMembers(PublicProperties)] TArgs>(string name)
+    private EventCallback<TArgs> CreateMonitorCallback<[DynamicallyAccessedMembers(PublicProperties)] TArgs>(string name)
     {
         // Do not build this handler with a compiled expression tree. Blazor rejects it for custom events, because it has a hidden parameter.
         return EventCallback.Factory.Create<TArgs>(this, async eventArgs =>
