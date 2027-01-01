@@ -35,5 +35,5 @@ internal class SettingsTabDescriptor
     /// <summary>
     /// Returns the URL that opens this tab.
     /// </summary>
-    internal string GetNavigationUrl() => $"./?path=/settings/{this.Name}";
+    internal string GetNavigationUrl() => $"./?path=/settings/{Uri.EscapeDataString(this.Name)}";
 }

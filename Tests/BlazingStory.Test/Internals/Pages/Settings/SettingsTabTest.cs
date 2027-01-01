@@ -101,6 +101,25 @@ internal class SettingsTabTest
     }
 
     [Test]
+    public async Task SettingsPage_TabNameHasReservedCharacter_OpensTab_Test()
+    {
+        // Given
+        await using var host = CreateHost();
+        IAddonBuilder addons = host.Services.GetRequiredService<AddonManager>();
+        addons.AddSettingsTab<TestTab1>(order: 400, "team&ops", "Team & Ops");
+        var cut = RenderSettingsPage(host, "tab2");
+
+        // When
+        cut.FindAll(".tab-button").Single(tab => tab.TextContent.Trim() == "Team & Ops").Click();
+
+        // Then
+        var uri = new Uri(host.Services.GetRequiredService<NavigationManager>().Uri);
+        cut.Render(p => p.Add(x => x.Value, new QueryRouteData(uri, queryName: "path")).AddChildContent<SettingsPage>());
+        cut.FindAll(".tab-button.active").Select(tab => tab.TextContent.Trim()).Is("Team & Ops");
+        cut.Find(".settings-page-panel").TextContent.Trim().Is("Content of tab 1.");
+    }
+
+    [Test]
     public async Task SettingsPage_TabThrows_OtherTabsStillWork_Test()
     {
         // Given
