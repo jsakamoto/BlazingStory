@@ -1,3 +1,8 @@
+v.1.0.0-preview.109
+- Feature: Added `AddSettingsTab`, which lets an addon add its own tab to the settings page.
+- Feature: Added an "MCP Server" settings tab that shows the URL of the MCP server.
+- Fix: Resolved an issue where a story did not open when its `RenderFragment` argument contained a component such as `NavLink`. (Issue #177)
+
 v.1.0.0-preview.108
 - Improve: Added F4 and Alt+Up as keys to close the searchable drop-down list of the Controls panel. (Issue #110, PR #148 contributed by @WimVdSElia)
 - Fix: Resolved an issue where custom events threw an exception and did not show up in the Actions panel. (Issue #136, PR #146 contributed by @WimVdSElia)
