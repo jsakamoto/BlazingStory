@@ -29,8 +29,13 @@
     <None Include="..\README.md" Visible="false" Pack="true" PackagePath="\" />
   </ItemGroup>
 
-  <ItemGroup>
-    <PackageReference Include="ModelContextProtocol.AspNetCore" Version="2.4.0" />
+  <!-- ModelContextProtocol.AspNetCore 2.5.0 and later do not support .NET 8 and .NET 9. -->
+  <ItemGroup Condition=" $([MSBuild]::VersionLessThan($([MSBuild]::GetTargetFrameworkVersion('$(TargetFramework)')), '10.0')) ">
+    <PackageReference Include="ModelContextProtocol.AspNetCore" Version="2.4.1" />
+  </ItemGroup>
+
+  <ItemGroup Condition=" $([MSBuild]::VersionGreaterThanOrEquals($([MSBuild]::GetTargetFrameworkVersion('$(TargetFramework)')), '10.0')) ">
+    <PackageReference Include="ModelContextProtocol.AspNetCore" Version="2.5.0" />
   </ItemGroup>
 
   <ItemGroup>
