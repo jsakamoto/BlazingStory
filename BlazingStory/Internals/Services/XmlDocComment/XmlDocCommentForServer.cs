@@ -17,16 +17,10 @@ internal class XmlDocCommentForServer : XmlDocCommentBase
 
     protected override ValueTask<XDocument?> GetXmlDocCommentXDocAsync(Type type)
     {
-        var assemblyName = type.Assembly.GetName().Name;
-        if (string.IsNullOrEmpty(assemblyName)) return ValueTask.FromResult(default(XDocument));
-
         try
         {
-            var baseDir = AppDomain.CurrentDomain.BaseDirectory;
-            var xdocPath = Path.Combine(baseDir, assemblyName + ".xml");
-            var xdocComment = XDocument.Load(xdocPath);
-
-            return ValueTask.FromResult<XDocument?>(xdocComment);
+            var xdocPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, type.Assembly.GetName().Name + ".xml");
+            return ValueTask.FromResult<XDocument?>(XDocument.Load(xdocPath));
         }
         catch (Exception ex)
         {

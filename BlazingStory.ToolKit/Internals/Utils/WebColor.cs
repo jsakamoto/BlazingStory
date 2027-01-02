@@ -35,7 +35,7 @@ internal class WebColor
 
     internal readonly string HSLAText;
 
-    internal string NormalizedHexText => $"#{Num2Hex(this.R)}{Num2Hex(this.G)}{Num2Hex(this.B)}";
+    internal string NormalizedHexText => BuildHexText(this.R, this.G, this.B, 1.0);
 
     private WebColor(double r, double g, double b, double h, double s, double l, double a, string alphaText, string hexOrNameText, string rgbaText, string hslaText)
     {
@@ -52,7 +52,7 @@ internal class WebColor
         this.HSLAText = hslaText;
     }
 
-    private static string Num2Hex(double n) => ((byte)Math.Min(Math.Round(n), 255)).ToString("x2");
+    private static byte ToByte(double n) => (byte)Math.Min(Math.Round(n), 255);
 
     internal static (WebColor? color, Type type) Parse(string? colorText, string? originalColorText = null)
     {
@@ -127,15 +127,12 @@ internal class WebColor
 
     private static string BuildHexText(double r, double g, double b, double a)
     {
-        return (a == 1.0) ?
-            $"#{Num2Hex(r)}{Num2Hex(g)}{Num2Hex(b)}" :
-            $"#{Num2Hex(r)}{Num2Hex(g)}{Num2Hex(b)}{Num2Hex(255 * a)}";
+        return $"#{ToByte(r):x2}{ToByte(g):x2}{ToByte(b):x2}" + (a == 1.0 ? "" : $"{ToByte(255 * a):x2}");
     }
 
     private static string BuildRGBAText(double r, double g, double b, string alphaText)
     {
-        static byte num2byte(double n) => ((byte)Math.Min(Math.Round(n), 255));
-        return $"rgba({num2byte(r)}, {num2byte(g)}, {num2byte(b)}, {alphaText})";
+        return $"rgba({ToByte(r)}, {ToByte(g)}, {ToByte(b)}, {alphaText})";
     }
 
     private static string BuildHSLAText(double h, double s, double l, string alhpaText)
@@ -169,12 +166,11 @@ internal class WebColor
         h /= 360.0;
         s /= 100.0;
         l /= 100.0;
-        static byte toByte(double n) => (byte)Math.Min(Math.Round(255 * n), 255);
 
         // https://www.programmingalgorithms.com/algorithm/hsl-to-rgb/
         if (s == 0)
         {
-            var n = toByte(l);
+            var n = ToByte(255 * l);
             return (n, n, n);
         }
         else
@@ -193,9 +189,9 @@ internal class WebColor
             }
 
             return (
-                toByte(hueToRGB(v1, v2, h + (1.0f / 3))),
-                toByte(hueToRGB(v1, v2, h)),
-                toByte(hueToRGB(v1, v2, h - (1.0f / 3)))
+                ToByte(255 * hueToRGB(v1, v2, h + (1.0f / 3))),
+                ToByte(255 * hueToRGB(v1, v2, h)),
+                ToByte(255 * hueToRGB(v1, v2, h - (1.0f / 3)))
             );
         }
     }

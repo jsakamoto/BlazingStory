@@ -23,8 +23,8 @@ internal class CustomPageContainer
     /// <param name="customPageRazorDescriptor">A descriptor of a type of Custom Razor component and its <see cref="CustomPageAttribute"/>.</param>
     public CustomPageContainer(CustomPageRazorDescriptor customPageRazorDescriptor)
     {
-        this.CustomPageRazorDescriptor = customPageRazorDescriptor ?? throw new ArgumentNullException(nameof(customPageRazorDescriptor));
-        this.Title = this.CustomPageRazorDescriptor.CustomPageAttribute.Title ?? throw new ArgumentNullException(nameof(customPageRazorDescriptor)); ;
+        this.CustomPageRazorDescriptor = customPageRazorDescriptor;
+        this.Title = this.CustomPageRazorDescriptor.CustomPageAttribute.Title!;
         this.NavigationPath = Services.Navigation.NavigationPath.Create(this.Title);
     }
 

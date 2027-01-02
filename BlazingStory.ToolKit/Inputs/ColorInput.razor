@@ -93,12 +93,7 @@
         if (_CurrentColor != null)
         {
             this._CurrentColorType = currentType;
-            args.Value = currentType switch
-            {
-                WebColor.Type.RGBA => this._CurrentColor.RGBAText,
-                WebColor.Type.HSLA => this._CurrentColor.HSLAText,
-                _ => this._CurrentColor.HexOrNameText
-            };
+            args.Value = GetColorText(this._CurrentColor, currentType);
         }
         this.Value = args.Value as string;
         await this.OnInput.InvokeAsync(args);
@@ -106,26 +101,24 @@
 
     private async Task OnClickExchangeIcon()
     {
-        if (this._CurrentColor != null)
+        if (this._CurrentColor == null) return;
+
+        this._CurrentColorType = this._CurrentColorType switch
         {
-            switch (this._CurrentColorType)
-            {
-                case WebColor.Type.RGBA:
-                    this._CurrentColorType = WebColor.Type.HSLA;
-                    this.Value = _CurrentColor.HSLAText;
-                    break;
-                case WebColor.Type.HSLA:
-                    this._CurrentColorType = WebColor.Type.Hex;
-                    this.Value = _CurrentColor.HexOrNameText;
-                    break;
-                default:
-                    this._CurrentColorType = WebColor.Type.RGBA;
-                    this.Value = _CurrentColor.RGBAText;
-                    break;
-            }
-            await this.OnInput.InvokeAsync(new() { Value = this.Value });
-        }
+            WebColor.Type.RGBA => WebColor.Type.HSLA,
+            WebColor.Type.HSLA => WebColor.Type.Hex,
+            _ => WebColor.Type.RGBA
+        };
+        this.Value = GetColorText(this._CurrentColor, this._CurrentColorType);
+        await this.OnInput.InvokeAsync(new() { Value = this.Value });
     }
+
+    private static string GetColorText(WebColor color, WebColor.Type type) => type switch
+    {
+        WebColor.Type.RGBA => color.RGBAText,
+        WebColor.Type.HSLA => color.HSLAText,
+        _ => color.HexOrNameText
+    };
 
     public async ValueTask DisposeAsync()
     {

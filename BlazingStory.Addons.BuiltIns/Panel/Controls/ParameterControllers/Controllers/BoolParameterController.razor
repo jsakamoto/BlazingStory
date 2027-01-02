@@ -11,7 +11,7 @@
     protected override void OnParametersSet()
     {
         base.OnParametersSet();
-        this._BoolValue = bool.TryParse(this.Context.Value?.ToString(), out var n) ? n : this._BoolValue;
+        this._BoolValue = this.Context.Value as bool? ?? this._BoolValue;
     }
 
     private async Task OnChangeBoolValue()

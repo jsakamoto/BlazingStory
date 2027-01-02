@@ -220,11 +220,8 @@
 
     protected override void OnInitialized()
     {
-        var injectedStoriesStore = this.GlobalServices.GetService<StoriesStore>();
-        if (injectedStoriesStore is not null) this._StoriesStore = injectedStoriesStore;
-
-        var injectedCustomPageStore = this.GlobalServices.GetService<CustomPageStore>();
-        if (injectedCustomPageStore is not null) this._CustomPageStore = injectedCustomPageStore;
+        this._StoriesStore = this.GlobalServices.GetService<StoriesStore>() ?? this._StoriesStore;
+        this._CustomPageStore = this.GlobalServices.GetService<CustomPageStore>() ?? this._CustomPageStore;
 
         CustomPageRazorDetector.DetectAndRegisterToStore(Assemblies, _CustomPageStore);
 
@@ -319,8 +316,7 @@
         if (!firstRender) return;
         this._firstRendered = true;
 
-        if (this._ServiceScope is null) throw new InvalidOperationException("The service provider is not initialized.");
-        this._BlazingStoryAPIRef = DotNetObjectReference.Create(new BlazingStoryAPI(this._ServiceScope.Value.ServiceProvider));
+        this._BlazingStoryAPIRef = DotNetObjectReference.Create(new BlazingStoryAPI(this._ServiceScope!.Value.ServiceProvider));
         this.JSRuntime.InvokeVoidAsync("BlazingStory._attachAPIRef", this._BlazingStoryAPIRef).AndLogException(this.Logger);
 
         await this.UpdatePrefersColorSchemeAsync();
@@ -343,26 +339,14 @@
 
     private async ValueTask UpdatePrefersColorSchemeAsync()
     {
-        if (!this._ServiceScope.HasValue) throw new InvalidOperationException("The service provider is not initialized.");
+        if (this.AvailableColorSchemes != AvailableColorSchemes.Both)
+        {
+            this._PrefersColorScheme = this.AvailableColorSchemes == AvailableColorSchemes.Dark ? "dark" : "light";
+            return;
+        }
 
-        if (this.AvailableColorSchemes == AvailableColorSchemes.Both)
-        {
-            var colorScheme = await JSRuntime.GetLocalStorageItemAsync("ColorScheme", defaultValue: "system");
-            if (colorScheme != "dark" && colorScheme != "light")
-            {
-                colorScheme = await this._JSModule.InvokeAsync<string>("getPrefersColorScheme");
-            }
-            this._PrefersColorScheme = colorScheme;
-        }
-        else
-        {
-            this._PrefersColorScheme = this.AvailableColorSchemes switch
-            {
-                AvailableColorSchemes.Light => "light",
-                AvailableColorSchemes.Dark => "dark",
-                _ => throw new InvalidOperationException($"The {nameof(this.AvailableColorSchemes)} is invalid."),
-            };
-        }
+        var colorScheme = await this.JSRuntime.GetLocalStorageItemAsync("ColorScheme", defaultValue: "system");
+        this._PrefersColorScheme = colorScheme is "dark" or "light" ? colorScheme : await this._JSModule.InvokeAsync<string>("getPrefersColorScheme");
     }
 
     [JSInvokable, EditorBrowsable(EditorBrowsableState.Never)]
@@ -378,6 +362,6 @@
         this._RefThis.Dispose();
         await this._JSModule.DisposeAsync();
         if (this._ServiceScope.HasValue) await _ServiceScope.Value.DisposeAsync();
-        if (this._BlazingStoryAPIRef is not null) this._BlazingStoryAPIRef.Dispose();
+        this._BlazingStoryAPIRef?.Dispose();
     }
 }

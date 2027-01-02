@@ -35,7 +35,7 @@
 
         foreach (var parameter in this.Story.Context.Parameters)
         {
-            if (parameter.Type.IsAssignableTo(typeof(EventCallback)))
+            if (parameter.Type == typeof(EventCallback))
             {
                 var eventCallback = EventCallback.Factory.Create(this, async () =>
                 {
@@ -44,7 +44,7 @@
                 await this.Story.Context.AddOrUpdateArgumentAsync(parameter.Name, eventCallback);
             }
 
-            else if (parameter.Type.IsGenericType && parameter.Type.GetGenericTypeDefinition() == typeof(EventCallback<>))
+            else if (parameter.Type.IsGenericTypeOf(typeof(EventCallback<>)))
             {
 #pragma warning disable IL2060
                 var createMonitorCallback = _CreateMonitorCallbackMethod.Value.MakeGenericMethod(parameter.Type.GenericTypeArguments);

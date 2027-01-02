@@ -151,11 +151,7 @@ typeof(ReleaseNoteToken))]
             return JsonSerializer.Deserialize<ReleaseNotesPage>(json, _JsonSerializerOptions)
                 ?? throw new InvalidDataException("The release notes page JSON is empty.");
         }
-        catch (HttpRequestException e) when (e.StatusCode == HttpStatusCode.NotFound && pageIndex != 0)
-        {
-            return await LoadPageAsync(0);
-        }
-        catch (FileNotFoundException) when (pageIndex != 0)
+        catch (Exception e) when (pageIndex != 0 && e is FileNotFoundException or HttpRequestException { StatusCode: HttpStatusCode.NotFound })
         {
             return await LoadPageAsync(0);
         }

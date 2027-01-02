@@ -39,18 +39,8 @@ internal static class StoriesRazorSource
         return ValueTask.FromResult(template ?? "");
     }
 
-    internal class UpdateSourceContext
+    internal record UpdateSourceContext(IEnumerable<IComponentParameter> Parameters, string ComponentTagPattern, IServiceProvider? Services)
     {
-        public readonly IEnumerable<IComponentParameter> Parameters;
-        public readonly string ComponentTagPattern;
-        public readonly IServiceProvider? Services;
-        public UpdateSourceContext(IEnumerable<IComponentParameter> parameters, string componentTagPattern, IServiceProvider? services)
-        {
-            this.Parameters = parameters;
-            this.ComponentTagPattern = componentTagPattern;
-            this.Services = services;
-        }
-
         public bool IsRenderFragmentParam(string paramName)
         {
             return this.Parameters.TryGetByName(paramName, out var paramInfo) && RenderFragmentKit.IsRenderFragment(paramInfo.Type);
@@ -74,35 +64,12 @@ internal static class StoriesRazorSource
     private static string CreateComponentTagPattern(IStory story)
     {
         var fullName = story.ComponentType.FullName ?? "";
-        var typeParamsIndex = fullName.IndexOf('`');
-        var componentTypeName = typeParamsIndex == -1 ? fullName : fullName.Substring(0, typeParamsIndex);
-        var componentTypeNameFragments = componentTypeName.Split('.');
-        var componentTagCandidates = componentTypeNameFragments
-            .Reverse()
-            .Aggregate(seed: new List<string>(), (list, fragment) =>
-            {
-                list.Add(list.Any() ? fragment + "\\." + list.Last() : fragment); return list;
-            });
+        var fragments = fullName.Split('`')[0].Split('.');
+        var componentTagCandidates = Enumerable.Range(1, fragments.Length).Select(count => string.Join("\\.", fragments.TakeLast(count)));
         return $"({string.Join('|', componentTagCandidates)})";
     }
 
-    internal class TagMatch
-    {
-        public readonly Match OpenTag;
-        public readonly Group Attrs;
-        public readonly Match? CloseTag;
-        public readonly Match ArgsAttr;
-        public readonly MatchCollection Parameters;
-
-        public TagMatch(Match openTag, Group attrs, Match? closeTag, Match argsAttr, MatchCollection parameters)
-        {
-            this.OpenTag = openTag;
-            this.Attrs = attrs;
-            this.CloseTag = closeTag;
-            this.ArgsAttr = argsAttr;
-            this.Parameters = parameters;
-        }
-    }
+    internal record TagMatch(Match OpenTag, Group Attrs, Match? CloseTag, Match ArgsAttr, MatchCollection Parameters);
 
     private static bool TryTagMatch(UpdateSourceContext context, string codeText, bool hasAtAttributeOnce, [NotNullWhen(true)] out TagMatch? tagMatch)
     {
@@ -155,10 +122,9 @@ internal static class StoriesRazorSource
             var attrIndent = Regex.Replace(attrIndentSrc, "[^\\s]", " ");
 
             var trailingParamNames = tagMatch.Parameters.Skip(i + 1).Select(p => p.Groups["name"].Value).ToArray();
-            var availableArgs = args.Exclude(trailingParamNames);
-            var argString = ArgumentsToAttributeStrings(context, availableArgs)
-                .Select((attr, index) => (attr, index))
-                .Select(x => (x.index == 0 && i == 0) ? x.attr : attrIndent + x.attr)
+            nextArgs = args.Exclude(trailingParamNames);
+            var argString = ArgumentsToAttributeStrings(context, nextArgs)
+                .Select((attr, index) => (index == 0 && i == 0) ? attr : attrIndent + attr)
                 .ToArray();
 
             updatedCodeText = string.Concat(
@@ -166,8 +132,6 @@ internal static class StoriesRazorSource
                 argString.Any() ? (i == 0 ? parameter.Groups["gap"].Value : "\n") : "",
                 string.Join('\n', argString),
                 codeText.Substring(tagMatch.Attrs.Index + endIndex));
-
-            nextArgs = args.Exclude(trailingParamNames);
 
             return true;
         }
@@ -202,7 +166,7 @@ internal static class StoriesRazorSource
         var renderFragmentArgs = args.Where(item => context.IsRenderFragmentParam(item.Key)).ToArray();
 
         var childContent = tagMatch.CloseTag == null ? "" : codeText.Substring(tagMatch.OpenTag.Index + tagMatch.OpenTag.Length, tagMatch.CloseTag.Index - (tagMatch.OpenTag.Index + tagMatch.OpenTag.Length));
-        var childContentIsEmpty = childContent == "" ? true : Regex.IsMatch(childContent, "^\\s*$", RegexOptions.Singleline);
+        var childContentIsEmpty = string.IsNullOrWhiteSpace(childContent);
 
         var renderFragmentKeys = childContentIsEmpty ? new() :
             renderFragmentArgs

@@ -16,17 +16,8 @@ public class CustomPageStore
     internal void RegisterCustomPageContainer(CustomPageContainer customContainer)
     {
         var index = this._CustomPageContainers.FindIndex(container => container.Title == customContainer.Title);
-        if (index != -1)
-        {
-            if (Object.ReferenceEquals(this._CustomPageContainers[index], customContainer) == false)
-            {
-                this._CustomPageContainers[index] = customContainer;
-            }
-        }
-        else
-        {
-            this._CustomPageContainers.Add(customContainer);
-        }
+        if (index == -1) this._CustomPageContainers.Add(customContainer);
+        else this._CustomPageContainers[index] = customContainer;
     }
 
     /// <summary>

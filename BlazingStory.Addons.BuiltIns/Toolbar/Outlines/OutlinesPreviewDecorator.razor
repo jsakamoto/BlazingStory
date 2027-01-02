@@ -10,6 +10,6 @@
 
     override protected void OnParametersSet()
     {
-        this._enable = this.Globals is not null && this.Globals.TryGetValue("outline", out var strValue) ? bool.TryParse(strValue, out var boolValue) ? boolValue : false : false;
+        this._enable = this.Globals?.GetValueOrDefault("outline") == "true";
     }
 }

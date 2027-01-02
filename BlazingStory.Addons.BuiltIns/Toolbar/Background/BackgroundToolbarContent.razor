@@ -47,8 +47,7 @@
     {
         if (!firstRender) return;
 
-        var backgroudnModeStr = await this.JSRuntime.GetLocalStorageItemAsync(StorageKeys.BackgroundMode);
-        this._BackgroundMode = Enum.TryParse<BackgroundMode>(backgroudnModeStr, out var backgroundMode) ? backgroundMode : BackgroundMode.None;
+        Enum.TryParse(await this.JSRuntime.GetLocalStorageItemAsync(StorageKeys.BackgroundMode), out this._BackgroundMode);
         this.StateHasChanged();
         this.UpdateGlobalArguments();
     }

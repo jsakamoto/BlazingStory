@@ -19,8 +19,6 @@ public class ParameterControllerBase : ComponentBase
     /// <param name="value">The new value to report.</param>
     protected async Task OnInputAsync(object? value)
     {
-        if (this.Context is null || this.Context.Parameter is null)
-            throw new InvalidOperationException("ParameterControllerContext is not initialized (missing or invalid cascading context).");
         await this.Context.OnInput.InvokeAsync(new(value, this.Context.Parameter));
     }
 }
