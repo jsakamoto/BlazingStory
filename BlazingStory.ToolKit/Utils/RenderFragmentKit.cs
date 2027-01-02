@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using BlazingStory.ToolKit.Extensions;
@@ -83,4 +84,19 @@ public static class RenderFragmentKit
         var type = value is Type t ? t : value?.GetType();
         return type == typeof(RenderFragment) || type?.IsGenericTypeOf(typeof(RenderFragment<>)) == true;
     }
+
+    [Obsolete("This method is no longer used and will be removed in a future version."), EditorBrowsable(EditorBrowsableState.Never)]
+    public static bool TryToString(object? obj, [NotNullWhen(true)] out string? result) => throw new NotImplementedException();
+
+    [Obsolete("This method is no longer used and will be removed in a future version."), EditorBrowsable(EditorBrowsableState.Never)]
+    public static string ToString<TContext>(RenderFragment<TContext>? renderFragment) => throw new NotImplementedException();
+
+    [Obsolete("This method is no longer used and will be removed in a future version."), EditorBrowsable(EditorBrowsableState.Never)]
+    public static RenderFragment FromString(string text) => throw new NotImplementedException();
+
+    [Obsolete("This method is no longer used and will be removed in a future version."), EditorBrowsable(EditorBrowsableState.Never)]
+    public static object FromString<T>(string text) => throw new NotImplementedException();
+
+    [Obsolete("This method is no longer used and will be removed in a future version."), EditorBrowsable(EditorBrowsableState.Never)]
+    public static object FromString(Type argumentType, string text) => throw new NotImplementedException();
 }

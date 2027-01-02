@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using BlazingStory.Abstractions;
 using BlazingStory.Internals.Models;
 using BlazingStory.ToolKit.Extensions;
@@ -92,4 +93,7 @@ internal class StoryContext : IStoryContext
     {
         this.ShouldRender?.Invoke(this, EventArgs.Empty);
     }
+
+    [Obsolete("This method is no longer used and will be removed in a future version."), EditorBrowsable(EditorBrowsableState.Never)]
+    public string ConvertParameterValueToString(string name, object? value) => throw new NotImplementedException();
 }
