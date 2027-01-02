@@ -1,0 +1,15 @@
+@* The toolbar button that goes to the full screen, and comes back from it. *@
+@if (this.Command.Flag != false)
+{
+    <IconCommandButton Icon="SvgIconType.CircleClose" Command="this.Command" Title="Exit full screen [{0}]" />
+}
+else
+{
+    <IconCommandButton Icon="SvgIconType.FullScreen" Command="this.Command" />
+}
+
+@code
+{
+    [Parameter, EditorRequired]
+    public required Command Command { get; set; }
+}

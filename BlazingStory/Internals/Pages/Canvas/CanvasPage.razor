@@ -18,12 +18,8 @@
             <div class="canvas-container fill stack vertical" data-bs-view-mode="story">
 
                 @* -- Toolbar -- *@
-                <ToolBar Visible="this._ToolbarVisibleCommand?.Flag == true">
-                    @if (this._Commands[CommandType.SideBarVisible]?.Flag == false)
-                    {
-                        <IconCommandButton Icon="SvgIconType.Sidebar" Command="this._Commands[CommandType.SideBarVisible]" />
-                        <Separator />
-                    }
+                <ToolBar Visible="this._ToolbarVisibleCommand.Flag == true">
+                    <ShowSideBarButton Command="this._Commands[CommandType.SideBarVisible]" />
 
                     <IconButton Icon="SvgIconType.Reload" OnClick="OnClickReload" Title="Reload the story" />
                     <IconButton Icon="SvgIconType.ZoomIn" OnClick="OnClickZoomIn" Title="Zoom in" />
@@ -32,35 +28,17 @@
                     <Separator />
 
                     @* -- Render Add-On's Toolbar Contents -- *@
-                    @{
-#pragma warning disable IL2111
-                    }
                     <CascadingValue TValue="INavigationItem" Value="this._CurrentNavigationItem">
-                        @foreach (var toolbarContent in this.GetToolbarContents())
-                        {
-                            <CascadingValue @key="toolbarContent.Id" Value="toolbarContent.Globals">
-                                <DynamicComponent Type="toolbarContent.ComponentType" />
-                            </CascadingValue>
-                        }
+                        <AddonToolbarContents ViewMode="BlazingStory.Addons.ViewMode.Story" />
                     </CascadingValue>
-                    @{
-#pragma warning restore IL2111
-                    }
 
                     <Spacer />
 
-                    @if (this._AddonPanelVisibleCommand?.Flag != true)
+                    @if (this._AddonPanelVisibleCommand.Flag != true)
                     {
                         <IconCommandButton Icon="this.ToggleOrientationButtonIcon" Command="this._AddonPanelVisibleCommand" />
                     }
-                    @if ((this._GoFullscreenCommand?.Flag ?? true) == true)
-                    {
-                        <IconCommandButton Icon="SvgIconType.CircleClose" Command="this._GoFullscreenCommand" Title="Exit full screen [{0}]" />
-                    }
-                    else
-                    {
-                        <IconCommandButton Icon="SvgIconType.FullScreen" Command="this._GoFullscreenCommand" />
-                    }
+                    <FullScreenButton Command="this._GoFullscreenCommand" />
 
                     <IconButton Icon="SvgIconType.OpenNewTab" Href="@this._PreviewFrame?.CurrentPreviewFrameUrl" Target="_blank" Title="Open canvas in new tab" />
                     <IconButton Icon="SvgIconType.Link" Title="Copy canvas link" OnClick="this.OnClickCopyCanvasLink" />
@@ -73,7 +51,7 @@
                                   ViewMode="story"
                                   Id="@this.RouteData.Parameter"
                                   Args="this._CurrentStory?.Context.Args"
-                                  Globals="this.GetGlobalArguments()" />
+                                  Globals="this.AddonManager.GetGlobalArguments(BlazingStory.Addons.ViewMode.Story)" />
                 </div>
             </div>
         </FirstPane>
@@ -111,19 +89,19 @@
 
     private HelperScript HelperScript = default!;
 
-    private AddonManager? AddonManager;
+    private AddonManager AddonManager = default!;
 
     private CommandService _Commands = default!;
 
-    private Command? _ToolbarVisibleCommand;
+    private Command _ToolbarVisibleCommand = default!;
 
-    private Command? _AddonPanelVisibleCommand;
+    private Command _AddonPanelVisibleCommand = default!;
 
-    private Command? _GoFullscreenCommand;
+    private Command _GoFullscreenCommand = default!;
 
     private readonly Subscriptions _Subscriptions = new();
 
-    private bool AddonPanelVisible => (this._AddonPanelVisibleCommand?.Flag ?? true) && !(this._GoFullscreenCommand?.Flag ?? false);
+    private bool AddonPanelVisible => this._AddonPanelVisibleCommand.Flag != false && this._GoFullscreenCommand.Flag != true;
 
     private double _AddonPanelSize = 50;
 
@@ -154,8 +132,8 @@
         this.AddonManager.GlobalArgumentsChanged += OnGlobalArgumentsChanged;
 
         this._Commands = this.Services.GetRequiredService<CommandService>();
-        this._ToolbarVisibleCommand = this._Commands[CommandType.ToolBarVisible]!;
-        this._AddonPanelVisibleCommand = this._Commands[CommandType.AddonPanelVisible]!;
+        this._ToolbarVisibleCommand = this._Commands[CommandType.ToolBarVisible];
+        this._AddonPanelVisibleCommand = this._Commands[CommandType.AddonPanelVisible];
         this._GoFullscreenCommand = this._Commands[CommandType.GoFullScreen];
 
         this._Subscriptions.Add(
@@ -199,18 +177,6 @@
         this._CurrentNavigationItem = this.Services.GetRequiredService<NavigationService>().TryGetActiveNavigationItem(this.RouteData, out var item, out var _) ? item : null;
 
         if (this._CurrentStory is not null) this._CurrentStory.Context.ArgumentChanged += Context_ArgumentChanged;
-    }
-
-    private IEnumerable<ToolbarContentDescriptor> GetToolbarContents()
-    {
-        return this.AddonManager?.GetToolbarContents(BlazingStory.Addons.ViewMode.Story) ?? [];
-    }
-
-    private Dictionary<string, object?> GetGlobalArguments()
-    {
-        return this.GetToolbarContents()
-            .SelectMany(tb => tb.Globals)
-            .ToDictionary(arg => arg.Key, arg => arg.Value);
     }
 
     private void OnGlobalArgumentsChanged(object? sender, EventArgs args)
@@ -257,45 +223,24 @@
         await this.SaveAddonPanelLayoutAsync();
     }
 
-    private async ValueTask OnToggleToolbarVisible()
-    {
-        this._ToolbarVisibleCommand?.ToggleFlag();
-        await ValueTask.CompletedTask;
-    }
+    private void OnToggleToolbarVisible() => this._ToolbarVisibleCommand.ToggleFlag();
 
-    private async ValueTask OnToggleAddonPanelVisible()
-    {
-        this._AddonPanelVisibleCommand?.ToggleFlag();
-        await ValueTask.CompletedTask;
-    }
+    private void OnToggleAddonPanelVisible() => this._AddonPanelVisibleCommand.ToggleFlag();
 
     private async Task OnClickCopyCanvasLink()
     {
-        if (this._PreviewFrame == null) return;
-        var canvalLinkUrl = this._PreviewFrame.CurrentPreviewFrameUrl.TrimStart('.', '/');
+        var canvalLinkUrl = this._PreviewFrame!.CurrentPreviewFrameUrl.TrimStart('.', '/');
         var absoluteCanvalLinkUrl = this.NavigationManager.ToAbsoluteUri(canvalLinkUrl);
         await this.HelperScript.CopyTextToClipboardAsync(absoluteCanvalLinkUrl.AbsoluteUri);
     }
 
-    private async Task OnClickReload()
-    {
-        if (this._PreviewFrame != null) await this._PreviewFrame.ReloadAsync();
-    }
+    private async Task OnClickReload() => await this._PreviewFrame!.ReloadAsync();
 
-    private async Task OnClickZoomIn()
-    {
-        if (this._PreviewFrame != null) await this._PreviewFrame.ZoomInAsync();
-    }
+    private async Task OnClickZoomIn() => await this._PreviewFrame!.ZoomInAsync();
 
-    private async Task OnClickZoomOut()
-    {
-        if (this._PreviewFrame != null) await this._PreviewFrame.ZoomOutAsync();
-    }
+    private async Task OnClickZoomOut() => await this._PreviewFrame!.ZoomOutAsync();
 
-    private async Task OnClickResetZoom()
-    {
-        if (this._PreviewFrame != null) await this._PreviewFrame.ResetZoomAsync();
-    }
+    private async Task OnClickResetZoom() => await this._PreviewFrame!.ResetZoomAsync();
 
     private async ValueTask SaveAddonPanelLayoutAsync()
     {

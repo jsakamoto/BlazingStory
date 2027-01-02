@@ -98,6 +98,15 @@ internal class AddonManager : IAddonBuilder, IDisposable
     }
 
     /// <summary>
+    /// Gets the global arguments of all the toolbar contents that match the given view mode, which the preview receives.
+    /// </summary>
+    /// <param name="viewMode">The view mode to filter toolbar contents by.</param>
+    internal IReadOnlyDictionary<string, object?> GetGlobalArguments(ViewMode viewMode)
+    {
+        return this.GetToolbarContents(viewMode).SelectMany(x => x.Globals).ToDictionary(x => x.Key, x => x.Value);
+    }
+
+    /// <summary>
     /// Returns the panel descriptors that match the given view mode, ordered by <c>Order</c>.
     /// </summary>
     /// <param name="viewMode">The current view mode to filter by.</param>

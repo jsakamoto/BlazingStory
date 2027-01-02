@@ -1,0 +1,24 @@
+@* Renders the toolbar contents of the addons. Each of them gets its own global arguments. *@
+@using BlazingStory.Addons
+@using BlazingStory.Addons.Internals
+@{
+#pragma warning disable IL2111
+}
+@foreach (var toolbarContent in this.Services.GetRequiredService<AddonManager>().GetToolbarContents(this.ViewMode))
+{
+    <CascadingValue @key="toolbarContent.Id" Value="toolbarContent.Globals">
+        <DynamicComponent Type="toolbarContent.ComponentType" />
+    </CascadingValue>
+}
+@{
+#pragma warning restore IL2111
+}
+
+@code
+{
+    [CascadingParameter]
+    protected IServiceProvider Services { get; init; } = default!;
+
+    [Parameter, EditorRequired]
+    public ViewMode ViewMode { get; set; }
+}
