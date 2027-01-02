@@ -1,3 +1,14 @@
+v.1.0.0-preview.110
+- Improve: Changed the `getComponentParameters` and `getComponentStories` tools of the MCP server to also accept the full type name of a component.
+- Fix: Resolved an issue where the `DefaultValue` of `<ArgType>` was not applied when a story was opened. (Issue #178)
+- Fix: Resolved an issue where a list of objects passed with `<Arg>` became a list of null in the preview. (Issue #179)
+- Fix: Resolved an issue where the preview kept an edited value after a reset. (Issue #180)
+- Fix: Resolved several issues where decimal numbers were handled incorrectly in cultures that use a comma as the decimal separator.
+- Fix: Resolved several issues where the Controls panel did not edit arrays and lists correctly, such as those of `bool` or enum values.
+- Fix: Resolved an issue where the Actions panel did not show the values of some event arguments, such as lists and nullable values.
+- Fix: Resolved an issue where the app stopped when the browser did not allow copying to the clipboard.
+- Fix: Resolved an issue where the tools of the MCP server did not work when the app also had other Razor components mapped with `MapRazorComponents`.
+
 v.1.0.0-preview.109
 - Feature: Added `AddSettingsTab`, which lets an addon add its own tab to the settings page.
 - Feature: Added an "MCP Server" settings tab that shows the URL of the MCP server.
