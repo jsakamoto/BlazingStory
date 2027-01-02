@@ -12,10 +12,23 @@
         </Template>
     </Story>
 
+    <Story Name="With Button">
+        <Arguments>
+            <Arg For="_ => _!.ChildContent" Value="this._Button" />
+        </Arguments>
+        <Template>
+            <RenderFragmentValue @attributes="context.Args" />
+        </Template>
+    </Story>
+
 </Stories>
 
 @code
 {
     // NavLink injects a service, NavigationManager.
     private RenderFragment _Link = @<NavLink href="guide">Read the guide</NavLink>;
+
+    private int _ClickCount;
+
+    private RenderFragment _Button => @<button @onclick="() => this._ClickCount++">Clicked @this._ClickCount</button>;
 }

@@ -28,6 +28,7 @@ internal class StoriesRazorDetectorTest
                 "Examples/UI/DumpParameter,BlazingStoryApp1.Stories.DumpParameter_stories",
                 "Examples/UI/HiddenParameter,BlazingStoryApp1.Stories.HiddenParameter_stories",
                 "Examples/LargeEnumSelect,BlazingStoryApp1.Stories.LargeEnumSelect_stories",
+                "Examples/UI/ListValues,BlazingStoryApp1.Stories.ListValues_stories",
                 "Lorem/Ipsum/Header,BlazingStoryApp1.Stories.LoremIpsum_stories",
                 "Examples/UI/Rating,BlazingStoryApp1.Stories.Rating_stories",
                 "Examples/UI/RenderFragmentValue,BlazingStoryApp1.Stories.RenderFragmentValue_stories",

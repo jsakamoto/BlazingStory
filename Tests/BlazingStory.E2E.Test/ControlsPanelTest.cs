@@ -229,4 +229,68 @@ internal class ControlsPanelTest
         // Then
         await AssertValuesAsync(page.Locator(".default-values"), initialOtherText);
     }
+
+    [Test]
+    public async Task ListValues_Test()
+    {
+        // Given
+        var page = await this._Browser.NewPageAsync();
+        var browserLogs = new List<string>();
+        page.Console += (_, message) => browserLogs.Add($"[{message.Type}] {message.Text}");
+
+        ILocator Editor(string parameterName) => page.Locator($".controls-panel tr:has(td.name span:text-is('{parameterName}')) td.control");
+        var story = page.FrameLocator("iframe").Locator(".list-values");
+
+        async Task AssertValuesAsync(string numbers, string texts)
+        {
+            await Assertions.Expect(story.Locator(".numbers")).ToHaveTextAsync(numbers);
+            await Assertions.Expect(story.Locator(".texts")).ToHaveTextAsync(texts);
+            // The items of a custom class cannot go through the URL, so the preview always keeps the list of the story. (issue #179)
+            await Assertions.Expect(story.Locator(".people")).ToHaveTextAsync("Alice,Bob");
+        }
+
+        // When: open the story.
+        await page.GotoAsync($"{this._ListenUrl}/?path=/story/examples-ui-listvalues--default");
+
+        // Then
+        try { await story.WaitForAsync(new() { Timeout = 30000 }); }
+        catch (TimeoutException) { Assert.Fail("The story did not show up. The browser output is:\n" + string.Join('\n', browserLogs)); }
+        await AssertValuesAsync("1,2", "[a,b]");
+
+        // When: edit the list of numbers.
+        await Editor("Numbers").Locator("input[type=number]").First.FillAsync("5");
+
+        // Then
+        await AssertValuesAsync("5,2", "[a,b]");
+
+        // When: remove the only item of the list of strings.
+        await Editor("Texts").Locator(".array-item button").ClickAsync();
+
+        // Then
+        await AssertValuesAsync("5,2", "");
+
+        // When: add an item, which is an empty string.
+        await Editor("Texts").GetByText("Add Item", new() { Exact = true }).ClickAsync();
+
+        // Then
+        await AssertValuesAsync("5,2", "[]");
+
+        // When: replace all the items of the list of objects with one new item, which is null.
+        await Editor("People").Locator(".array-item button").First.ClickAsync();
+        await Editor("People").Locator(".array-item button").First.ClickAsync();
+        await Editor("People").GetByText("Add Item", new() { Exact = true }).ClickAsync();
+        await Assertions.Expect(Editor("People").Locator(".array-item")).ToHaveCountAsync(1);
+        await Editor("Numbers").Locator("input[type=number]").First.FillAsync("6");
+
+        // Then
+        await AssertValuesAsync("6,2", "[]");
+
+        // When: reset the arguments.
+        await page.Locator(".controls-panel .reset-button").ClickAsync();
+
+        // Then
+        await AssertValuesAsync("1,2", "[a,b]");
+        await Assertions.Expect(Editor("People").Locator(".array-item")).ToHaveCountAsync(2);
+        await Assertions.Expect(page.Locator("#blazor-error-ui")).ToBeHiddenAsync();
+    }
 }

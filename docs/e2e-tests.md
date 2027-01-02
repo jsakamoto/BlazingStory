@@ -66,10 +66,13 @@ All of these open a Blazor WebAssembly app in a browser. `XmlDocCommentDownloadT
     Docs page, while its argument still reaches the component.
   - The `DefaultValue` of `<ArgType>` is on the Controls panel and in the preview right after a story is opened, and
     also in a preview frame opened by itself (issue #178).
+  - A list of numbers and a list of strings reach the preview after an edit, also when they become empty. A list of
+    objects of a custom class always stays as the story gave it (issue #179).
   - The arrow keys, F4, Alt+Down, Alt+Up, Enter, and Escape work on the searchable drop-down list of an enum
     parameter with more than 20 values.
 - `RenderFragmentArgumentTest` checks that a `RenderFragment` argument with a component that injects a service,
-  such as `NavLink`, shows up in the preview, on the Controls panel, and in "Show code" (issue #177).
+  such as `NavLink`, shows up in the preview, on the Controls panel, and in "Show code" (issue #177). It also checks
+  that an `@onclick` inside a `RenderFragment` argument works in the preview (issue #179).
 - `KeyboardShortcutsPanelTest` opens the keyboard shortcuts page of the settings. It checks that Tab and
   Shift+Tab move the focus between the key inputs, and that Tab, Shift+Tab, and Escape are not recorded as
   shortcuts, while another key is.

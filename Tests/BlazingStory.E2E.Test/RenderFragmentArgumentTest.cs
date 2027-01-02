@@ -64,4 +64,21 @@ internal class RenderFragmentArgumentTest
 
         await Assertions.Expect(page.Locator("#blazor-error-ui")).ToBeHiddenAsync();
     }
+
+    // The preview uses the RenderFragment of the story until the user edits it, so its event handlers work. (issue #179)
+    [Test]
+    public async Task EventHandlerInRenderFragment_Test()
+    {
+        // Given
+        var page = await this._Browser.NewPageAsync();
+        await page.GotoAsync($"{this._ListenUrl}/?path=/story/examples-ui-renderfragmentvalue--with-button");
+        var button = page.FrameLocator("iframe").Locator(".render-fragment-value button");
+        await Assertions.Expect(button).ToHaveTextAsync("Clicked 0", new() { Timeout = 30000 });
+
+        // When
+        await button.ClickAsync();
+
+        // Then
+        await Assertions.Expect(button).ToHaveTextAsync("Clicked 1");
+    }
 }

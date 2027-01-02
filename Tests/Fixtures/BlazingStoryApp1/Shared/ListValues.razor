@@ -1,0 +1,25 @@
+<dl class="list-values">
+    <dt>People</dt>
+    <dd class="people">@string.Join(",", this.People.Select(person => person.Name))</dd>
+    <dt>Numbers</dt>
+    <dd class="numbers">@string.Join(",", this.Numbers)</dd>
+    <dt>Texts</dt>
+    <dd class="texts">@string.Join(",", this.Texts.Select(text => $"[{text}]"))</dd>
+</dl>
+
+@code
+{
+    public class Person
+    {
+        public string Name { get; set; } = "";
+    }
+
+    [Parameter]
+    public IReadOnlyList<Person> People { get; set; } = [];
+
+    [Parameter]
+    public int[] Numbers { get; set; } = [];
+
+    [Parameter]
+    public List<string> Texts { get; set; } = [];
+}

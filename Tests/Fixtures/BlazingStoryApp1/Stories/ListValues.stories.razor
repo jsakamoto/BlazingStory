@@ -1,0 +1,25 @@
+@attribute [Stories("Examples/UI/ListValues")]
+
+<Stories TComponent="ListValues">
+
+    <Story Name="Default">
+        <Arguments>
+            <Arg For="_ => _!.People" Value="_People" />
+            <Arg For="_ => _!.Numbers" Value="_Numbers" />
+            <Arg For="_ => _!.Texts" Value="_Texts" />
+        </Arguments>
+        <Template>
+            <ListValues @attributes="context.Args" />
+        </Template>
+    </Story>
+
+</Stories>
+
+@code
+{
+    private readonly List<ListValues.Person> _People = [new() { Name = "Alice" }, new() { Name = "Bob" }];
+
+    private readonly int[] _Numbers = [1, 2];
+
+    private readonly List<string> _Texts = ["a,b"];
+}
