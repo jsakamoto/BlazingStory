@@ -43,6 +43,6 @@ internal class StoriesRazorDetectorTest
             .Add(_ => _.StoriesStore, storiesStore));
 
         // Then
-        storiesStore.StoryContainers.Count().Is(11);
+        storiesStore.StoryContainers.Count().Is(12);
     }
 }

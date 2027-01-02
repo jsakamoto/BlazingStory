@@ -1,0 +1,20 @@
+<dl class="default-values">
+    <dt>Text</dt>
+    <dd class="text">@this.Text</dd>
+    <dt>Number</dt>
+    <dd class="number">@this.Number.ToString(System.Globalization.CultureInfo.InvariantCulture)</dd>
+    <dt>OtherText</dt>
+    <dd class="other-text">@this.OtherText</dd>
+</dl>
+
+@code
+{
+    [Parameter]
+    public string? Text { get; set; }
+
+    [Parameter]
+    public double Number { get; set; }
+
+    [Parameter]
+    public string? OtherText { get; set; }
+}

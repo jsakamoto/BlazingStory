@@ -24,6 +24,7 @@ internal class StoriesRazorDetectorTest
             .Select(c => $"{c.StoriesAttribute.Title},{c.TypeOfStoriesRazor.FullName}")
             .Is("Examples/UI/Button,BlazingStoryApp1.Stories.Button_stories",
                 "Examples/UI/DateTimeValues,BlazingStoryApp1.Stories.DateTimeValues_stories",
+                "Examples/UI/DefaultValues,BlazingStoryApp1.Stories.DefaultValues_stories",
                 "Examples/UI/DumpParameter,BlazingStoryApp1.Stories.DumpParameter_stories",
                 "Examples/UI/HiddenParameter,BlazingStoryApp1.Stories.HiddenParameter_stories",
                 "Examples/LargeEnumSelect,BlazingStoryApp1.Stories.LargeEnumSelect_stories",

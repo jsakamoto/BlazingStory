@@ -1,0 +1,25 @@
+@attribute [Stories("Examples/UI/DefaultValues")]
+
+<Stories TComponent="DefaultValues">
+
+    <ArgType For="_ => _!.Text" DefaultValue='"Default"' />
+
+    <Story Name="No Args">
+        <Template>
+            <DefaultValues @attributes="context.Args" />
+        </Template>
+    </Story>
+
+    <Story Name="With Other Arg">
+        <Arguments>
+            <Arg For="_ => _!.OtherText" Value='"Other"' />
+        </Arguments>
+        <Template>
+            <DefaultValues @attributes="context.Args" />
+        </Template>
+    </Story>
+
+    @* This one is after the stories, and its value is an int for a double parameter, on purpose. *@
+    <ArgType For="_ => _!.Number" DefaultValue="5" />
+
+</Stories>

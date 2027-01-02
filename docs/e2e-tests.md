@@ -64,6 +64,8 @@ All of these open a Blazor WebAssembly app in a browser. `XmlDocCommentDownloadT
     sends null.
   - A parameter with `<ArgType Hidden="true">` has no row on the Controls panel of the canvas page and of a
     Docs page, while its argument still reaches the component.
+  - The `DefaultValue` of `<ArgType>` is on the Controls panel and in the preview right after a story is opened, and
+    also in a preview frame opened by itself (issue #178).
   - The arrow keys, F4, Alt+Down, Alt+Up, Enter, and Escape work on the searchable drop-down list of an enum
     parameter with more than 20 values.
 - `RenderFragmentArgumentTest` checks that a `RenderFragment` argument with a component that injects a service,

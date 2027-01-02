@@ -180,4 +180,53 @@ internal class ControlsPanelTest
         (await rowNames.AllTextContentsAsync()).Is("VisibleValue");
         await Assertions.Expect(page.Locator("iframe").First.ContentFrame.Locator(".hidden-parameter .hidden-value")).ToHaveTextAsync("Hidden");
     }
+
+    [TestCase("no-args", "", "Edited")]
+    [TestCase("with-other-arg", "Other", "Edited")]
+    public async Task DefaultValue_Test(string storyName, string initialOtherText, string editedOtherText)
+    {
+        // Given
+        var page = await this._Browser.NewPageAsync();
+        var browserLogs = new List<string>();
+        page.Console += (_, message) => browserLogs.Add($"[{message.Type}] {message.Text}");
+
+        ILocator Editor(string parameterName, string inputSelector) => page.Locator($".controls-panel tr:has(td.name span:text-is('{parameterName}')) td.control {inputSelector}");
+
+        async Task AssertValuesAsync(ILocator story, string otherText)
+        {
+            await Assertions.Expect(story.Locator(".text")).ToHaveTextAsync("Default");
+            await Assertions.Expect(story.Locator(".number")).ToHaveTextAsync("5");
+            await Assertions.Expect(story.Locator(".other-text")).ToHaveTextAsync(otherText);
+        }
+
+        async Task AssertEditorsAsync(string otherText)
+        {
+            await Assertions.Expect(Editor("Text", "textarea")).ToHaveValueAsync("Default");
+            await Assertions.Expect(Editor("Number", "input[type=number]")).ToHaveValueAsync("5");
+            await Assertions.Expect(Editor("OtherText", "textarea")).ToHaveValueAsync(otherText);
+        }
+
+        // When: open the story.
+        await page.GotoAsync($"{this._ListenUrl}/?path=/story/examples-ui-defaultvalues--{storyName}");
+
+        // Then: the Controls panel and the preview have the same values from the start.
+        var story = page.FrameLocator("iframe").Locator(".default-values");
+        try { await story.WaitForAsync(new() { Timeout = 30000 }); }
+        catch (TimeoutException) { Assert.Fail("The story did not show up. The browser output is:\n" + string.Join('\n', browserLogs)); }
+        await AssertValuesAsync(story, initialOtherText);
+        await AssertEditorsAsync(initialOtherText);
+
+        // When: edit another parameter.
+        await Editor("OtherText", "textarea").FillAsync(editedOtherText);
+
+        // Then
+        await AssertValuesAsync(story, editedOtherText);
+        await AssertEditorsAsync(editedOtherText);
+
+        // When: open the preview frame by itself, without any arguments in the URL.
+        await page.GotoAsync($"{this._ListenUrl}/iframe.html?viewMode=story&id=examples-ui-defaultvalues--{storyName}");
+
+        // Then
+        await AssertValuesAsync(page.Locator(".default-values"), initialOtherText);
+    }
 }
