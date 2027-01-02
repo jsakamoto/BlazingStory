@@ -19,7 +19,7 @@ else
         <LayoutView Layout="@(this._Story.StoriesLayout ?? typeof(NullLayout))">
             <LayoutView Layout="@(this._Story.StoryLayout ?? typeof(NullLayout))">
 
-                <div class="preview-story-area">
+                <div class="preview-story-area" @key="this.GetStoryAreaKey(this._Story)">
                     @this._Story.RenderFragment(this._Story.Context)
                 </div>
 
@@ -72,6 +72,10 @@ else
 
     private IReadOnlyDictionary<string, string> _Globals = new Dictionary<string, string>();
 
+    private object _StoryAreaKey = new();
+
+    private string[] _RenderedArgNames = [];
+
     protected override void OnInitialized()
     {
         this.NavigationManager.LocationChanged += NavigationManager_LocationChanged;
@@ -114,6 +118,18 @@ else
         prevValue = valueString;
         keyValues = UriParameterKit.DecodeKeyValues(valueString);
         return true;
+    }
+
+    /// <summary>
+    /// Gets the key of the story area. It changes when an argument of the last render is gone, such as after a reset, so that the component is created again.
+    /// </summary>
+    private object GetStoryAreaKey(Story story)
+    {
+        // Blazor does not clear a parameter that is no longer passed, so the same instance would keep the last value. (issue #180)
+        var args = story.Context.Args;
+        if (this._RenderedArgNames.Any(name => !args.ContainsKey(name))) this._StoryAreaKey = new();
+        this._RenderedArgNames = [.. args.Keys];
+        return this._StoryAreaKey;
     }
 
     /// <summary>

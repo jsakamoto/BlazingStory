@@ -223,6 +223,13 @@ internal class ControlsPanelTest
         await AssertValuesAsync(story, editedOtherText);
         await AssertEditorsAsync(editedOtherText);
 
+        // When: reset the arguments.
+        await page.Locator(".controls-panel .reset-button").ClickAsync();
+
+        // Then: the preview does not keep the edited value, also when the story has no initial value for it. (issue #180)
+        await AssertValuesAsync(story, initialOtherText);
+        await AssertEditorsAsync(initialOtherText);
+
         // When: open the preview frame by itself, without any arguments in the URL.
         await page.GotoAsync($"{this._ListenUrl}/iframe.html?viewMode=story&id=examples-ui-defaultvalues--{storyName}");
 

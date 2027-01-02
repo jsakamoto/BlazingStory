@@ -65,7 +65,8 @@ All of these open a Blazor WebAssembly app in a browser. `XmlDocCommentDownloadT
   - A parameter with `<ArgType Hidden="true">` has no row on the Controls panel of the canvas page and of a
     Docs page, while its argument still reaches the component.
   - The `DefaultValue` of `<ArgType>` is on the Controls panel and in the preview right after a story is opened, and
-    also in a preview frame opened by itself (issue #178).
+    also in a preview frame opened by itself (issue #178). After a reset, the preview does not keep an edited value,
+    also when the story has no initial value for it (issue #180).
   - A list of numbers and a list of strings reach the preview after an edit, also when they become empty. A list of
     objects of a custom class always stays as the story gave it (issue #179).
   - The arrow keys, F4, Alt+Down, Alt+Up, Enter, and Escape work on the searchable drop-down list of an enum
