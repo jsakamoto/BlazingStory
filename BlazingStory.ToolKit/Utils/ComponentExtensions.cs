@@ -24,74 +24,34 @@ public static class ComponentExtensions
         new Namespace("Microsoft.AspNetCore.Components", "Forms"),
     ];
 
-    private static readonly List<Namespace> DynamicNamespaces = new List<Namespace>();
+    private static readonly List<Namespace> DynamicNamespaces = [];
 
     // Method to add namespaces from Program.cs
     public static void RegisterNamespaces(IEnumerable<Namespace> namespaces)
     {
-        foreach (var ns in namespaces)
-        {
-            if (!DynamicNamespaces.Contains(ns))
-            {
-                DynamicNamespaces.Add(ns);
-            }
-        }
+        DynamicNamespaces.AddRange([.. namespaces.Except(DynamicNamespaces)]);
     }
 
     [SuppressMessage("Trimming", "IL2057:Unrecognized value passed to the parameter of method. It's not possible to guarantee the availability of the target type.", Justification = "<Pending>")]
+    [UnconditionalSuppressMessage("Trimming", "IL2026:Members annotated with 'RequiresUnreferencedCodeAttribute' require dynamic access otherwise can break functionality when trimming application code", Justification = "<Pending>")]
     internal static Type? FindComponentType(string componentName)
     {
-        var allNamespaces = PredefinedNamespaces.Concat(DynamicNamespaces);
-
-        foreach (var ns in allNamespaces)
+        foreach (var ns in PredefinedNamespaces.Concat(DynamicNamespaces))
         {
-            var returnType = FindComponentType(componentName, ns.ProjectName, ns.NamespaceWithoutProjectName, ns.ThisProject);
-
-            if (returnType != null)
-            {
-                return returnType;
-            }
+            var assembly = ns.ThisProject || string.IsNullOrWhiteSpace(ns.ProjectName) ? Assembly.GetExecutingAssembly() : Assembly.Load(ns.ProjectName);
+            var fullTypeName = string.Join('.', new[] { ns.ProjectName, ns.NamespaceWithoutProjectName, componentName }.Where(name => !string.IsNullOrWhiteSpace(name)));
+            var componentType = assembly.GetType(fullTypeName) ?? assembly.GetType($"{fullTypeName}`1[[{typeof(string).AssemblyQualifiedName}]]");
+            if (componentType is not null) return componentType;
         }
 
-        var componentType = Type.GetType(componentName);
-
-        return componentType;
-    }
-
-    [UnconditionalSuppressMessage("Trimming", "IL2026:Members annotated with 'RequiresUnreferencedCodeAttribute' require dynamic access otherwise can break functionality when trimming application code", Justification = "<Pending>")]
-    private static Type? FindComponentType(string componentName, string? projectName, string? namespaceWithoutProjectName, bool thisProject = false)
-    {
-        // Concatenate the component's name with the namespace
-        var fullTypeName = string.Empty; // $"{projectName}.{namespaceWithoutProjectName}.{componentName}"
-
-        if (!string.IsNullOrWhiteSpace(projectName))
-        {
-            fullTypeName = projectName;
-        }
-
-        if (!string.IsNullOrWhiteSpace(namespaceWithoutProjectName))
-        {
-            fullTypeName = fullTypeName + "." + namespaceWithoutProjectName;
-        }
-
-        if (!string.IsNullOrWhiteSpace(componentName))
-        {
-            fullTypeName = fullTypeName + "." + componentName;
-        }
-
-        var assembly = !thisProject && !string.IsNullOrWhiteSpace(projectName) ? Assembly.Load(projectName) : Assembly.GetExecutingAssembly();
-
-        var returnType = assembly?.GetType(fullTypeName) ??
-               assembly?.GetType($"{fullTypeName}`1[[{typeof(string).AssemblyQualifiedName}]]");
-
-        return returnType;
+        return Type.GetType(componentName);
     }
 }
 
 /// <summary>
 /// The class that represents the full name of a namespace.
 /// </summary>
-public class Namespace
+public record Namespace
 {
     public Namespace(string projectName, string namespaceWithoutProjectName, bool thisProject = false)
     {
@@ -105,17 +65,4 @@ public class Namespace
     public string? NamespaceWithoutProjectName { get; set; }
 
     public bool ThisProject { get; set; } = false;
-
-    public override bool Equals(object? obj)
-    {
-        return obj is Namespace @namespace &&
-               this.ProjectName == @namespace.ProjectName &&
-               this.NamespaceWithoutProjectName == @namespace.NamespaceWithoutProjectName &&
-               this.ThisProject == @namespace.ThisProject;
-    }
-
-    public override int GetHashCode()
-    {
-        return HashCode.Combine(this.ProjectName, this.NamespaceWithoutProjectName, this.ThisProject);
-    }
 }

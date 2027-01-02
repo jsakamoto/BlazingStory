@@ -139,131 +139,18 @@ internal static class HtmlParserToRenderFragment
         builder.AddAttribute(sequence++, name, parameterType == typeof(RenderFragment) ? fragment : ToGenericRenderFragment(fragment, parameterType.GetGenericArguments()[0]));
     }
 
+    [SuppressMessage("Trimming", "IL2067:Target parameter argument does not satisfy 'DynamicallyAccessedMembersAttribute' in call to target method. The parameter of method does not have matching annotations.", Justification = "<Pending>")]
     private static object? ConvertAttributeValue(string value, Type? parameterType)
     {
         if (parameterType is null) return value;
-        if (TryParseAttributeValue(value, parameterType, out var parsedValue)) return parsedValue;
         if (parameterType == typeof(RenderFragment)) return value.ToRenderFragment();
         if (RenderFragmentKit.IsRenderFragment(parameterType)) return value.ToRenderFragment(parameterType.GetGenericArguments()[0]);
-        return value;
-    }
 
-    /// <summary>
-    /// Try to parse the given attribute value to the target type.
-    /// </summary>
-    /// <param name="value">
-    /// The attribute value to parse.
-    /// </param>
-    /// <param name="targetType">
-    /// The target type to parse the attribute value.
-    /// </param>
-    /// <param name="parsedValue">
-    /// The parsed value.
-    /// </param>
-    /// <returns>
-    /// If the attribute value is successfully parsed to the target type, returns true. Otherwise, false.
-    /// </returns>
-    private static bool TryParseAttributeValue(string? value, Type targetType, out object? parsedValue)
-    {
-        parsedValue = null;
-
-        if (value == null)
-        {
-            if (targetType.IsValueType && Nullable.GetUnderlyingType(targetType) == null)
-            {
-                return false; // Cannot assign null to non-nullable value type
-            }
-            return true; // null is valid for reference types and nullable value types
-        }
-
-        try
-        {
-            if (targetType == typeof(string))
-            {
-                parsedValue = value;
-                return true;
-            }
-            if (targetType == typeof(int) && int.TryParse(value, out var intValue))
-            {
-                parsedValue = intValue;
-                return true;
-            }
-            if (targetType == typeof(bool) && bool.TryParse(value is "" ? "true" : value, out var boolValue))
-            {
-                parsedValue = boolValue;
-                return true;
-            }
-            if (targetType == typeof(double) && double.TryParse(value, out var doubleValue))
-            {
-                parsedValue = doubleValue;
-                return true;
-            }
-            if (targetType == typeof(decimal) && decimal.TryParse(value, out var decimalValue))
-            {
-                parsedValue = decimalValue;
-                return true;
-            }
-            if (targetType == typeof(float) && float.TryParse(value, out var floatValue))
-            {
-                parsedValue = floatValue;
-                return true;
-            }
-            if (targetType == typeof(long) && long.TryParse(value, out var longValue))
-            {
-                parsedValue = longValue;
-                return true;
-            }
-            if (targetType == typeof(short) && short.TryParse(value, out var shortValue))
-            {
-                parsedValue = shortValue;
-                return true;
-            }
-            if (targetType == typeof(byte) && byte.TryParse(value, out var byteValue))
-            {
-                parsedValue = byteValue;
-                return true;
-            }
-            if (targetType == typeof(char) && char.TryParse(value, out var charValue))
-            {
-                parsedValue = charValue;
-                return true;
-            }
-            if (targetType == typeof(DateTime) && DateTime.TryParse(value, out var dateTimeValue))
-            {
-                parsedValue = dateTimeValue;
-                return true;
-            }
-            if (targetType == typeof(TimeSpan) && TimeSpan.TryParse(value, out var timeSpanValue))
-            {
-                parsedValue = timeSpanValue;
-                return true;
-            }
-            if (targetType == typeof(Guid) && Guid.TryParse(value, out var guidValue))
-            {
-                parsedValue = guidValue;
-                return true;
-            }
-            if (targetType == typeof(Uri))
-            {
-                parsedValue = new Uri(value, UriKind.RelativeOrAbsolute);
-                return true;
-            }
-            if (targetType == typeof(Version) && Version.TryParse(value, out var versionValue))
-            {
-                parsedValue = versionValue;
-                return true;
-            }
-            if (targetType.IsEnum && Enum.TryParse(targetType, value, out var enumValue))
-            {
-                parsedValue = enumValue;
-                return true;
-            }
-        }
-        catch
-        {
-            // Log or handle parsing error
-        }
-
-        return false; // If parsing fails
+        // Do not use TypeUtility.TryConvertType here. It reads the format of the URL, in which a text such as "(null)" has a special meaning.
+        var type = Nullable.GetUnderlyingType(parameterType) ?? parameterType;
+        if (type == typeof(bool) && value is "") return true;
+        if (type == typeof(Uri) && Uri.TryCreate(value, UriKind.RelativeOrAbsolute, out var uri)) return uri;
+        if (type == typeof(Version) && Version.TryParse(value, out var version)) return version;
+        return TypeUtility.TryParseSimpleValue(type, value, formatProvider: null, out var parsedValue) ? parsedValue : value;
     }
 }
