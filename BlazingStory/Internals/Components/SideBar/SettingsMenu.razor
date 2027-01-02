@@ -62,11 +62,7 @@
     private Command CreateCommand(SettingsTabDescriptor settingsTab)
     {
         var command = new Command(settingsTab.Caption);
-        command.Subscribe(() =>
-        {
-            this.NavigationManager.NavigateTo(settingsTab.GetNavigationUrl());
-            return ValueTask.CompletedTask;
-        });
+        command.Subscribe(() => this.NavigationManager.NavigateTo(settingsTab.GetNavigationUrl()));
         return command;
     }
 }

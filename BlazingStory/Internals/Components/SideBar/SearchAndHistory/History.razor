@@ -30,7 +30,7 @@
     [Parameter]
     public EventCallback ExitHistoryView { get; set; }
 
-    private NavigationService? _NavigationService;
+    private NavigationService _NavigationService = default!;
 
     private IEnumerable<NavigationListItem> _HistoryItems = Enumerable.Empty<NavigationListItem>();
 
@@ -57,7 +57,7 @@
 
     private async Task OnClickHistoryItem(NavigationListItem historyItem)
     {
-        this._NavigationService?.NavigateTo(historyItem);
+        this._NavigationService.NavigateTo(historyItem);
         await this.ExitHistoryView.InvokeAsync();
     }
 
@@ -68,7 +68,6 @@
 
     private async Task ClearHistory()
     {
-        if (this._NavigationService == null) return;
         await this._NavigationService.ClearHistoryAsync();
         await this.ExitHistoryView.InvokeAsync();
     }

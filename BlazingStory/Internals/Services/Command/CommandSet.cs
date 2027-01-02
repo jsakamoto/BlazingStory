@@ -1,6 +1,4 @@
 using System.Collections;
-using System.Collections.Specialized;
-using BlazingStory.Internals.Utils;
 using BlazingStory.ToolKit.Extensions;
 using BlazingStory.ToolKit.JSInterop;
 using Microsoft.Extensions.Logging;
@@ -20,13 +18,13 @@ internal class CommandSet<TKey> : IAsyncDisposable, IEnumerable<(TKey Type, Comm
 
     private readonly ILogger _Logger;
 
-    private readonly OrderedDictionary _Commands = new();
+    private readonly List<(TKey Type, Command Command)> _Commands = [];
 
     private bool _Initialized = false;
 
     private HotKeysContext? _HotKeysContext;
 
-    public Command? this[TKey type] => this._Commands[type] as Command;
+    public Command this[TKey type] => this._Commands.First(item => item.Type.Equals(type)).Command;
 
     internal CommandSet(string storageKey, HotKeys hotKeys, IJSRuntime jsRuntime, ILogger logger)
     {
@@ -46,29 +44,15 @@ internal class CommandSet<TKey> : IAsyncDisposable, IEnumerable<(TKey Type, Comm
         {
             if (commandStates.TryGetValue(type, out var state)) state.Apply(command);
             command.StateChanged += this.Command_StateChanged;
-            this._Commands.Add(type, command);
+            this._Commands.Add((type, command));
         }
 
         await this.ConfigureHotKeys();
     }
 
-    public IDisposable Subscribe(TKey type, ValueTaskCallback callBack)
-    {
-        if (this[type] is not Command command) throw new KeyNotFoundException();
-        return command.Subscribe(callBack);
-    }
-
-    public IDisposable Subscribe(TKey type, ValueTaskCallback<Command> callBack)
-    {
-        if (this[type] is not Command command) throw new KeyNotFoundException();
-        return command.Subscribe(callBack);
-    }
-
     private void Command_StateChanged(object? sender, EventArgs e)
     {
-        var commandStates = this._Commands.Keys
-            .Cast<TKey>()
-            .ToDictionary(key => key, key => new CommandState(this[key]!));
+        var commandStates = this._Commands.ToDictionary(item => item.Type, item => new CommandState(item.Command));
         this._JSRuntime
             .SaveObjectToLocalStorageAsync(this._StorageKey, commandStates)
             .AndLogException(this._Logger);
@@ -89,17 +73,11 @@ internal class CommandSet<TKey> : IAsyncDisposable, IEnumerable<(TKey Type, Comm
 
     IEnumerator IEnumerable.GetEnumerator() => this.GetEnumerator();
 
-    public IEnumerator<(TKey Type, Command Command)> GetEnumerator()
-    {
-        return this._Commands.Keys.Cast<TKey>().Select(key => (key, this[key]!)).GetEnumerator();
-    }
+    public IEnumerator<(TKey Type, Command Command)> GetEnumerator() => this._Commands.GetEnumerator();
 
     public async ValueTask DisposeAsync()
     {
-        foreach (var cmd in this._Commands.Values.Cast<Command>())
-        {
-            cmd.StateChanged -= this.Command_StateChanged;
-        }
+        foreach (var (_, command) in this._Commands) command.StateChanged -= this.Command_StateChanged;
         if (this._HotKeysContext is not null) await this._HotKeysContext.DisposeAsync();
     }
 }

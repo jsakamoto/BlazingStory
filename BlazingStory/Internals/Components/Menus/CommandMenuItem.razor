@@ -1,8 +1,7 @@
 @using BlazingStory.Internals.Services.Command;
 @implements IDisposable
 
-@if (this.Command != null)
-{
+@{
     var hotKey = this.Command.HotKey;
     var hasHotkey = hotKey != null && hotKey.Code != "";
     var linkUrl = this.Command.LinkUrl;
@@ -22,44 +21,42 @@
     {
         attributes["aria-checked"] = this.Command.Flag.Value.ToString().ToLower();
     }
-
-    <HtmlElement TagName="@tagName" class="@cssClass" OnClick="OnClickMenuItem" @attributes="attributes">
-        <span class="icon-area">
-            @if (icon.HasValue)
-            {
-                <span><SvgIcon Type="icon.Value" /></span>
-            }
-        </span>
-        <span class="command-title">@this.Command.Title</span>
-        <span class="hotkey-area">
-            @if (hasHotkey)
-            {
-                <KeyMap Key="hotKey" />
-            }
-            else if (openNewTab)
-            {
-                <span class="icon-area">
-                    <SvgIcon Type="SvgIconType.OpenNewTab" />
-                </span>
-            }
-        </span>
-    </HtmlElement>
 }
+
+<HtmlElement TagName="@tagName" class="@cssClass" OnClick="OnClickMenuItem" @attributes="attributes">
+    <span class="icon-area">
+        @if (icon.HasValue)
+        {
+            <span><SvgIcon Type="icon.Value" /></span>
+        }
+    </span>
+    <span class="command-title">@this.Command.Title</span>
+    <span class="hotkey-area">
+        @if (hasHotkey)
+        {
+            <KeyMap Key="hotKey" />
+        }
+        else if (openNewTab)
+        {
+            <span class="icon-area">
+                <SvgIcon Type="SvgIconType.OpenNewTab" />
+            </span>
+        }
+    </span>
+</HtmlElement>
 
 @code
 {
     [Parameter, EditorRequired]
-    public Command? Command { get; set; }
+    public required Command Command { get; set; }
 
     protected override void OnInitialized()
     {
-        if (this.Command == null) return;
         this.Command.StateChanged += Command_StateChanged;
     }
 
     private async Task OnClickMenuItem()
     {
-        if (this.Command == null) return;
         await this.Command.InvokeAsync();
     }
 
@@ -70,7 +67,6 @@
 
     public void Dispose()
     {
-        if (this.Command == null) return;
         this.Command.StateChanged -= Command_StateChanged;
     }
 }

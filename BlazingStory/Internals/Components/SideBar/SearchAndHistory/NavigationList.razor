@@ -18,7 +18,7 @@
                         var iconType = this.GetIconType(item.Type);
                         var cssClass = this.GetCssClass(item.Type);
                         var captionFragments = TextSearchFragment.CreateFragments(item.Caption, this.Keywords ?? Array.Empty<string>());
-                        var itemLabels = item.Item == null ? null : this._AddonManager?.RenderItemLabels(item.Item, ItemLabelLocation.NavigationList);
+                        var itemLabels = item.Item == null ? null : this._AddonManager.RenderItemLabels(item.Item, ItemLabelLocation.NavigationList);
 
                         <button @key="id" title="@title" class="item @cssClass" @onclick="@(()=> this.OnClickItem.InvokeAsync(item))" @onpointerenter="@(() => OnHover(id))" aria-selected="@IsSelected(id)">
                             <SvgIcon Type="iconType" />
@@ -80,7 +80,7 @@
 
     private string? _LastHoveredId;
 
-    private AddonManager? _AddonManager;
+    private AddonManager _AddonManager = default!;
 
     protected override void OnInitialized()
     {

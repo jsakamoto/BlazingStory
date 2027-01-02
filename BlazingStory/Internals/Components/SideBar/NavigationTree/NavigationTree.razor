@@ -31,7 +31,7 @@
     [CascadingParameter]
     protected IServiceProvider Services { get; init; } = default!;
 
-    private NavigationService? _NavigationService;
+    private NavigationService _NavigationService = default!;
 
     [Parameter, EditorRequired]
     public NavigationTreeItem NavigationRoot { get; set; } = new();
@@ -61,38 +61,24 @@
         }
     }
 
-    private ValueTask OnPreviousComponent() => this.MoveComponent(navigateToNext: false);
+    private void OnPreviousComponent() => this._NavigationService.NavigateToNextComponentItem(this.RouteData, navigateToNext: false);
 
-    private ValueTask OnNextComponent() => this.MoveComponent(navigateToNext: true);
+    private void OnNextComponent() => this._NavigationService.NavigateToNextComponentItem(this.RouteData, navigateToNext: true);
 
-    private ValueTask MoveComponent(bool navigateToNext)
-    {
-        this._NavigationService?.NavigateToNextComponentItem(this.RouteData, navigateToNext);
-        return ValueTask.CompletedTask;
-    }
+    private void OnPreviousStory() => this._NavigationService.NavigateToNextDocsOrStory(this.RouteData, navigateToNext: false);
 
-    private ValueTask OnPreviousStory() => this.MoveStory(navigateToNext: false);
+    private void OnNextStory() => this._NavigationService.NavigateToNextDocsOrStory(this.RouteData, navigateToNext: true);
 
-    private ValueTask OnNextStory() => this.MoveStory(navigateToNext: true);
-
-    private ValueTask MoveStory(bool navigateToNext)
-    {
-        this._NavigationService?.NavigateToNextDocsOrStory(this.RouteData, navigateToNext);
-        return ValueTask.CompletedTask;
-    }
-
-    private ValueTask OnCollapseAll()
+    private void OnCollapseAll()
     {
         foreach (var item in this.NavigationRoot.SubItems.SelectMany(headerItem => headerItem.SubItems))
         {
             item.ApplyExpansionRecursively(false);
         }
-        return ValueTask.CompletedTask;
     }
 
     private void NavigationManager_LocationChanged(object? sender, LocationChangedEventArgs args)
     {
-        if (this._NavigationService == null) return;
         if (!this._NavigationService.TryGetActiveNavigationItem(this.RouteData, out var activeItem, out var _))
         {
             if (this.RouteData.View == "story") this._NavigationService.NotifyLastVisitedWasUnknown();
