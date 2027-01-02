@@ -138,7 +138,12 @@
                     {
                         items.Add(EscapeCollectionItemString(ToFormattedString(item)));
                     }
-                    return string.Join(",", items);
+                    return items switch
+                    {
+                        [] => TypeUtility.EmptyCollectionText,
+                        ["(null)"] => TypeUtility.SingleNullCollectionText,
+                        _ => string.Join(",", items)
+                    };
                 }
             }
             return ToFormattedString(value);

@@ -13,6 +13,10 @@ namespace BlazingStory.ToolKit.Utils;
 /// </summary>
 public static class TypeUtility
 {
+    // Without these, an empty list would be the same text as [""], and a list of one null would be the same text as null. An item cannot make them, because its "%" is escaped.
+    internal const string EmptyCollectionText = "%empty";
+    internal const string SingleNullCollectionText = "%28null)";
+
     /// <summary>
     /// Returns the display text of the given type as a C# language keyword, including enum values if applicable.
     /// </summary>
@@ -155,38 +159,31 @@ public static class TypeUtility
         else if (primaryType.IsArray)
         {
             var elementType = primaryType.GetElementType();
-            if (elementType is not null)
+            if (elementType is not null && TryConvertItems(sourceString, elementType, out var items, formatProvider))
             {
-                convertedValue = ConvertToCollection(
-                    sourceString,
-                    elementType,
-                    createCollection: (size) => Array.CreateInstance(elementType, size),
-                    setValue: (array, index, value) => array.SetValue(value, index),
-                    formatProvider);
+                var array = Array.CreateInstance(elementType, items.Length);
+                for (var i = 0; i < items.Length; i++) array.SetValue(items[i], i);
+                convertedValue = array;
                 return true;
             }
-            convertedValue = null;
-            return false;
         }
 
         else if (targetTypeStructure.IsGeneric && IsListCompatibleType(primaryType))
         {
             var elementType = targetTypeStructure.SecondaryTypes[0];
-            var listType = typeof(List<>).MakeGenericType(elementType);
-
-            convertedValue = ConvertToCollection(
-                sourceString,
-                elementType,
-                createCollection: (size) => (IList)Activator.CreateInstance(listType)!,
-                setValue: (list, index, value) => list.Add(value),
-                formatProvider);
-            return true;
+            if (TryConvertItems(sourceString, elementType, out var items, formatProvider))
+            {
+                var list = (IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(elementType))!;
+                foreach (var item in items) list.Add(item);
+                convertedValue = list;
+                return true;
+            }
         }
 
         else if (IsParsableType(primaryType))
         {
             var tryParseMethod = primaryType.GetMethod(nameof(IParsable<int>.TryParse), BindingFlags.Public | BindingFlags.Static, [typeof(string), typeof(IFormatProvider), primaryType.MakeByRefType()]);
-            var parameters = new object?[] { sourceString, formatProvider, Activator.CreateInstance(primaryType) };
+            var parameters = new object?[] { sourceString, formatProvider, null };
             if ((bool)(tryParseMethod?.Invoke(null, parameters) ?? false))
             {
                 convertedValue = parameters[2];
@@ -198,26 +195,29 @@ public static class TypeUtility
         return false;
     }
 
-    private static TCollection ConvertToCollection<TCollection>(string sourceString, Type elementType, Func<int, TCollection> createCollection, Action<TCollection, int, object?> setValue, IFormatProvider? formatProvider)
+    /// <summary>
+    /// Try to convert each item of the given comma-separated string. It fails as a whole when an item cannot be converted, or when the item type is not a simple type, such as a number or a string.
+    /// </summary>
+    private static bool TryConvertItems(string sourceString, Type elementType, out object?[] items, IFormatProvider? formatProvider)
     {
-        var items = sourceString.Split(',')
-            .Select(s => s.Replace("%2c", ",").Replace("%25", "%"))
-            .ToArray();
-        var collection = createCollection(items.Length);
+        items = [];
+#pragma warning disable IL2067, IL2072
+        var elementStructure = ExtractTypeStructure(elementType);
+        if (!elementStructure.PrimaryType.IsEnum && !IsParsableType(elementStructure.PrimaryType)) return false;
+#pragma warning restore IL2067, IL2072
 
-        for (var i = 0; i < items.Length; i++)
+        if (sourceString == EmptyCollectionText || (sourceString == "" && elementType != typeof(string))) return true;
+
+        var texts = sourceString.Split(',');
+        var values = new object?[texts.Length];
+        for (var i = 0; i < texts.Length; i++)
         {
-#pragma warning disable IL2067
-            var elementStructure = ExtractTypeStructure(elementType);
-#pragma warning restore IL2067
-            if (TryConvertType(elementStructure, items[i], out var elementValue, formatProvider))
-            {
-                setValue(collection, i, elementValue);
-            }
-            else setValue(collection, i, null);
+            var text = texts[i].Replace("%2c", ",").Replace("%28", "(").Replace("%25", "%");
+            if (!TryConvertType(elementStructure, text, out values[i], formatProvider)) return false;
         }
 
-        return collection;
+        items = values;
+        return true;
     }
 
     /// <summary>

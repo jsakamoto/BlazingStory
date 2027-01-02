@@ -329,6 +329,45 @@ public class TypeUtilityTest
         doubleList.ElementAt(2).Is(3.3);
     }
 
+    // A collection fails as a whole when one of its items cannot be converted, so the caller can keep the value it has. (issue #179)
+    [TestCase(typeof(List<int>), "1,abc")]
+    [TestCase(typeof(int[]), "1,abc")]
+    [TestCase(typeof(int[]), "1,(null)")]
+    [TestCase(typeof(DayOfWeek[]), "Friday,Someday")]
+    [TestCase(typeof(List<SampleRef>), "SampleRef,SampleRef")]
+    [TestCase(typeof(SampleRef[]), "(null),(null)")]
+    [TestCase(typeof(List<SampleRef>), "")]
+    [TestCase(typeof(List<object>), "a,b")]
+    [TestCase(typeof(List<List<int>>), "System.Collections.Generic.List`1[System.Int32]")]
+    [TestCase(typeof(List<RenderFragment>), "a,b")]
+    [TestCase(typeof(List<IPAddress>), "127.0.0.1")]
+    public void TryConvertType_Collection_from_InvalidItem_Test(Type type, string text)
+    {
+        // Given
+        var target = TypeUtility.ExtractTypeStructure(type);
+
+        // When
+        TypeUtility.TryConvertType(target, text, out var result).IsFalse();
+
+        // Then
+        result.IsNull();
+    }
+
+    [TestCase(typeof(int[]))]
+    [TestCase(typeof(List<DayOfWeek>))]
+    [TestCase(typeof(IEnumerable<DateOnly>))]
+    public void TryConvertType_Collection_from_EmptyString_Test(Type type)
+    {
+        // Given
+        var target = TypeUtility.ExtractTypeStructure(type);
+
+        // When
+        TypeUtility.TryConvertType(target, "", out var result).IsTrue();
+
+        // Then
+        result.IsInstanceOf<System.Collections.IEnumerable>().Cast<object>().Count().Is(0);
+    }
+
     [Test]
     public void GetOpenType_NonGetenricType_Test()
     {
