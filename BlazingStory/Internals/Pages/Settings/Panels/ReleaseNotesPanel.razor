@@ -166,8 +166,16 @@ typeof(ReleaseNoteToken))]
     private async void OnLocationChanged(object? sender, LocationChangedEventArgs args)
     {
         if (this._disposed) return;
-        await this.NavigateToPage(GetPageIndex(new Uri(args.Location), out _));
-        await this.InvokeAsync(this.StateHasChanged);
+        try
+        {
+            await this.NavigateToPage(GetPageIndex(new Uri(args.Location), out _));
+            await this.InvokeAsync(this.StateHasChanged);
+        }
+        catch (Exception ex)
+        {
+            // An exception of an "async void" method does not reach the error boundary by itself.
+            if (!this._disposed) await this.DispatchExceptionAsync(ex);
+        }
     }
 
     private Task SelectPage(ChangeEventArgs args)
