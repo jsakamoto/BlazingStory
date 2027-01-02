@@ -142,7 +142,7 @@ public class ParameterControllerTest
     /// Verifies that the custom fragment can access all context properties needed for user controller implementation.
     /// </summary>
     [Test]
-    public void ParameterController_ContextContainsAllRequiredProperties()
+    public async Task ParameterController_ContextContainsAllRequiredProperties()
     {
         // Given
         using var ctx = new BunitContext();
@@ -150,6 +150,7 @@ public class ParameterControllerTest
         var testKey = "param-1";
         var testValue = 42;
         var capturedContext = default(ParameterControllerContext?);
+        var receivedValue = default(object?);
 
         var componentInstance = new object();
         var customFragment = (RenderFragment)(builder =>
@@ -167,7 +168,8 @@ public class ParameterControllerTest
         ctx.Render<ParameterController>(builder => builder
             .Add(c => c.Key, testKey)
             .Add(c => c.Parameter, parameter)
-            .Add(c => c.Value, testValue));
+            .Add(c => c.Value, testValue)
+            .Add(c => c.OnInput, args => receivedValue = args.Value));
 
         // Then
         // Verify the context is available and contains all required properties
@@ -175,8 +177,29 @@ public class ParameterControllerTest
         capturedContext.Key.Is(testKey, "Context key should be set");
         capturedContext.Value?.Equals(testValue).IsTrue("Context value should be set");
         capturedContext.Parameter.IsNotNull("Context parameter should be set");
-        // The OnInput callback is set by ParameterController, even if empty
-        capturedContext.OnInput.IsNotNull("Context OnInput callback should be set");
+        await capturedContext.OnInput.InvokeAsync(new(43, parameter));
+        receivedValue.Is(43, "Context OnInput callback should be the one passed to ParameterController");
+    }
+
+    /// <summary>
+    /// Verifies that the array editor is used only for the types that it can make a new value of.
+    /// </summary>
+    [TestCase(typeof(int[]), true)]
+    [TestCase(typeof(List<int>), true)]
+    [TestCase(typeof(IReadOnlyList<int>), true)]
+    [TestCase(typeof(IEnumerable<int>), true)]
+    [TestCase(typeof(HashSet<int>), false)]
+    [TestCase(typeof(Queue<int>), false)]
+    public void ParameterController_RenderArrayEditor_OnlyForListCompatibleTypes(Type type, bool expected)
+    {
+        using var ctx = new BunitContext();
+
+        var cut = ctx.Render<ParameterController>(builder => builder
+            .Add(c => c.Key, "test-key")
+            .Add(c => c.Parameter, CreateMockParameter(primaryType: type))
+            .Add(c => c.Value, null));
+
+        cut.HasComponent<ArrayParameterController>().Is(expected);
     }
 
     /// <summary>
