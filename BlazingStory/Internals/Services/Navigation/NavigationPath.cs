@@ -15,6 +15,6 @@ internal class NavigationPath
     internal static string Create(string title, string name = "")
     {
         static string normalize(string value) => Regex.Replace(value, @"[^\w\p{IsCJKUnifiedIdeographs}]+", "-");
-        return (normalize(title) + (string.IsNullOrEmpty(name) ? "" : ("--" + normalize(name)))).ToLower();
+        return (normalize(title) + (string.IsNullOrEmpty(name) ? "" : ("--" + normalize(name)))).ToLowerInvariant();
     }
 }

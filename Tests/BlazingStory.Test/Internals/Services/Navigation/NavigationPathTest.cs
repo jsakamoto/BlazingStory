@@ -20,4 +20,11 @@ internal class NavigationPathTest
     {
         NavigationPath.Create("Examples/Ui/Button's Stories", "Filled & Primary").Is("examples-ui-button-s-stories--filled-primary");
     }
+
+    [Test]
+    [SetCulture("tr-TR")]
+    public void Create_OnTurkishCulture_Test()
+    {
+        NavigationPath.Create("Inputs/Icon").Is("inputs-icon");
+    }
 }

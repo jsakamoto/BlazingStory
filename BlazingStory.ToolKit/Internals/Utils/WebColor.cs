@@ -73,12 +73,12 @@ internal class WebColor
         static (double A, string AText) extractAlpha(Match m)
         {
             var aText = m.Groups["A"].Success ? m.Groups["A"].Value : "1";
-            var a = double.Parse(aText.TrimEnd('%'));
+            var a = double.Parse(aText.TrimEnd('%'), CultureInfo.InvariantCulture);
             if (aText.EndsWith('%')) a /= 100.0;
             return (a, aText);
         }
 
-        var matchRgba = Regex.Match(colorText, @"^rgba?\((?<R>\d+)[ ,]+(?<G>\d+)[ ,]+(?<B>\d+)([ ,]+(?<A>[\d\.]+%?))?\)", RegexOptions.IgnoreCase);
+        var matchRgba = Regex.Match(colorText, @"^rgba?\((?<R>\d+)[ ,]+(?<G>\d+)[ ,]+(?<B>\d+)([ ,]+(?<A>(\d+\.?\d*|\.\d+)%?))?\)", RegexOptions.IgnoreCase);
         if (matchRgba.Success)
         {
             var r = double.Parse(matchRgba.Groups["R"].Value);
@@ -88,7 +88,7 @@ internal class WebColor
             return (WebColor.FromRGBA(colorText, r, g, b, a, alphaText, originalColorText), Type.RGBA);
         }
 
-        var matchHsla = Regex.Match(colorText, @"^hsla?\((?<H>\d+)[ ,]+(?<S>\d+)%[ ,]+(?<L>\d+)%([ ,]+(?<A>[\d\.]+%?))?\)", RegexOptions.IgnoreCase);
+        var matchHsla = Regex.Match(colorText, @"^hsla?\((?<H>\d+)[ ,]+(?<S>\d+)%[ ,]+(?<L>\d+)%([ ,]+(?<A>(\d+\.?\d*|\.\d+)%?))?\)", RegexOptions.IgnoreCase);
         if (matchHsla.Success)
         {
             var h = double.Parse(matchHsla.Groups["H"].Value);
