@@ -1,17 +1,16 @@
 @using System.Collections
 @using System.Globalization
-@using static System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes
 @inherits ParameterControllerBase
 
 @if (this.Context.Value is Unknown)
 {
-    <SquareButton OnClick="InitializeEmpty">Set array</SquareButton>
+    <SquareButton OnClick="UpdateArray">Set array</SquareButton>
 }
-else if (this._elementType is not null)
+else
 {
     <div class="array-parameter-controller">
         <div class="array-header">
-            <span>@GetArrayTypeName() [@_arrayItems.Count]</span>
+            <span>@(TypeUtility.GetTypeNameAsLangKeyword(this._elementType) + "[]") [@_arrayItems.Count]</span>
             <SquareButton OnClick="AddItem">Add Item</SquareButton>
         </div>
 
@@ -34,23 +33,23 @@ else if (this._elementType is not null)
                             @if (_elementType == typeof(string))
                             {
                                 <TextArea Value="@(_arrayItems[index]?.ToString() ?? "")" PlaceHolder="Enter text..."
-                                          OnInput="@(e => UpdateItem(index, e.Value?.ToString()))" />
+                                          OnInput="@(e => UpdateItem(index, e))" />
                             }
                             else if (_elementType == typeof(bool))
                             {
-                                <ToggleButton Value="@(_arrayItems[index] is true)" 
-                                              OnChange="@(value => UpdateItem(index, value))" />
+                                <ToggleButton Value="@(_arrayItems[index] is true)"
+                                              OnChange="@(e => UpdateItem(index, e))" />
                             }
-                            else if (this._elementType is not null && TypeUtility.IsNumericType(this._elementType))
+                            else if (_elementType.IsEnum)
+                            {
+                                <Select Value="@(_arrayItems[index]?.ToString() ?? "")" Items="@_enumOptions"
+                                        OnChange="@(e => UpdateItem(index, e))" />
+                            }
+                            else if (TypeUtility.IsNumericType(this._elementType))
                             {
                                 <NumberInput Value="@Convert.ToString(_arrayItems[index], CultureInfo.InvariantCulture)" PlaceHolder="Enter number..."
                                              AllowDecimalPoint="@TypeUtility.IsDecimalPointType(this._elementType)"
-                                             OnInput="@(e => UpdateItem(index, e.Value?.ToString()))" />
-                            }
-                            else if (_elementType?.IsEnum == true)
-                            {
-                                <Select Value="@(_arrayItems[index]?.ToString() ?? "")" Items="@_enumOptions"
-                                        OnChange="@(e => UpdateItem(index, e.Value?.ToString()))" />
+                                             OnInput="@(e => UpdateItem(index, e))" />
                             }
                             else
                             {
@@ -64,148 +63,47 @@ else if (this._elementType is not null)
         }
     </div>
 }
-else
-{
-    <span>@(this.Context.Value?.ToString() ?? "-")</span>
-}
 
 @code {
     private List<object?> _arrayItems = [];
-    private Type? _elementType;
+
+    private Type _elementType = typeof(object);
+
     private string[] _enumOptions = [];
 
     protected override void OnParametersSet()
     {
-        base.OnParametersSet();
-        this.InitializeArrayItems();
+        var collectionType = this.Context.Parameter.TypeStructure.PrimaryType;
+        this._elementType = collectionType.GetElementType() ?? collectionType.GetGenericArguments()[0];
+        this._enumOptions = this._elementType.IsEnum ? Enum.GetNames(this._elementType) : [];
+        this._arrayItems = this.Context.Value is IEnumerable items ? [.. items.Cast<object?>()] : [];
     }
 
-    private void InitializeArrayItems()
+#pragma warning disable IL2077 // The element type does not have matching annotations.
+    private object? GetDefaultValue() =>
+        this._elementType == typeof(string) ? "" :
+        this._elementType.IsEnum ? Enum.GetValues(this._elementType).GetValue(0) :
+        this._elementType.IsValueType ? Activator.CreateInstance(this._elementType) : null;
+
+    private async Task UpdateItem(int index, ChangeEventArgs args)
     {
-        var primaryType = this.Context.Parameter.TypeStructure.PrimaryType;
-
-        // Determine element type
-#pragma warning disable IL2077 // The return value of GetElementType/GetGenericArguments does not have matching annotations.
-        this._elementType =
-            primaryType.IsArray ? primaryType.GetElementType() :
-            primaryType.IsGenericType ? primaryType.GetGenericArguments().FirstOrDefault() :
-            null;
-#pragma warning restore IL2077
-
-        // Cache enum names
-        this._enumOptions = this._elementType is { IsEnum: true }
-            ? Enum.GetNames(this._elementType)
-            : [];
-
-        // Initialize items from current value
-        this._arrayItems.Clear();
-        if (this.Context.Value is IEnumerable enumerable and not string)
-        {
-            foreach (var item in enumerable)
-            {
-                this._arrayItems.Add(item);
-            }
-        }
-    }
-
-    private string GetArrayTypeName()
-    {
-        if (this._elementType == null) return "Array";
-        var keyword = TypeUtility.GetTypeNameAsLangKeyword(this._elementType);
-        return $"{keyword}[]";
-    }
-
-    private object? GetDefaultValue()
-    {
-        if (this._elementType == null) return null;
-        if (this._elementType == typeof(string)) return string.Empty;
-        if (this._elementType.IsEnum) return Enum.GetValues(this._elementType).GetValue(0) ?? default;
-#pragma warning disable IL2077 // _elementType's type may not satisfy DynamicallyAccessedMembers for Activator.CreateInstance.
-        if (this._elementType.IsValueType) return Activator.CreateInstance(this._elementType) ?? default;
-#pragma warning restore IL2077
-        return null;
-    }
-
-    private async Task InitializeEmpty()
-    {
+        var typeStructure = TypeUtility.ExtractTypeStructure(this._elementType);
+        this._arrayItems[index] = TypeUtility.TryConvertType(typeStructure, args.Value?.ToString() ?? "", out var converted, CultureInfo.InvariantCulture) ? converted : this.GetDefaultValue();
         await this.UpdateArray();
     }
+#pragma warning restore IL2077
 
     private async Task AddItem()
     {
-        if (this._elementType == null) return;
-
-        // Add default value based on type
-        var defaultValue = this.GetDefaultValue();
-        this._arrayItems.Add(defaultValue);
+        this._arrayItems.Add(this.GetDefaultValue());
         await this.UpdateArray();
     }
 
     private async Task RemoveItem(int index)
     {
-        if (index >= 0 && index < this._arrayItems.Count)
-        {
-            this._arrayItems.RemoveAt(index);
-            await this.UpdateArray();
-        }
-    }
-
-    private async Task UpdateItem(int index, object? value)
-    {
-        if (index < 0 || index >= this._arrayItems.Count || this._elementType == null) return;
-
-        // Convert value to correct type
-        var convertedValue = this.ConvertToElementType(value);
-        this._arrayItems[index] = convertedValue;
+        this._arrayItems.RemoveAt(index);
         await this.UpdateArray();
     }
 
-    private object? ConvertToElementType(object? value)
-    {
-        if (this._elementType == null || value == null) return null;
-#pragma warning disable IL2077 // _elementType may not satisfy DynamicallyAccessedMembers for TypeStructure ctor.
-        var typeStructure = new BlazingStory.Abstractions.TypeStructure(
-            isNullable: false,
-            isGeneric: false,
-            primaryType: this._elementType,
-            secondaryTypes: []);
-#pragma warning restore IL2077
-        return TypeUtility.TryConvertType(typeStructure, value.ToString() ?? "", out var converted, CultureInfo.InvariantCulture)
-            ? converted
-            : this.GetDefaultValue();
-    }
-
-    private async Task UpdateArray()
-    {
-        if (this._elementType == null) return;
-
-        var primaryType = this.Context.Parameter.TypeStructure.PrimaryType;
-        object? arrayValue = null;
-
-        if (primaryType.IsArray)
-        {
-            // Create typed array
-            var array = Array.CreateInstance(this._elementType, this._arrayItems.Count);
-            for (var i = 0; i < this._arrayItems.Count; i++)
-            {
-                array.SetValue(this._arrayItems[i], i);
-            }
-            arrayValue = array;
-        }
-        else if (primaryType.IsGenericType)
-        {
-            // Create generic list
-            var listType = typeof(List<>).MakeGenericType(this._elementType);
-            var list = Activator.CreateInstance(listType) as IList;
-            if (list is null) return;
-
-            foreach (var item in this._arrayItems)
-            {
-                list.Add(item);
-            }
-            arrayValue = list;
-        }
-
-        await this.OnInputAsync(arrayValue);
-    }
+    private Task UpdateArray() => this.OnInputAsync(TypeUtility.CreateCollection(this.Context.Parameter.TypeStructure.PrimaryType, this._elementType, this._arrayItems));
 }

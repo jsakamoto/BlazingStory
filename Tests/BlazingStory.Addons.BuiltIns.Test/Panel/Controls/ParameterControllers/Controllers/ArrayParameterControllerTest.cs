@@ -2,6 +2,7 @@ using BlazingStory.Abstractions;
 using BlazingStory.Addons.BuiltIns.Panel.Controls.ParameterControllers;
 using BlazingStory.Addons.BuiltIns.Panel.Controls.ParameterControllers.Controllers;
 using BlazingStory.Test.Shared._Fixtures.Components;
+using BlazingStory.ToolKit.Utils;
 using Bunit;
 using Microsoft.AspNetCore.Components;
 using NSubstitute;
@@ -50,5 +51,66 @@ public class ArrayParameterControllerTest
 
         // Then
         reportedValue.IsInstanceOf<double[]>().Is(1.5, 3.14);
+    }
+
+    private static (IRenderedComponent<CascadingValue<ParameterControllerContext>> Cut, Func<object?> GetReportedValue) Render<TCollection>(BunitContext ctx, object? value)
+    {
+        var reportedValue = default(object?);
+        var parameter = Substitute.For<IComponentParameter>();
+        parameter.TypeStructure.Returns(TypeUtility.ExtractTypeStructure(typeof(TCollection)));
+        var parameterContext = new ParameterControllerContext("items", parameter, value, EventCallback.Factory.Create<ParameterInputEventArgs>(new(), args => reportedValue = args.Value));
+        var cut = ctx.Render<CascadingValue<ParameterControllerContext>>(parameters => parameters
+            .Add(p => p.Value, parameterContext)
+            .AddChildContent<ArrayParameterController>());
+        return (cut, () => reportedValue);
+    }
+
+    [Test]
+    public void ArrayParameterController_ToggleBoolItem_Test()
+    {
+        using var ctx = new BunitContext();
+        var (cut, getReportedValue) = Render<bool[]>(ctx, new[] { false, false });
+
+        cut.FindAll("input[type=checkbox]")[1].Change(true);
+
+        getReportedValue().IsInstanceOf<bool[]>().Is(false, true);
+    }
+
+    [Test]
+    public void ArrayParameterController_AddAndRemoveItem_Test()
+    {
+        using var ctx = new BunitContext();
+        var (cut, getReportedValue) = Render<IReadOnlyList<string>>(ctx, new List<string> { "a", "b" });
+        cut.Find(".array-header span").TextContent.Is("string[] [2]");
+
+        cut.Find(".array-header button").Click();
+        getReportedValue().IsInstanceOf<List<string>>().Is("a", "b", "");
+
+        cut.FindAll(".array-item button")[0].Click();
+        getReportedValue().IsInstanceOf<List<string>>().Is("b", "");
+    }
+
+    [Test]
+    public void ArrayParameterController_SetEmptyArray_Test()
+    {
+        using var ctx = new BunitContext();
+        var (cut, getReportedValue) = Render<DayOfWeek[]>(ctx, Unknown.Value);
+
+        cut.Find("button").Click();
+
+        getReportedValue().IsInstanceOf<DayOfWeek[]>().Length.Is(0);
+    }
+
+    // The type code of an enum is the one of its underlying type, so an enum also looks like a number.
+    [Test]
+    public void ArrayParameterController_SelectEnumItem_Test()
+    {
+        using var ctx = new BunitContext();
+        var (cut, getReportedValue) = Render<DayOfWeek[]>(ctx, new[] { DayOfWeek.Monday });
+        cut.FindAll("input[type=number]").Count.Is(0);
+
+        cut.Find("select").Change("Friday");
+
+        getReportedValue().IsInstanceOf<DayOfWeek[]>().Is(DayOfWeek.Friday);
     }
 }

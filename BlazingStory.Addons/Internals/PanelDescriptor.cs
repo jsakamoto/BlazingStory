@@ -14,7 +14,7 @@ internal class PanelDescriptor
 
     internal readonly Func<ViewMode, bool> Match;
 
-    internal string Name => this.ComponentType?.Name ?? "(null)";
+    internal string Name => this.ComponentType.Name;
 
     [DynamicallyAccessedMembers(All)]
     internal readonly Type ComponentType;

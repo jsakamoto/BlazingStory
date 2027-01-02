@@ -16,7 +16,7 @@ internal class BlazingStoryAPITest
         navService.BuildNavigationTree(
             TestHelper.GetExampleStories1(host.Services),
             TestHelper.GetExampleCustomPages1(host.Services),
-            [], null);
+            []);
         var blazingStoryApi = new BlazingStoryAPI(host.Services);
 
         // When

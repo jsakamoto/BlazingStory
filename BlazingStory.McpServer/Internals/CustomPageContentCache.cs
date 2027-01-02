@@ -35,11 +35,10 @@ internal class CustomPageContentCache
     }
 
     /// <summary>
-    /// Returns all cached entries.
+    /// Returns the cached entry of a navigation path that the index has. An entry never leaves the cache.
     /// </summary>
-    /// <returns>An enumerable of all cached page entries.</returns>
-    public IEnumerable<CustomPageCacheEntry> GetAllEntries()
-        => this._cache.Values;
+    /// <param name="navigationPath">The navigation path to look up.</param>
+    public CustomPageCacheEntry GetEntry(string navigationPath) => this._cache[navigationPath];
 
     /// <summary>
     /// Returns the BM25 index, building it from cached entries on first access or after invalidation.

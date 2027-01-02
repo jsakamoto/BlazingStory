@@ -16,17 +16,8 @@ public class StoriesStore
     internal void RegisterStoryContainer(StoryContainer storyContainer)
     {
         var index = this._StoryContainers.FindIndex(container => container.Title == storyContainer.Title);
-        if (index != -1)
-        {
-            if (Object.ReferenceEquals(this._StoryContainers[index], storyContainer) == false)
-            {
-                this._StoryContainers[index] = storyContainer;
-            }
-        }
-        else
-        {
-            this._StoryContainers.Add(storyContainer);
-        }
+        if (index == -1) this._StoryContainers.Add(storyContainer);
+        else this._StoryContainers[index] = storyContainer;
     }
 
     internal IEnumerable<Story> EnumAllStories()

@@ -1,10 +1,24 @@
 using BlazingStory.McpServer.ResultTypes;
 using BlazingStory.McpServer.Test._Fixtures;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Components;
 
 namespace BlazingStory.McpServer.Test;
 
 internal class StoriesToolTest
 {
+    // An app can map its own Razor components next to Blazing Story.
+    [Test]
+    public async Task GetComponents_WithAnotherRootComponent_Test()
+    {
+        await using var host = await McpServerTestHost.StartAsync(configureApp: app => app.MapRazorComponents<OtherRootComponent>());
+        await using var client = await host.CreateMcpClientAsync();
+
+        var result = await client.CallToolAsync("getComponents");
+
+        McpServerTestHost.GetStructuredContent<ComponentSummariesResult>(result).Components.Select(c => c.ComponentName).Is(names => names.Contains("AlertBox"));
+    }
+
     [Test]
     public async Task GetComponents_ReturnsTheCatalogedComponentWithItsXmlDocSummary_Test()
     {
@@ -21,7 +35,7 @@ internal class StoriesToolTest
         alertBox.Obsolete.Is(new ObsoleteStatus(false, null));
 
         // An obsolete component tells its message, which often tells what to use instead.
-        components.Single(c => c.ComponentName == "LegacyBanner").Obsolete.Is(new ObsoleteStatus(true, "Use the AlertBox component instead."));
+        components.Single(c => c.ComponentType == "BlazingStoryMcpApp1.Components.LegacyBanner").Obsolete.Is(new ObsoleteStatus(true, "Use the AlertBox component instead."));
     }
 
     [Test]
@@ -74,6 +88,22 @@ internal class StoriesToolTest
         warning.Tags.Is("stable");
     }
 
+    // Two components in different namespaces can have the same name.
+    [TestCase("BlazingStoryMcpApp1.Components.LegacyBanner", "Text", "Default")]
+    [TestCase("BlazingStoryMcpApp1.Components.Admin.LegacyBanner", "Message", "Admin Default")]
+    public async Task GetComponentParametersAndStories_ByFullTypeName_Test(string fullTypeName, string expectedParameter, string expectedStory)
+    {
+        await using var host = await McpServerTestHost.StartAsync();
+        await using var client = await host.CreateMcpClientAsync();
+        var arguments = new Dictionary<string, object?> { ["componentName"] = fullTypeName };
+
+        var parameters = await client.CallToolAsync("getComponentParameters", arguments);
+        McpServerTestHost.GetStructuredContent<ComponentParameterResult>(parameters).Parameters.Select(p => p.Name).Is(expectedParameter);
+
+        var stories = await client.CallToolAsync("getComponentStories", arguments);
+        McpServerTestHost.GetStructuredContent<ComponentStoriesResult>(stories).Stories.Select(s => s.Name).Is(expectedStory);
+    }
+
     [Test]
     public async Task GetComponentParameters_ForAnUnknownComponent_ReportsAToolError_Test()
     {
@@ -87,3 +117,7 @@ internal class StoriesToolTest
             .Any(block => block.Text.Contains("NoSuchComponent")).IsTrue();
     }
 }
+
+// It is not a nested class, because Blazor finds only the exported types of an assembly.
+[Route("/other")]
+public class OtherRootComponent : ComponentBase { }

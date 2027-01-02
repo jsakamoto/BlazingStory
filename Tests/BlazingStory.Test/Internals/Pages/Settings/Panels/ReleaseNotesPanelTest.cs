@@ -7,6 +7,7 @@ using BlazingStory.Test._Fixtures;
 using Bunit;
 using Bunit.TestDoubles;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using NSubstitute;
@@ -241,5 +242,24 @@ internal class ReleaseNotesPanelTest
     public void Link_InvalidValue_Test(string type, string value)
     {
         new ReleaseNoteToken(type, "", value).Link.IsNull();
+    }
+
+    [Test]
+    public async Task Navigate_LoadFails_ErrorBoundaryShowsIt_Test()
+    {
+        // Given
+        await using var host = CreateHost(pageIndex => pageIndex == 1 ? throw new IOException("Broken page.") : CreatePageStream(pageIndex));
+        using var ctx = new BunitContext();
+        ctx.RenderTree.Add<CascadingValue<IServiceProvider>>(p => p.Add(p => p.Value, host.Services));
+        ctx.RenderTree.Add<CascadingValue<BlazingStoryApp>>(p => p.Add(p => p.Value, new BlazingStoryApp()));
+        var cut = ctx.Render<ErrorBoundary>(p => p
+            .Add(p => p.ErrorContent, exception => exception.Message)
+            .AddChildContent<ReleaseNotesPanel>());
+
+        // When: the URL changes from the outside, such as by the back button of the browser.
+        ctx.Services.GetRequiredService<BunitNavigationManager>().NavigateTo("?path=/settings/release-notes&page=2");
+
+        // Then
+        cut.WaitForAssertion(() => cut.Markup.Is("Broken page."));
     }
 }

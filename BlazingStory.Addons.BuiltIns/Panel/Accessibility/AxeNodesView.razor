@@ -51,6 +51,12 @@
 
     private int _ActiveNodeIndex = 0;
 
+    protected override void OnParametersSet()
+    {
+        // A new scan can have fewer nodes.
+        if (this.GetActiveNode() is null) this._ActiveNodeIndex = 0;
+    }
+
     private NodeResult? GetActiveNode() => Nodes?.ElementAtOrDefault(_ActiveNodeIndex);
 
     private IEnumerable<CheckResult> GetActiveNodeChecks()

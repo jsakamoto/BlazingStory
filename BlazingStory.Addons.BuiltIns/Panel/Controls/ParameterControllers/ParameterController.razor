@@ -77,8 +77,9 @@
     private static bool IsArrayOrListType(Type type)
     {
         if (type.IsArray) return true;
+        // The editor makes a List<T>, so the parameter must accept it. A HashSet<T> does not, for example.
         return type.IsGenericType
-            && typeof(System.Collections.IEnumerable).IsAssignableFrom(type)
-            && type.GetGenericArguments().Length == 1;
+            && type.GetGenericArguments() is [var elementType]
+            && type.IsAssignableFrom(typeof(List<>).MakeGenericType(elementType));
     }
 }

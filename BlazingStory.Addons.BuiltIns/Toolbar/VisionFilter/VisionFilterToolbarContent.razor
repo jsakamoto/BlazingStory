@@ -67,9 +67,8 @@
     {
         if (!firstRender) return;
 
-        var visionFilterStr = await this.JSRuntime.GetLocalStorageItemAsync(StorageKeys.VisionFilter);
-        var visionFilter = Enum.TryParse<VisionFilterType>(visionFilterStr, out var value) ? value : VisionFilterType.None;
-        _SelectedVisionFilterItem = _VisionFilterItems.FirstOrDefault(x => x.Filter == visionFilter);
+        Enum.TryParse<VisionFilterType>(await this.JSRuntime.GetLocalStorageItemAsync(StorageKeys.VisionFilter), out var visionFilter);
+        this._SelectedVisionFilterItem = _VisionFilterItems.FirstOrDefault(x => x.Filter == visionFilter);
 
         this.StateHasChanged();
         this.UpdateGlobalArguments();
@@ -84,10 +83,6 @@
 
     private void UpdateGlobalArguments()
     {
-        this.Globals["vision"] = this._SelectedVisionFilterItem switch
-        {
-            null => null,
-            _ => this._SelectedVisionFilterItem.Filter.ToString().ToLowerInvariant(),
-        };
+        this.Globals["vision"] = this._SelectedVisionFilterItem?.Filter.ToString().ToLowerInvariant();
     }
 }

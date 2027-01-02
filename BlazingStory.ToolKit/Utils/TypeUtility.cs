@@ -50,7 +50,7 @@ public static class TypeUtility
     /// </summary>
     public static TypeStructure ExtractTypeStructure([DynamicallyAccessedMembers(PublicConstructors | PublicMethods | Interfaces)] Type type)
     {
-        if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(Nullable<>))
+        if (type.IsGenericTypeOf(typeof(Nullable<>)))
         {
 #pragma warning disable IL2072 // Target parameter argument does not satisfy 'DynamicallyAccessedMembersAttribute' in call to target method. The return value of the source method does not have matching annotations.
             return new(isNullable: true, isGeneric: false, primaryType: type.GetGenericArguments().First(), secondaryTypes: []);
@@ -110,89 +110,78 @@ public static class TypeUtility
     public static bool TryConvertType(TypeStructure targetTypeStructure, string sourceString, out object? convertedValue, IFormatProvider? formatProvider)
     {
         var primaryType = targetTypeStructure.PrimaryType;
-        var isNullable = targetTypeStructure.IsNullable;
 
-        // Both OR branches needed: isNullable covers Nullable<T>, !IsValueType covers reference types.
-        if (sourceString == "(null)" && (isNullable || !primaryType.IsValueType))
+        // Both OR branches needed: IsNullable covers Nullable<T>, !IsValueType covers reference types.
+        if (sourceString == "(null)" && (targetTypeStructure.IsNullable || !primaryType.IsValueType))
         {
             convertedValue = null;
             return true;
         }
 
-        else if (primaryType == typeof(string))
-        {
-            convertedValue = sourceString;
-            return true;
-        }
+        if (TryParseSimpleValue(primaryType, sourceString, formatProvider, out convertedValue)) return true;
 
-        else if (primaryType == typeof(bool))
-        {
-            if (bool.TryParse(sourceString, out var boolValue))
-            {
-                convertedValue = boolValue;
-                return true;
-            }
-        }
-
-        else if (primaryType.IsEnum)
-        {
-            if (Enum.TryParse(primaryType, sourceString, out var enumValue))
-            {
-                convertedValue = enumValue;
-                return true;
-            }
-        }
-
-        else if (primaryType == typeof(RenderFragment))
+        if (primaryType == typeof(RenderFragment))
         {
             convertedValue = sourceString.ToRenderFragment();
-            return true;
         }
-
         else if (primaryType.IsGenericTypeOf(typeof(RenderFragment<>)))
         {
-            var argumentType = primaryType.GetGenericArguments().First();
-            convertedValue = sourceString.ToRenderFragment(argumentType);
-            return true;
+            convertedValue = sourceString.ToRenderFragment(primaryType.GetGenericArguments()[0]);
         }
-
-        else if (primaryType.IsArray)
+        else
         {
-            var elementType = primaryType.GetElementType();
+            var elementType = primaryType.IsArray ? primaryType.GetElementType() : IsListCompatibleType(primaryType) ? targetTypeStructure.SecondaryTypes[0] : null;
             if (elementType is not null && TryConvertItems(sourceString, elementType, out var items, formatProvider))
             {
-                var array = Array.CreateInstance(elementType, items.Length);
-                for (var i = 0; i < items.Length; i++) array.SetValue(items[i], i);
-                convertedValue = array;
-                return true;
+                convertedValue = CreateCollection(primaryType, elementType, items);
             }
         }
 
-        else if (targetTypeStructure.IsGeneric && IsListCompatibleType(primaryType))
+        return convertedValue is not null;
+    }
+
+    /// <summary>
+    /// Try to parse the given text as one simple value, such as a string, a number, a bool, or an enum. Unlike <see cref="TryConvertType(TypeStructure, string, out object?)"/>, it does not read the format of the URL, such as "(null)".
+    /// </summary>
+    /// <param name="type">The type to parse to. It must not be a <see cref="Nullable{T}"/>.</param>
+    /// <param name="text">The text to parse.</param>
+    /// <param name="formatProvider">The format provider to use for parsing, if applicable.</param>
+    /// <param name="value">The parsed value, or <see langword="null"/> if the text cannot be parsed.</param>
+    internal static bool TryParseSimpleValue([DynamicallyAccessedMembers(PublicMethods | Interfaces)] Type type, string text, IFormatProvider? formatProvider, [NotNullWhen(true)] out object? value)
+    {
+        value = null;
+        if (type == typeof(string)) value = text;
+        // The TryParse methods of bool and char that take a format provider are not public, so the reflection below cannot find them.
+        else if (type == typeof(bool)) value = bool.TryParse(text, out var boolValue) ? boolValue : null;
+        else if (type == typeof(char)) value = char.TryParse(text, out var charValue) ? charValue : null;
+        else if (type.IsEnum) value = Enum.TryParse(type, text, out var enumValue) ? enumValue : null;
+        else if (IsParsableType(type))
         {
-            var elementType = targetTypeStructure.SecondaryTypes[0];
-            if (TryConvertItems(sourceString, elementType, out var items, formatProvider))
-            {
-                var list = (IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(elementType))!;
-                foreach (var item in items) list.Add(item);
-                convertedValue = list;
-                return true;
-            }
+            var tryParseMethod = type.GetMethod(nameof(IParsable<int>.TryParse), BindingFlags.Public | BindingFlags.Static, [typeof(string), typeof(IFormatProvider), type.MakeByRefType()]);
+            var parameters = new object?[] { text, formatProvider, null };
+            if (tryParseMethod?.Invoke(null, parameters) is true) value = parameters[2];
         }
+        return value is not null;
+    }
 
-        else if (IsParsableType(primaryType))
+    /// <summary>
+    /// Creates a collection that has the given items. It is an array if the collection type is an array, and a <see cref="List{T}"/> otherwise.
+    /// </summary>
+    /// <param name="collectionType">The type of the array, or a generic collection type that a <see cref="List{T}"/> can be assigned to.</param>
+    /// <param name="elementType">The type of the items.</param>
+    /// <param name="items">The items to put into the collection.</param>
+    public static IList CreateCollection(Type collectionType, Type elementType, IReadOnlyList<object?> items)
+    {
+        if (collectionType.IsArray)
         {
-            var tryParseMethod = primaryType.GetMethod(nameof(IParsable<int>.TryParse), BindingFlags.Public | BindingFlags.Static, [typeof(string), typeof(IFormatProvider), primaryType.MakeByRefType()]);
-            var parameters = new object?[] { sourceString, formatProvider, null };
-            if ((bool)(tryParseMethod?.Invoke(null, parameters) ?? false))
-            {
-                convertedValue = parameters[2];
-                return true;
-            }
+            var array = Array.CreateInstance(elementType, items.Count);
+            for (var i = 0; i < items.Count; i++) array.SetValue(items[i], i);
+            return array;
         }
 
-        convertedValue = null;
-        return false;
+        var list = (IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(elementType))!;
+        foreach (var item in items) list.Add(item);
+        return list;
     }
 
     /// <summary>
@@ -225,55 +214,31 @@ public static class TypeUtility
     /// such as <see cref="IEnumerable{T}"/>, <see cref="ICollection{T}"/>, <see cref="IList{T}"/>,
     /// <see cref="IReadOnlyCollection{T}"/>, or <see cref="IReadOnlyList{T}"/>.
     /// </summary>
-    private static bool IsListCompatibleType(Type type)
-    {
-        if (!type.IsGenericType) return false;
-        var openType = type.GetGenericTypeDefinition();
-        return openType == typeof(List<>)
+    private static bool IsListCompatibleType(Type type) => GetOpenType(type) is var openType
+        && (openType == typeof(List<>)
             || openType == typeof(IEnumerable<>)
             || openType == typeof(ICollection<>)
             || openType == typeof(IList<>)
             || openType == typeof(IReadOnlyCollection<>)
-            || openType == typeof(IReadOnlyList<>);
-    }
+            || openType == typeof(IReadOnlyList<>));
 
     /// <summary>
     /// Returns whether the given type implements <see cref="IParsable{TSelf}"/>.
     /// </summary>
     public static bool IsParsableType([DynamicallyAccessedMembers(Interfaces)] Type type)
     {
-        return type.GetInterfaces().Any(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IParsable<>));
+        return type.GetInterfaces().Any(i => i.IsGenericTypeOf(typeof(IParsable<>)));
     }
 
     /// <summary>
     /// Returns whether the given type is a numeric type.
     /// </summary>
-    public static bool IsNumericType(Type type) => Type.GetTypeCode(type) switch
-    {
-        TypeCode.Byte => true,
-        TypeCode.SByte => true,
-        TypeCode.Int16 => true,
-        TypeCode.UInt16 => true,
-        TypeCode.Int32 => true,
-        TypeCode.UInt32 => true,
-        TypeCode.Int64 => true,
-        TypeCode.UInt64 => true,
-        TypeCode.Single => true,
-        TypeCode.Double => true,
-        TypeCode.Decimal => true,
-        _ => false
-    };
+    public static bool IsNumericType(Type type) => Type.GetTypeCode(type) is >= TypeCode.SByte and <= TypeCode.Decimal;
 
     /// <summary>
     /// Returns whether the given type is a decimal point type.
     /// </summary>
-    public static bool IsDecimalPointType(Type type) => Type.GetTypeCode(type) switch
-    {
-        TypeCode.Single => true,
-        TypeCode.Double => true,
-        TypeCode.Decimal => true,
-        _ => false
-    };
+    public static bool IsDecimalPointType(Type type) => Type.GetTypeCode(type) is TypeCode.Single or TypeCode.Double or TypeCode.Decimal;
 
     /// <summary>
     /// Get open type of the given type.<br/>
@@ -284,19 +249,5 @@ public static class TypeUtility
     /// <summary>
     /// Returns whether the given object is a plain object type that should be serialized as a JSON object, like '{"foo":123,"bar:456}}'.
     /// </summary>
-    public static bool IsPlainObjectType(Type type)
-    {
-        // Exclude value types (structs)
-        if (type.IsValueType) return false;
-
-        // Exclude common built-in types
-        if (type == typeof(string) ||
-            type.IsArray ||
-            typeof(System.Collections.IEnumerable).IsAssignableFrom(type)) // Includes List, Dictionary, etc.
-        {
-            return false;
-        }
-
-        return true;
-    }
+    public static bool IsPlainObjectType(Type type) => !type.IsValueType && !typeof(IEnumerable).IsAssignableFrom(type); // Strings, arrays, lists, and dictionaries are all IEnumerable.
 }

@@ -51,7 +51,6 @@
     {
         var commandService = this.Services.GetRequiredService<CommandService>();
         var goSearchCommand = commandService[CommandType.GoSearch];
-        if (goSearchCommand == null) return;
         this._GoSearchHotKey = goSearchCommand.HotKey;
         goSearchCommand.Subscribe(OnGoSearchCommand);
     }

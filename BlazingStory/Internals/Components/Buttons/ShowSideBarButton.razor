@@ -1,0 +1,12 @@
+@* The toolbar button that shows the sidebar again. It appears only while the sidebar is hidden. *@
+@if (this.Command.Flag == false)
+{
+    <IconCommandButton Icon="SvgIconType.Sidebar" Command="this.Command" />
+    <Separator />
+}
+
+@code
+{
+    [Parameter, EditorRequired]
+    public required Command Command { get; set; }
+}

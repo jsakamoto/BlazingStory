@@ -1,4 +1,6 @@
-﻿using System.Xml.Linq;
+﻿using System.Collections.Concurrent;
+using System.Reflection;
+using System.Xml.Linq;
 using Microsoft.Extensions.Logging;
 
 namespace BlazingStory.Internals.Services.XmlDocComment;
@@ -10,28 +12,27 @@ internal class XmlDocCommentForServer : XmlDocCommentBase
 {
     private readonly ILogger<XmlDocCommentForServer> _Logger;
 
+    // The Docs pages and the MCP server read many members of the same assembly, so parse its file only once.
+    private readonly ConcurrentDictionary<Assembly, Lazy<XDocument?>> _XDocs = new();
+
     public XmlDocCommentForServer(ILogger<XmlDocCommentForServer> logger)
     {
         this._Logger = logger;
     }
 
-    protected override ValueTask<XDocument?> GetXmlDocCommentXDocAsync(Type type)
-    {
-        var assemblyName = type.Assembly.GetName().Name;
-        if (string.IsNullOrEmpty(assemblyName)) return ValueTask.FromResult(default(XDocument));
+    protected override ValueTask<XDocument?> GetXmlDocCommentXDocAsync(Type type) =>
+        new(this._XDocs.GetOrAdd(type.Assembly, assembly => new(() => this.LoadXDoc(assembly))).Value);
 
+    private XDocument? LoadXDoc(Assembly assembly)
+    {
         try
         {
-            var baseDir = AppDomain.CurrentDomain.BaseDirectory;
-            var xdocPath = Path.Combine(baseDir, assemblyName + ".xml");
-            var xdocComment = XDocument.Load(xdocPath);
-
-            return ValueTask.FromResult<XDocument?>(xdocComment);
+            return XDocument.Load(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, assembly.GetName().Name + ".xml"));
         }
         catch (Exception ex)
         {
             this._Logger.LogError(ex, ex.Message);
-            return ValueTask.FromResult(default(XDocument));
+            return null;
         }
     }
 }

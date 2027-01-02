@@ -1,10 +1,7 @@
-using BlazingStory.Internals.Services;
-using BlazingStory.ToolKit.Buttons;
+using BlazingStory.Internals.Components.Buttons;
 using BlazingStory.ToolKit.Internals.Utils;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.JSInterop;
 
 namespace BlazingStory.Internals.Pages;
 
@@ -55,8 +52,6 @@ public class MarkdownPageBase : ComponentBase
 
         private MarkupString _HighlightedCode;
 
-        private bool _Copied = false;
-
         protected override void OnInitialized()
         {
             this._LanguageRegistry = new(this.AppServices, this.BlazingStoryServices);
@@ -77,26 +72,10 @@ public class MarkdownPageBase : ComponentBase
             if (this.Language != "") builder.AddAttribute(3, "class", "language-" + this.Language);
             builder.AddContent(4, this._HighlightedCode);
             builder.CloseElement();
-            builder.OpenComponent<CornerButton>(5);
-            builder.AddComponentParameter(6, nameof(CornerButton.OnClick), EventCallback.Factory.Create(this, this.OnClickCopyButtonAsync));
-            builder.AddComponentParameter(7, nameof(CornerButton.ChildContent), (RenderFragment)(b => b.AddContent(0, this._Copied ? "Copied" : "Copy")));
+            builder.OpenComponent<CopyButton>(5);
+            builder.AddComponentParameter(6, nameof(CopyButton.Text), this.Code);
             builder.CloseComponent();
             builder.CloseElement();
-        }
-
-        private async Task OnClickCopyButtonAsync()
-        {
-            var helperScript = this.BlazingStoryServices?.GetService<HelperScript>();
-            if (helperScript is null) return;
-
-            // The browser rejects it when the page has no clipboard permission, and that must not crash the app.
-            try { await helperScript.CopyTextToClipboardAsync(this.Code); }
-            catch (JSException) { return; }
-            this._Copied = true;
-            this.StateHasChanged();
-
-            await Task.Delay(1500);
-            this._Copied = false;
         }
     }
 }

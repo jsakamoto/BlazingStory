@@ -34,7 +34,6 @@
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
-    <PackageReference Include="bunit" Version="2.16.3" />
     <PackageReference Include="Toolbelt.WorkDirectory" Version="1.1.0.1" />
     <PackageReference Include="XProcess" Version="1.5.0" />
   </ItemGroup>
@@ -42,8 +41,6 @@
   <ItemGroup>
     <ProjectReference Include="..\..\BlazingStory\BlazingStory.csproj" />
     <ProjectReference Include="..\BlazingStory.E2E.Test.Shared\BlazingStory.E2E.Test.Shared.csproj" />
-    <ProjectReference Include="..\Fixtures\BlazingStoryApp1\BlazingStoryApp1.csproj" />
-    <ProjectReference Include="..\Fixtures\BlazingStoryApp2\BlazingStoryApp2.csproj" />
   </ItemGroup>
 
   <Target Name="_ResolveCopyLocalNuGetPackageXmls" AfterTargets="ResolveReferences">

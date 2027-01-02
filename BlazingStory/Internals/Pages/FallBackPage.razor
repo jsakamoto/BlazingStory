@@ -10,8 +10,7 @@
     {
         if (firstRender)
         {
-            var navService = this.Services?.GetRequiredService<NavigationService>();
-            navService?.NavigateToDefaultStory(this.RouteData);
+            this.Services.GetRequiredService<NavigationService>().NavigateToDefaultStory(this.RouteData);
         }
     }
 }

@@ -1,7 +1,6 @@
 ﻿using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.AspNetCore.Components.Web;
-using Microsoft.AspNetCore.Components.CompilerServices;
 
 namespace BlazingStory.Internals.Components.Basics;
 
@@ -45,14 +44,8 @@ public class HtmlElement : ComponentBase
         builder.OpenElement(0, string.IsNullOrEmpty(this.TagName) ? "div" : this.TagName);
         builder.AddAttribute(1, "onclick", this.OnClick);
 
-        if (this.AdditionalAttributes != null)
-        {
-            builder.AddMultipleAttributes(2, RuntimeHelpers.TypeCheck<IEnumerable<KeyValuePair<string, object>>>(this.AdditionalAttributes));
-        }
-        if (this.ChildContent != null)
-        {
-            builder.AddContent(3, this.ChildContent);
-        }
+        builder.AddMultipleAttributes(2, this.AdditionalAttributes);
+        builder.AddContent(3, this.ChildContent);
         builder.CloseElement();
     }
 }

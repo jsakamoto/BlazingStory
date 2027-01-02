@@ -17,21 +17,13 @@ internal static class StoriesRazorDetector
     [UnconditionalSuppressMessage("Trimming", "IL2026")]
     internal static IEnumerable<StoriesRazorDescriptor> Detect(IEnumerable<Assembly>? assemblies)
     {
-        return (assemblies ?? Enumerable.Empty<Assembly>())
-            .SelectMany(assembly => Extract(assembly.GetTypes()))
-#pragma warning disable IL2077
-            .Select(t => new StoriesRazorDescriptor(t.Type, t.Attribute))
-#pragma warning restore IL2077
-            .ToArray();
-    }
-
-    private static IEnumerable<(Type Type, StoriesAttribute Attribute)> Extract(IEnumerable<Type> types)
-    {
-        foreach (var type in types)
-        {
-            var storiesAttribute = type.GetCustomAttribute<StoriesAttribute>();
-            if (storiesAttribute == null) continue;
-            yield return (type, storiesAttribute);
-        }
+#pragma warning disable IL2067, IL2072, IL2077
+        return [..
+            from assembly in assemblies ?? []
+            from type in assembly.GetTypes()
+            let attribute = type.GetCustomAttribute<StoriesAttribute>()
+            where attribute is not null
+            select new StoriesRazorDescriptor(type, attribute)];
+#pragma warning restore IL2067, IL2072, IL2077
     }
 }

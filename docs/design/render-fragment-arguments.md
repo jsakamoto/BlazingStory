@@ -75,6 +75,9 @@ The components in a `RenderFragment` really run while `HtmlRenderer` makes the H
   was written, and it is rendered with `AddMarkupContent`, so the browser decodes it. `AddContent` would show
   `&amp;` to the user. An attribute value is different. The parser decodes it, because Blazor sets it as a
   plain value.
+- **An attribute value is not in the format of the URL.** `TypeUtility.TryConvertType` reads the `args` of the URL, in which
+  `(null)` and `%empty` have a special meaning. An attribute can have these as normal text, so the parser uses only
+  `TypeUtility.TryParseSimpleValue`, which both of them share.
 - **Text is a node, in the same list as the elements.** An older version kept the text of an element apart from
   its child elements, and the text next to an icon was lost (issue #46).
 - **Void elements, such as `<br>`, have no closing tag.** Their names are case-sensitive in `HtmlParser`, because

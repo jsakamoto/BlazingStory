@@ -11,15 +11,11 @@ published app. The `tests` workflow on GitHub does not run them, so run them on 
 
 ```
 cd Tests/BlazingStory.E2E.Test
-dotnet test --settings .settings/4-test-workers.runsettings
+dotnet test
 ```
 
-Keep the `--settings` option, which limits the run to four test workers. By default, NUnit runs as many tests at
-once as there are logical processors. The builds then compete for the CPU, and the `dotnet run` tests fail
-because they wait only 30 seconds for the `Now listening on` output.
-
-A full run takes about 4 to 11 minutes. On the first run, the first test that uses a browser downloads
-Chromium for Playwright.
+A full run takes about 4 minutes on a PC with 24 logical processors, and longer on a smaller one. On the first run,
+the first test that uses a browser downloads Chromium for Playwright.
 
 ## What they check
 
@@ -29,8 +25,8 @@ Chromium for Playwright.
   documentation comment files (`.xml`) into the build and publish output. This covers the files of the
   app, of the libraries it refers to, and of the framework. The Docs pages read these files to show
   the descriptions of components. The test runs for both Blazor WebAssembly and Blazor Server apps.
-  It also checks that the dev server sends the new content of an XML documentation file after an
-  incremental build, even in the compressed response (issue #164).
+  The `dotnet run` test of Blazor WebAssembly also changes a comment and runs the app again. It checks that the dev
+  server sends the new content after this incremental build, even in the compressed response (issue #164).
 - `ReferenceWebAppTest` checks that a Blazor WebAssembly app can refer to a project of the Web SDK, such as
   a Blazor Web App (issue #171). It builds such an app with each SDK. It also publishes the
   `BlazingStoryApp4` fixture, only for .NET 11, and checks in a browser that a component of the referenced
@@ -81,12 +77,32 @@ All of these open a Blazor WebAssembly app in a browser. `XmlDocCommentDownloadT
   injects a service, so this also finds a problem of the IL trimming.
 - `BrowserHistoryTest` opens stories one after another, and moves back and forward in the browser history. It
   checks that the manager window and the preview frame always show the same story, also after an argument is
-  edited and after a visit to the Docs page.
+  edited and after a visit to the Docs page. It also opens the URL of a story that does not exist, and checks that the
+  preview shows a message, that other stories open after that, and that the settings page closes.
+
+## How the tests share the PC
+
+NUnit runs the test classes at the same time, and most of the time goes to the builds of the fixture apps.
+`TestFixtureSpace.CreateAsync` makes a test wait until it can build, and there are two kinds of waiting.
+
+- **Apps that do not refer to the `BlazingStory` project**, such as `EmptyBlazorWasmApp1`. Up to one third of the number of
+  logical processors can build at once. With more builds, they compete for the CPU, and the tests that wait for the `Now
+  listening on` output of `dotnet run` time out.
+- **Apps that refer to it**, such as `BlazingStoryApp1`. Only one can build at a time, because a build of the libraries
+  writes files, such as CSS and JavaScript, into their source folders. The lock is the file
+  `BlazingStory/obj/library-build.lock`, so that it also works between the E2E tests and the tests of the VRT project
+  template.
+
+The turn ends when `PublishBlazorWasmAppAsync` finishes, or when the `TestFixtureSpace` is disposed.
 
 ## When you write a new test
 
 - **Get a published app from `SharedPublishedApp.GetAsync`.** It publishes each fixture app only once, and all
   the test classes share it. Publishing takes most of the time of such a test.
+- **Put `[Parallelizable]` on the test class, and start the browser with `TestBrowser.LaunchAsync`.** Without the
+  attribute, the class runs alone, after all the others. `TestBrowser` installs Chromium only once for all the classes.
+- **Use `-p:CompressionEnabled=false` to publish without the compressed files.** `BlazorEnableCompression=false` has no
+  effect. Keep the IL trimming on, because it is the default of an app and it has caused problems.
 - **Pass `TestFixtureSpace.ConfigureXProcessOptions` to `XProcess.Start` when you start the `dotnet` command.**
   It removes the environment variables that `dotnet test` and the C# Dev Kit of VS Code set for the test
   process. With them, a build with an older SDK uses the wrong SDK or fails with `MSB4062` (issue #156).

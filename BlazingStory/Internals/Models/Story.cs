@@ -52,8 +52,8 @@ internal class Story : IStory
 
     internal Story(StoriesRazorDescriptor storiesRazorDescriptor, Type componentType, string name, IStoryContext context, [DynamicallyAccessedMembers(All)] Type? storiesLayout, [DynamicallyAccessedMembers(All)] Type? storyLayout, RenderFragment<IStoryContext> renderFragment, RenderFragment? description, IReadOnlyList<string>? tags = null)
     {
-        this.StoriesRazorDescriptor = storiesRazorDescriptor ?? throw new ArgumentNullException(nameof(storiesRazorDescriptor));
-        this.Title = this.StoriesRazorDescriptor.StoriesAttribute.Title ?? throw new ArgumentNullException(nameof(storiesRazorDescriptor));
+        this.StoriesRazorDescriptor = storiesRazorDescriptor;
+        this.Title = this.StoriesRazorDescriptor.StoriesAttribute.Title!;
         this.ComponentType = componentType;
         this.Name = name;
         this.Context = context;

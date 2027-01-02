@@ -37,9 +37,7 @@
 
         <div class="mcp-server-url">
             <CodeBlock CodeText="@this._McpServerUrl" Language="text" />
-            <CornerButton Class="copy-button" OnClick="this.OnClickCopyButtonAsync">
-                @(this._Copied ? "Copied" : "Copy")
-            </CornerButton>
+            <CopyButton Class="copy-button" Text="@this._McpServerUrl" />
         </div>
     }
     else
@@ -57,14 +55,9 @@
 @code
 {
     [CascadingParameter]
-    internal IServiceProvider? Services { get; init; }
-
-    [CascadingParameter]
     internal BlazingStoryApp? BlazingStoryApp { get; init; }
 
     private string? _McpServerUrl;
-
-    private bool _Copied;
 
     protected override void OnInitialized()
     {
@@ -75,19 +68,5 @@
 
         // Without the leading slash, the path base of the app stays in the URL.
         if (path is not null) this._McpServerUrl = this.NavigationManager.ToAbsoluteUri(path.Trim('/')).ToString();
-    }
-
-    private async Task OnClickCopyButtonAsync()
-    {
-        if (this._McpServerUrl is null || this.Services is null) return;
-
-        // The browser has no clipboard on a plain HTTP page other than localhost, and that must not stop the page.
-        try { await this.Services.GetRequiredService<HelperScript>().CopyTextToClipboardAsync(this._McpServerUrl); }
-        catch (JSException) { return; }
-        this._Copied = true;
-        this.StateHasChanged();
-
-        await Task.Delay(1500);
-        this._Copied = false;
     }
 }

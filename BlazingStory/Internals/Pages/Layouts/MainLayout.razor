@@ -50,9 +50,9 @@
 
 	private string SideBarSizeKeyName => this.GetType().Name + "." + nameof(_SideBarSize);
 
-	private Command? _SideBarVisibleCommand;
+	private Command _SideBarVisibleCommand = default!;
 
-	private Command? _GoFullScreenCommand;
+	private Command _GoFullScreenCommand = default!;
 
 	private readonly Subscriptions _Subscriptions = new();
 
@@ -77,13 +77,13 @@
 		{
 			var commandService = await this.ConfigureCommandsAsync(this.Services);
 
-			this._SideBarVisibleCommand = commandService[CommandType.SideBarVisible]!;
-			this._GoFullScreenCommand = commandService[CommandType.GoFullScreen]!;
+			this._SideBarVisibleCommand = commandService[CommandType.SideBarVisible];
+			this._GoFullScreenCommand = commandService[CommandType.GoFullScreen];
 			this._Subscriptions.Add(this._SideBarVisibleCommand.Subscribe(this.OnToggleSideBarVisible));
 			this._Subscriptions.Add(this._GoFullScreenCommand.Subscribe(this.OnToggleFullscreen));
-			this._Subscriptions.Add(commandService.Subscribe(CommandType.AboutYourBlazingStory, () => { this.NavigationManager.NavigateTo("./?path=/settings/about"); return ValueTask.CompletedTask; }));
-			this._Subscriptions.Add(commandService.Subscribe(CommandType.ReleaseNotes, () => { this.NavigationManager.NavigateTo("./?path=/settings/release-notes"); return ValueTask.CompletedTask; }));
-			this._Subscriptions.Add(commandService.Subscribe(CommandType.KeyboardShortcuts, () => { this.NavigationManager.NavigateTo("./?path=/settings/shortcuts"); return ValueTask.CompletedTask; }));
+			this._Subscriptions.Add(commandService.Subscribe(CommandType.AboutYourBlazingStory, () => this.NavigationManager.NavigateTo("./?path=/settings/about")));
+			this._Subscriptions.Add(commandService.Subscribe(CommandType.ReleaseNotes, () => this.NavigationManager.NavigateTo("./?path=/settings/release-notes")));
+			this._Subscriptions.Add(commandService.Subscribe(CommandType.KeyboardShortcuts, () => this.NavigationManager.NavigateTo("./?path=/settings/shortcuts")));
 			this._SidBarVisibilityState = this.GetSidebarVisible() ? SidBarVisibilityStates.SidebarShown : SidBarVisibilityStates.SidebarHidden;
 
 			this._Ready = true;
@@ -141,17 +141,15 @@
 		await this.JSRuntime.SetLocalStorageItemAsync(this.SideBarSizeKeyName, _SideBarSize);
 	}
 
-	private ValueTask OnToggleSideBarVisible() => this.ToggleSideBarVisibliy(this._SideBarVisibleCommand);
+	private void OnToggleSideBarVisible() => this.ToggleSideBarVisibliy(this._SideBarVisibleCommand);
 
-	private ValueTask OnToggleFullscreen() => this.ToggleSideBarVisibliy(this._GoFullScreenCommand);
+	private void OnToggleFullscreen() => this.ToggleSideBarVisibliy(this._GoFullScreenCommand);
 
-	private async ValueTask ToggleSideBarVisibliy(Command? command)
+	private void ToggleSideBarVisibliy(Command command)
 	{
-		if (command == null) return;
 		command.ToggleFlag();
 		this._SidBarVisibilityState = this.GetSidebarVisible() ? SidBarVisibilityStates.SidebarShowing : SidBarVisibilityStates.SidebarHiding;
-		await ValueTask.CompletedTask;
 	}
 
-	private bool GetSidebarVisible() => (this._SideBarVisibleCommand?.Flag ?? true) && !(this._GoFullScreenCommand?.Flag ?? false);
+	private bool GetSidebarVisible() => this._SideBarVisibleCommand.Flag != false && this._GoFullScreenCommand.Flag != true;
 }

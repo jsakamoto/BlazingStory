@@ -61,4 +61,16 @@ public class IJSExtensionTest
         // Then
         token.Is("");
     }
+
+    [TestCase(null, "default")]
+    [TestCase("\"saved\"", "saved")]
+    [TestCase("{", "default")]
+    [TestCase("[1]", "default")]
+    public async Task LoadObjectFromLocalStorage_Test(string? savedText, string expected)
+    {
+        var jsRuntime = Substitute.For<IJSRuntime>();
+        jsRuntime.InvokeAsync<string?>("localStorage.getItem", Arg.Any<object?[]?>()).Returns(new ValueTask<string?>(savedText));
+
+        (await jsRuntime.LoadObjectFromLocalStorageAsync("key", "default")).Is(expected);
+    }
 }

@@ -271,4 +271,42 @@ public class JsonFallbackSerializerTest
         JsonFallbackSerializer.Serialize(true).Is("true");
         JsonFallbackSerializer.Serialize(false).Is("false");
     }
+
+    public class ThrowingEvent
+    {
+        public int Before => 1;
+
+        public int Throwing => throw new InvalidOperationException();
+
+        public int After => 2;
+    }
+
+    [Test]
+    public void JsonFallbackSerializer_Serialize_PropertyThrows_Test()
+    {
+        JsonFallbackSerializer.Serialize(new ThrowingEvent())
+            .Is("""{"Before":1,"Throwing":"Serialization of type 'int' is not supported.","After":2}""");
+    }
+
+    [Test]
+    public void JsonFallbackSerializer_Serialize_ValueOfObjectType_Test()
+    {
+        JsonFallbackSerializer.Serialize<object>(new { Name = "Foo", Size = 3 }).Is("""{"Name":"Foo","Size":3}""");
+        JsonFallbackSerializer.Serialize<object>("Foo").Is("\"Foo\"");
+        JsonFallbackSerializer.Serialize<object>(3).Is("3");
+    }
+
+    [Test]
+    public void JsonFallbackSerializer_Serialize_NullableValue_Test()
+    {
+        JsonFallbackSerializer.Serialize<int?>(3).Is("3");
+        JsonFallbackSerializer.Serialize<int?>(null).Is("null");
+        JsonFallbackSerializer.Serialize<DayOfWeek?>(DayOfWeek.Monday).Is("1");
+    }
+
+    [Test]
+    public void JsonFallbackSerializer_Serialize_List_Test()
+    {
+        JsonFallbackSerializer.Serialize(new List<int> { 1, 2 }).Is("[1,2]");
+    }
 }

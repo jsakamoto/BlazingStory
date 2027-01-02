@@ -82,4 +82,21 @@ internal class WebColorTest
 
         color.HexOrNameText.Is("#eba3e74c");
     }
+
+    [TestCase("rgba(235, 164, 232, 0.3)", 0.3)]
+    [TestCase("rgba(235, 164, 232, .5)", 0.5)]
+    [TestCase("rgba(235, 164, 232, 0.)", 0.0)]
+    [TestCase("hsla(303, 64%, 78%, 0.3)", 0.3)]
+    [SetCulture("de-DE")]
+    public void Parse_Alpha_OnCultureWithDecimalComma_Test(string colorText, double expectedAlpha)
+    {
+        WebColor.Parse(colorText).color.IsNotNull().A.Is(expectedAlpha);
+    }
+
+    [TestCase("rgba(235, 164, 232, .)")]
+    [TestCase("hsla(303, 64%, 78%, 1.2.3)")]
+    public void Parse_InvalidAlpha_Test(string colorText)
+    {
+        WebColor.Parse(colorText).type.Is(WebColor.Type.Unknown);
+    }
 }

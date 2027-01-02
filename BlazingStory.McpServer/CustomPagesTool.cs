@@ -1,12 +1,9 @@
 using System.ComponentModel;
-using BlazingStory.Components;
 using BlazingStory.Internals.Models;
 using BlazingStory.Internals.Services;
 using BlazingStory.McpServer.Internals;
 using BlazingStory.McpServer.ResultTypes;
 using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Endpoints;
-using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol;
 using ModelContextProtocol.Server;
@@ -36,7 +33,7 @@ internal class CustomPagesTool
     public async Task<CustomPageSummariesResult> GetCustomPagesAsync()
     {
         using var scope = this._services.CreateScope();
-        var customPageStore = await this.BuildCustomPageStoreAsync(scope);
+        var customPageStore = await IndexPageRenderer.RenderAndGetStoreAsync<CustomPageStore>(scope);
 
         var pages = customPageStore.CustomPageContainers.Select(c => new CustomPageSummary(
             Title: c.Title
@@ -56,7 +53,7 @@ internal class CustomPagesTool
         string pageTitle)
     {
         using var scope = this._services.CreateScope();
-        var customPageStore = await this.BuildCustomPageStoreAsync(scope);
+        var customPageStore = await IndexPageRenderer.RenderAndGetStoreAsync<CustomPageStore>(scope);
 
         var container = customPageStore.CustomPageContainers.FirstOrDefault(c =>
             c.Title.Equals(pageTitle, StringComparison.OrdinalIgnoreCase));
@@ -77,26 +74,20 @@ internal class CustomPagesTool
         string query)
     {
         using var scope = this._services.CreateScope();
-        var customPageStore = await this.BuildCustomPageStoreAsync(scope);
+        var customPageStore = await IndexPageRenderer.RenderAndGetStoreAsync<CustomPageStore>(scope);
 
-        await this.EnsureCachePopulatedAsync(customPageStore, scope);
+        foreach (var container in customPageStore.CustomPageContainers)
+        {
+            await this.GetOrRenderPageAsync(container, scope);
+        }
 
-        var entries = this._cache.GetAllEntries().ToArray();
-        var entriesByPath = entries.ToDictionary(e => e.NavigationPath);
-        var index = this._cache.GetOrBuildIndex();
-        var scored = Bm25Scorer.Search(index, query);
+        var results = Bm25Scorer.Search(this._cache.GetOrBuildIndex(), query).Select(hit =>
+        {
+            var entry = this._cache.GetEntry(hit.Key);
+            return new CustomPageSearchHit(entry.Title, Bm25Scorer.ExtractSnippet(Bm25Scorer.StripHtmlTags(entry.HtmlContent), query));
+        });
 
-        var results = scored
-            .Select(hit => entriesByPath.TryGetValue(hit.Key, out var entry) ? entry : null)
-            .Where(entry => entry is not null)
-            .Select(entry =>
-            {
-                var plainText = Bm25Scorer.StripHtmlTags(entry!.HtmlContent);
-                var snippet = Bm25Scorer.ExtractSnippet(plainText, query);
-                return new CustomPageSearchHit(entry.Title, snippet);
-            }).ToList();
-
-        return new(results);
+        return new([.. results]);
     }
 
     private async Task<CustomPageDetail> GetOrRenderPageAsync(CustomPageContainer container, IServiceScope scope)
@@ -117,37 +108,5 @@ internal class CustomPagesTool
         this._cache.SetEntry(container.NavigationPath, entry);
 
         return new CustomPageDetail(entry.Title, entry.HtmlContent);
-    }
-
-    private async Task EnsureCachePopulatedAsync(CustomPageStore customPageStore, IServiceScope scope)
-    {
-        foreach (var container in customPageStore.CustomPageContainers)
-        {
-            if (!this._cache.TryGetEntry(container.NavigationPath, out _))
-            {
-                await this.GetOrRenderPageAsync(container, scope);
-            }
-        }
-    }
-
-    private async ValueTask<CustomPageStore> BuildCustomPageStoreAsync(IServiceScope scope)
-    {
-        var endpointDataSource = this._services.GetRequiredService<EndpointDataSource>();
-
-        var indexComponentType = endpointDataSource.Endpoints
-            .SelectMany(endpoint => endpoint.Metadata)
-            .OfType<RootComponentMetadata>()
-            .Where(metaData => metaData.Type.IsGenericType && metaData.Type.GetGenericTypeDefinition() == typeof(BlazingStoryServerComponent<,>))
-            .Select(metaData => metaData.Type.GenericTypeArguments.First())
-            .FirstOrDefault();
-
-        var scopedServices = scope.ServiceProvider;
-
-        if (indexComponentType is not null)
-        {
-            await CustomStaticHtmlRenderer.RenderToHtmlStringAsync(indexComponentType, scopedServices, ParameterView.Empty);
-        }
-
-        return scopedServices.GetRequiredService<CustomPageStore>();
     }
 }

@@ -93,7 +93,8 @@ public static class IJSExtensions
     {
         var json = await jsRuntime.GetLocalStorageItemAsync(key);
         if (string.IsNullOrEmpty(json)) return defaultObject;
-        return JsonSerializer.Deserialize<T?>(json, _JsonSerializerOptions) ?? defaultObject;
+        try { return JsonSerializer.Deserialize<T?>(json, _JsonSerializerOptions) ?? defaultObject; }
+        catch (JsonException) { return defaultObject; }
     }
 
     /// <summary>

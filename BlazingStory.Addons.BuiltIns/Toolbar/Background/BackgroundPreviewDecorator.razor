@@ -1,3 +1,4 @@
+@implements IAsyncDisposable
 @inject IJSRuntime JSRuntime
 @code
 {
@@ -22,4 +23,6 @@
             await _JSModule.InvokeVoidAsync("setBackgroundColor", backgroundColor);
         }
     }
+
+    public ValueTask DisposeAsync() => this._JSModule.DisposeAsync();
 }

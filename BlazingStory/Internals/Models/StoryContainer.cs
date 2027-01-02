@@ -55,10 +55,10 @@ internal class StoryContainer
     {
         // Put the automatic tag first, so that "!deprecated" in the tags can remove it.
         this.Tags = ResolveTags(componentType.IsDefined(typeof(ObsoleteAttribute), inherit: false) ? ["deprecated"] : [], tags);
-        this._StoriesRazorDescriptor = storiesRazorDescriptor ?? throw new ArgumentNullException(nameof(storiesRazorDescriptor));
+        this._StoriesRazorDescriptor = storiesRazorDescriptor;
         this.TargetComponentType = componentType;
         this.Layout = layout;
-        this.Title = this._StoriesRazorDescriptor.StoriesAttribute.Title ?? throw new ArgumentNullException(nameof(storiesRazorDescriptor)); ;
+        this.Title = this._StoriesRazorDescriptor.StoriesAttribute.Title!;
         this.NavigationPath = Services.Navigation.NavigationPath.Create(this.Title);
         this._XmlDocComment = services.GetRequiredService<IXmlDocComment>();
     }
@@ -83,18 +83,8 @@ internal class StoryContainer
     {
         var newStory = new Story(this._StoriesRazorDescriptor, this.TargetComponentType, name, storyContext, storiesLayout, storyLayout, renderFragment, description, ResolveTags(this.Tags, tags));
         var index = this.Stories.FindIndex(story => story.Name == name);
-        if (index == -1)
-        {
-            this.Stories.Add(newStory);
-        }
-        else
-        {
-            var story = this.Stories[index];
-            if (Object.ReferenceEquals(story.RenderFragment, renderFragment) == false)
-            {
-                this.Stories[index] = newStory;
-            }
-        }
+        if (index == -1) this.Stories.Add(newStory);
+        else if (!ReferenceEquals(this.Stories[index].RenderFragment, renderFragment)) this.Stories[index] = newStory;
     }
 
     /// <summary>
@@ -102,7 +92,6 @@ internal class StoryContainer
     /// </summary>
     internal async ValueTask UpdateSummaryFromXmlDocCommentAsync()
     {
-        if (this.TargetComponentType == null) return;
         this.Summary = await this._XmlDocComment.GetSummaryOfTypeAsync(this.TargetComponentType);
     }
 

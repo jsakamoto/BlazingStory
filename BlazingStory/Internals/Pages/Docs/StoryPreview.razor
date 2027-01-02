@@ -67,18 +67,9 @@
         _FrameHeight = height;
     }
 
-    private async void OnClickZoomIn()
-    {
-        if (this._PreviewFrame != null) await this._PreviewFrame.ZoomInAsync();
-    }
+    private async Task OnClickZoomIn() => await this._PreviewFrame!.ZoomInAsync();
 
-    private async void OnClickZoomOut()
-    {
-        if (this._PreviewFrame != null) await this._PreviewFrame.ZoomOutAsync();
-    }
+    private async Task OnClickZoomOut() => await this._PreviewFrame!.ZoomOutAsync();
 
-    private async void OnClickResetZoom()
-    {
-        if (this._PreviewFrame != null) await this._PreviewFrame.ResetZoomAsync();
-    }
+    private async Task OnClickResetZoom() => await this._PreviewFrame!.ResetZoomAsync();
 }

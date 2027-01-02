@@ -1,3 +1,4 @@
+using System.Globalization;
 using BlazingStory.ToolKit.Buttons;
 using BlazingStory.ToolKit.Icons;
 using BlazingStory.ToolKit.Utils;
@@ -174,4 +175,62 @@ internal class HtmlParserToRenderFragmentTest
         Render("<p>x</p><!-- a <b> note --><b>y</b>")
             .Is("<p>x</p><b>y</b>");
     }
+
+    private static AttributeTypesComponent RenderAttributeTypesComponent(string attribute)
+    {
+        ComponentExtensions.RegisterNamespaces([new("BlazingStory.Test", "ToolKit.Utils")]);
+        using var ctx = new BunitContext();
+        return ctx.Render($"<AttributeTypesComponent {attribute} />".ToRenderFragment()).FindComponent<AttributeTypesComponent>().Instance;
+    }
+
+    // The text is a part of the markup, so "1.5" is the same number also where a comma is the decimal separator, such as in German.
+    [TestCase("en-US"), TestCase("de-DE")]
+    public void ToRenderFragment_ComponentAttributes_AreConvertedToParameterTypes_Test(string cultureName)
+    {
+        CultureInfo.CurrentCulture = new(cultureName);
+
+        RenderAttributeTypesComponent("Number=\"5\"").Number.Is(5);
+        RenderAttributeTypesComponent("Ratio=\"1.5\"").Ratio.Is(1.5);
+        RenderAttributeTypesComponent("Letter=\"x\"").Letter.Is('x');
+        RenderAttributeTypesComponent("Enabled=\"true\"").Enabled.IsTrue();
+        RenderAttributeTypesComponent("Enabled").Enabled.IsTrue();
+        RenderAttributeTypesComponent("Icon=\"Gear\"").Icon.Is(SvgIconType.Gear);
+        RenderAttributeTypesComponent("Duration=\"01:02:03\"").Duration.Is(new TimeSpan(1, 2, 3));
+        RenderAttributeTypesComponent("Id=\"0f8fad5b-d9cb-469f-a165-70867728950e\"").Id.Is(new Guid("0f8fad5b-d9cb-469f-a165-70867728950e"));
+        RenderAttributeTypesComponent("Link=\"./guide\"").Link.Is(new Uri("./guide", UriKind.Relative));
+        RenderAttributeTypesComponent("Version=\"1.2.3\"").Version.Is(new Version(1, 2, 3));
+    }
+
+    [Test]
+    public void ToRenderFragment_ComponentAttributes_NullableAndDateTypes_Test()
+    {
+        RenderAttributeTypesComponent("NullableNumber=\"5\"").NullableNumber.Is(5);
+        RenderAttributeTypesComponent("NullableEnabled").NullableEnabled.Is(true);
+        RenderAttributeTypesComponent("Date=\"2026-12-31\"").Date.Is(new DateOnly(2026, 12, 31));
+    }
+
+    // "(null)" and "%empty" have a meaning only in the URL of the preview frame, not in an attribute.
+    [TestCase("(null)")]
+    [TestCase("%empty")]
+    public void ToRenderFragment_ComponentAttributes_DoNotUseUrlFormat_Test(string text)
+    {
+        RenderAttributeTypesComponent($"Text=\"{text}\"").Text.Is(text);
+    }
+}
+
+public class AttributeTypesComponent : ComponentBase
+{
+    [Parameter] public string? Text { get; set; }
+    [Parameter] public int Number { get; set; }
+    [Parameter] public int? NullableNumber { get; set; }
+    [Parameter] public double Ratio { get; set; }
+    [Parameter] public char Letter { get; set; }
+    [Parameter] public bool Enabled { get; set; }
+    [Parameter] public bool? NullableEnabled { get; set; }
+    [Parameter] public SvgIconType Icon { get; set; }
+    [Parameter] public TimeSpan Duration { get; set; }
+    [Parameter] public DateOnly Date { get; set; }
+    [Parameter] public Guid Id { get; set; }
+    [Parameter] public Uri? Link { get; set; }
+    [Parameter] public Version? Version { get; set; }
 }

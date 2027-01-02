@@ -8,7 +8,7 @@
         @foreach (var item in this.Item.VisibleSubItems)
         {
             var key = item.Type + "/" + string.Join('/', item.PathSegments) + "/" + item.Caption;
-            var href = this._NavigationService?.GetNavigationUrl(item);
+            var href = this._NavigationService.GetNavigationUrl(item);
             var style = $"padding-left: calc({this.IndentLevel} * var(--bs-sidebar-nav-indent-size));";
             var tabIndex = this.SubHeading ? "unset" : "-1";
             var isRouteToStoryDocsOrCustom = this.RouteData?.RouteToStoryDocsOrCustom == true;
@@ -64,7 +64,7 @@
         <span class="text">
             @item.Caption
         </span>
-        @{ var itemLabels = this._AddonManager?.RenderItemLabels(item, ItemLabelLocation.NavigationTree); }
+        @{ var itemLabels = this._AddonManager.RenderItemLabels(item, ItemLabelLocation.NavigationTree); }
         @if (itemLabels != null)
         {
             <span class="item-labels">@itemLabels</span>
@@ -90,9 +90,9 @@
     [Parameter]
     public EventCallback ExpansionChanged { get; set; }
 
-    private NavigationService? _NavigationService;
+    private NavigationService _NavigationService = default!;
 
-    private AddonManager? _AddonManager;
+    private AddonManager _AddonManager = default!;
 
     protected override void OnInitialized()
     {
@@ -107,7 +107,7 @@
 
         if (item.Type == NavigationItemType.Component && item.Expanded)
         {
-            this._NavigationService?.NavigateTo(item.GetFirstPage());
+            this._NavigationService.NavigateTo(item.GetFirstPage());
         }
     }
 

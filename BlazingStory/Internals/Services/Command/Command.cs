@@ -22,7 +22,7 @@ public class Command
 
     private bool? _Flag;
 
-    private readonly Dictionary<Guid, ValueTaskCallback<Command>> _Subscribers = new();
+    private readonly Dictionary<Guid, ValueTaskCallback> _Subscribers = [];
 
     internal event EventHandler? StateChanged;
 
@@ -44,42 +44,31 @@ public class Command
     /// <summary>Returns the title text of the command, like "Command [⌃ ⇧ F1]".</summary>
     internal string? GetTitleText() => string.IsNullOrEmpty(this.GetHotKeyName()) ? this.Title : $"{this.Title} [{this.GetHotKeyName()}]";
 
-    internal IDisposable Subscribe(ValueTaskCallback callBack)
-    {
-        return this.Subscribe(async _ =>
-        {
-            await callBack();
-            await StateHasChanged(callBack);
-        });
-    }
+    internal IDisposable Subscribe(Action callBack) => this.Subscribe(callBack.Target, () => { callBack(); return ValueTask.CompletedTask; });
 
-    internal IDisposable Subscribe(ValueTaskCallback<Command> callBack)
+    internal IDisposable Subscribe(ValueTaskCallback callBack) => this.Subscribe(callBack.Target, callBack);
+
+    private Disposer Subscribe(object? subscriber, ValueTaskCallback callBack)
     {
         var key = Guid.NewGuid();
-        this._Subscribers.Add(key, callBack);
-        return new Disposer(() => { this._Subscribers.Remove(key); });
+        this._Subscribers.Add(key, async () =>
+        {
+            await callBack();
+            // Re-render the component that has the callback, as an event handler of Blazor does.
+            if (subscriber is IHandleEvent handleEvent) await handleEvent.HandleEventAsync(EventCallbackWorkItem.Empty, null);
+        });
+        return new Disposer(() => this._Subscribers.Remove(key));
     }
 
     internal async ValueTask InvokeAsync()
     {
-        var tasks = this._Subscribers.Select(s => this.InvokeCallbackAsync(s.Value)).ToArray();
+        var tasks = this._Subscribers.Values.Select(callBack => callBack()).ToArray();
         foreach (var task in tasks) { await task; }
     }
 
     internal void ToggleFlag()
     {
         this.Flag = !this.Flag;
-    }
-
-    private async ValueTask InvokeCallbackAsync(ValueTaskCallback<Command> callBack)
-    {
-        await callBack.Invoke(this);
-        await StateHasChanged(callBack);
-    }
-
-    private static async ValueTask StateHasChanged(Delegate callBack)
-    {
-        if (callBack.Target is IHandleEvent handleEvent) { await handleEvent.HandleEventAsync(EventCallbackWorkItem.Empty, null); }
     }
 
     internal void ResetHotKey() => this.HotKey = this._DefaultHotKey;

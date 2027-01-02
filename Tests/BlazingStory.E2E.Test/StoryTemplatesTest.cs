@@ -7,7 +7,7 @@ using Toolbelt.Diagnostics;
 
 namespace BlazingStory.E2E.Test;
 
-[Parallelizable(ParallelScope.Children)]
+[Parallelizable(ParallelScope.All)]
 internal class StoryTemplatesTest
 {
     // targetFramework, sdkVersion

@@ -1,0 +1,11 @@
+@* It has the same name as the LegacyBanner component in the parent folder, on purpose. *@
+<div class="admin-banner">@this.Message</div>
+
+@code
+{
+    /// <summary>
+    /// The message to the administrators.
+    /// </summary>
+    [Parameter]
+    public string? Message { get; set; }
+}

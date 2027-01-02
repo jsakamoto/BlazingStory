@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using BlazingStory.Abstractions;
 using BlazingStory.Internals.Models;
+using BlazingStory.ToolKit.Extensions;
 using Microsoft.AspNetCore.Components;
 
 namespace BlazingStory.Types;
@@ -34,10 +35,7 @@ internal class StoryContext : IStoryContext
     /// </summary>
     public int GetNoEventParameterCount()
     {
-        return this.Parameters
-            .Select(p => p.GetParameterTypeStrings().FirstOrDefault())
-            .Where(typeString => (typeString != nameof(EventCallback)) && (typeString?.StartsWith(nameof(EventCallback) + "<") == false))
-            .Count();
+        return this.Parameters.Count(p => p.Type != typeof(EventCallback) && !p.Type.IsGenericTypeOf(typeof(EventCallback<>)));
     }
 
     public void InitArgument(string name, object? value)
@@ -70,28 +68,21 @@ internal class StoryContext : IStoryContext
     public async ValueTask ResetArgumentsAsync()
     {
         this._Args.Clear();
-        await this.ArgumentsReset.InvokeAsync();
-
         this.ApplyDefaultValues();
         foreach (var arg in this._DefaultArgs)
         {
             this._Args[arg.Key] = arg.Value;
         }
+
+        await this.ArgumentsReset.InvokeAsync();
         await this.ArgumentChanged.InvokeAsync();
     }
 
     public async ValueTask AddOrUpdateArgumentAsync(string name, object? newValue)
     {
-        if (this._Args.TryGetValue(name, out var value))
-        {
-            if ((value == null && newValue == null) || (value != null && value.Equals(newValue))) return;
-            this._Args[name] = newValue;
-        }
-        else
-        {
-            this._Args.Add(name, newValue);
-        }
+        if (this._Args.TryGetValue(name, out var value) && Equals(value, newValue)) return;
 
+        this._Args[name] = newValue;
         await this.ArgumentChanged.InvokeAsync();
     }
 

@@ -47,8 +47,7 @@ internal class XmlDocCommentForWasm : XmlDocCommentBase
         await this._Syncer.WaitAsync();
         try
         {
-            var assemblyName = type.Assembly.GetName().Name;
-            if (string.IsNullOrEmpty(assemblyName)) return null;
+            var assemblyName = type.Assembly.GetName().Name!;
 
             var xdocComment = default(XDocument);
             if (this._XmlDocCommentCache.TryGetValue(assemblyName, out var cacheEntity) && (DateTime.UtcNow - cacheEntity.TimestampUTC).TotalSeconds < CachePeriodSec)

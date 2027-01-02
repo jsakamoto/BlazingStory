@@ -165,7 +165,7 @@
 
     protected override void OnParametersSet()
     {
-        this._Enable = this.Globals is not null && this.Globals.TryGetValue("measureEnabled", out var strValue) ? bool.TryParse(strValue, out var boolValue) ? boolValue : false : false;
+        this._Enable = this.Globals?.GetValueOrDefault("measureEnabled") == "true";
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -364,6 +364,7 @@
     public async ValueTask DisposeAsync()
     {
         await this._EventMonitorSubscriber.DisposeIfConnectedAsync("dispose");
+        await this._JSModule.DisposeAsync();
         this._This.Dispose();
     }
 }

@@ -52,7 +52,18 @@ internal class CustomPagesToolTest
         var hits = McpServerTestHost.GetStructuredContent<CustomPageSearchResult>(result).Results.ToArray();
 
         var hit = hits.Single(h => h.Title == "Usage Guide");
-        Assert.That(hit.Snippet, Is.Not.Null.And.Not.Empty);
+        hit.Snippet.Contains("severity", StringComparison.OrdinalIgnoreCase).IsTrue(message: hit.Snippet);
+    }
+
+    [Test]
+    public async Task SearchCustomPages_WordIsOnNoPage_FindsNothing_Test()
+    {
+        await using var host = await McpServerTestHost.StartAsync();
+        await using var client = await host.CreateMcpClientAsync();
+
+        var result = await client.CallToolAsync("searchCustomPages", new Dictionary<string, object?> { ["query"] = "xylophone" });
+
+        McpServerTestHost.GetStructuredContent<CustomPageSearchResult>(result).Results.Any().IsFalse();
     }
 
     [Test]

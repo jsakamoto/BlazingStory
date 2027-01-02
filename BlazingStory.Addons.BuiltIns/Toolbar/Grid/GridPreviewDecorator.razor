@@ -10,6 +10,6 @@
 
     override protected void OnParametersSet()
     {
-        this._enableGrid = this.Globals is not null && this.Globals.TryGetValue("backgrounds.grid", out var gridStr) ? bool.TryParse(gridStr, out var grid) ? grid : false : false;
+        this._enableGrid = this.Globals?.GetValueOrDefault("backgrounds.grid") == "true";
     }
 }

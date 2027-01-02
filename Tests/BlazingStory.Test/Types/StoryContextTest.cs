@@ -20,4 +20,22 @@ internal class StoryContextTest
         // Then
         parameterCount.Is(6);
     }
+
+    [Test]
+    public async Task ResetArguments_SubscribersSeeInitialValues_Test()
+    {
+        // Given
+        var context = new StoryContext(ParameterExtractor.GetParametersFromComponentType(typeof(SampleComponent), XmlDocComment.Dummy));
+        context.InitArgument("Number", 1);
+        await context.AddOrUpdateArgumentAsync("Number", 2);
+        var numbers = new List<object?>();
+        context.ArgumentsReset += () => { numbers.Add(context.Args.GetValueOrDefault("Number")); return default; };
+        context.ArgumentChanged += () => { numbers.Add(context.Args.GetValueOrDefault("Number")); return default; };
+
+        // When
+        await context.ResetArgumentsAsync();
+
+        // Then
+        numbers.Is(1, 1);
+    }
 }

@@ -21,7 +21,7 @@
     public EventCallback ExitSearchView { get; set; }
 
 
-    private NavigationService? _NavigationService;
+    private NavigationService _NavigationService = default!;
 
     private IEnumerable<string> _SearchKeywords = Enumerable.Empty<string>();
 
@@ -36,16 +36,13 @@
     {
         base.OnParametersSet();
 
-        if (this._NavigationService == null) return;
-
-        var seachKeywords = (this.SearchText ?? "").Split(' ').Select(word => word.Trim()).Where(word => !string.IsNullOrEmpty(word)).ToArray();
-        this._SearchKeywords = seachKeywords;
+        this._SearchKeywords = (this.SearchText ?? "").Split(' ', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
         this._Results = this._NavigationService.Search(this._SearchKeywords);
     }
 
     private async Task OnClickSearchResultItem(NavigationListItem item)
     {
-        this._NavigationService?.NavigateTo(item);
+        this._NavigationService.NavigateTo(item);
         await this.ExitSearchView.InvokeAsync();
     }
 

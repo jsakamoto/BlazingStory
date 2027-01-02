@@ -66,8 +66,7 @@ Read the matching document before you start one of these tasks.
 - Edit the `.scss` files, not the `.css` and `.min.css` files. The build makes those two, and they are committed.
 - For the unit tests, run `dotnet test` in the folder of `Tests/BlazingStory.Test`,
   `Tests/BlazingStory.Addons.BuiltIns.Test`, or `Tests/BlazingStory.McpServer.Test`. GitHub runs only these three.
-- For the E2E tests, run `dotnet test --settings .settings/4-test-workers.runsettings` in
-  `Tests/BlazingStory.E2E.Test`. Without the option, the builds compete for the CPU and some tests time out.
+- For the E2E tests, run `dotnet test` in `Tests/BlazingStory.E2E.Test`. This takes about 4 minutes.
 - For the tests of the VRT project template, run `dotnet test` in `Tests/BlazingStory.VRTTemplate.Test`. They need
   Docker.
 
@@ -92,10 +91,27 @@ these before you write the same thing again.
 - `PopupMenu` and `MenuItem` (BlazingStory.ToolKit) have `CloseOnClick` and `Icon` parameters. Do not
   stop the click event in an item to keep a menu open, and do not write the icon markup of an item by
   hand.
+- `CopyButton` (BlazingStory) copies a text to the clipboard, and says "Copied" for a moment. "Show code", the
+  code blocks of Markdown pages, and the MCP Server tab use it.
+- `AddonToolbarContents`, `ShowSideBarButton`, and `FullScreenButton` (BlazingStory) are the parts of the toolbar
+  that the canvas page, the Docs page, and the custom pages have in common. Each page puts them in order by itself.
 
 To handle keys inside one element, do not add a JavaScript file for it. Make a HotKeys2 context for the
 element with `HotKeys.CreateContext(ElementReference)`. `Select` (BlazingStory.ToolKit) and
 `KeyboardShortcutsPanel` (BlazingStory) do this.
+
+### Do not merge code only because it looks the same
+
+Two pieces of code can look the same by chance. If you merge them, a later change for one of them also changes the
+other, or the shared code gets a flag for each caller. Before you merge, ask whether a change on one side always
+needs the same change on the other side. The Git history helps. Commits that fixed both in the same way are a good sign.
+
+- If the answer is yes, merge only the part that must stay the same, as a small piece with one role.
+- If the answer is no, leave them apart, and make each of them simple in its own place.
+
+For example, `StoriesStore` and `CustomPageStore` have almost the same code, but a story and a custom page are
+different things, so they stay apart. The URL of the preview frame and the attributes of a component tag share only
+`TypeUtility.TryParseSimpleValue`, because a text such as `(null)` has a special meaning only in the URL.
 
 ### IL trimming warnings on reflected types
 
@@ -138,3 +154,5 @@ documents below explain the reasons. Read the matching one before you change the
 | How the `.scss` files are compiled, and how to add a stylesheet | [docs/design/stylesheet-build.md](docs/design/stylesheet-build.md) |
 | Where "Show code" gets the source code of a story (JSON resources made at build time) | [docs/design/story-templates.md](docs/design/story-templates.md) |
 | How code blocks are highlighted with Prismizor, and why there are two language registries | [docs/design/syntax-highlighting.md](docs/design/syntax-highlighting.md) |
+| Why the libraries refer to the ASP.NET Core packages as `8.0.0`, `9.0.0`, `10.0.0`, and `11.0.0` (on purpose, so do not raise them), and why a security warning of any package, also an indirect one, is left to the app | [docs/design/aspnetcore-package-versions.md](docs/design/aspnetcore-package-versions.md) |
+| Why `:` and `;` are not escaped in the URL of the preview frame, and why `UriParameterKit.GetUri` uses the obsolete `Uri.EscapeUriString` | [docs/design/preview-url-format.md](docs/design/preview-url-format.md) |

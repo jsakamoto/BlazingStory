@@ -33,10 +33,7 @@ internal class WebAssets
 
     private async ValueTask<string> GetStringOnServerAsync(string path)
     {
-        var fileProvider = this.GetFileProvider();
-        var fileInfo = fileProvider.GetFileInfo(path);
-        using var fileStream = fileInfo.CreateReadStream();
-        using var fileReader = new StreamReader(fileStream);
+        using var fileReader = new StreamReader(this.GetFileProvider().GetFileInfo(path).CreateReadStream());
         return await fileReader.ReadToEndAsync();
     }
 
@@ -44,16 +41,11 @@ internal class WebAssets
     [UnconditionalSuppressMessage("Trimming", "IL2075")]
     private IFileProvider GetFileProvider()
     {
-        if (this._FileProvider == null)
-        {
-            var globalServices = this._Services.GetRequiredService<GlobalServiceProvider>();
-            var hostingAbstractions = AppDomain.CurrentDomain.GetAssemblies().First(asm => asm.GetName().Name == "Microsoft.AspNetCore.Hosting.Abstractions");
-            var typeOfIWebHostEnv = hostingAbstractions.GetType("Microsoft.AspNetCore.Hosting.IWebHostEnvironment");
-            var webHostEnv = globalServices.GetService(typeOfIWebHostEnv!);
-            var propOfWebRootFileProvider = typeOfIWebHostEnv?.GetProperty("WebRootFileProvider");
-            this._FileProvider = propOfWebRootFileProvider?.GetValue(webHostEnv, null) as IFileProvider;
-            if (this._FileProvider == null) throw new InvalidOperationException();
-        }
-        return this._FileProvider;
+        if (this._FileProvider is not null) return this._FileProvider;
+
+        var hostingAbstractions = AppDomain.CurrentDomain.GetAssemblies().First(asm => asm.GetName().Name == "Microsoft.AspNetCore.Hosting.Abstractions");
+        var typeOfIWebHostEnv = hostingAbstractions.GetType("Microsoft.AspNetCore.Hosting.IWebHostEnvironment")!;
+        var webHostEnv = this._Services.GetRequiredService<GlobalServiceProvider>().GetService(typeOfIWebHostEnv);
+        return this._FileProvider = (IFileProvider)typeOfIWebHostEnv.GetProperty("WebRootFileProvider")!.GetValue(webHostEnv)!;
     }
 }

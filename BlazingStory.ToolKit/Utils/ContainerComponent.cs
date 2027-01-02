@@ -14,9 +14,6 @@ internal class ContainerComponent<T> : ComponentBase
 
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {
-        if (this.Content != null)
-        {
-            builder.AddContent(0, this.Content);
-        }
+        builder.AddContent(0, this.Content);
     }
 }

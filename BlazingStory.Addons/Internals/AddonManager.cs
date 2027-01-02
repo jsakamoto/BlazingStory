@@ -44,7 +44,6 @@ internal class AddonManager : IAddonBuilder, IDisposable
     void IAddonBuilder.AddPanel<[DynamicallyAccessedMembers(All)] TPanelComponent>(int order, Func<ViewMode, bool> match)
     {
         var panelDescriptor = new PanelDescriptor(order, match, typeof(TPanelComponent));
-        //panelDescriptor.Globals.ArgumentsChanged += this.OnGlobalArgumentsChanged;
         this._panels.Add(panelDescriptor);
     }
 
@@ -95,6 +94,15 @@ internal class AddonManager : IAddonBuilder, IDisposable
     internal IEnumerable<ToolbarContentDescriptor> GetToolbarContents(ViewMode viewMode)
     {
         return this._toolbarContents.Where(x => x.Match(viewMode)).OrderBy(x => x.Order);
+    }
+
+    /// <summary>
+    /// Gets the global arguments of all the toolbar contents that match the given view mode, which the preview receives.
+    /// </summary>
+    /// <param name="viewMode">The view mode to filter toolbar contents by.</param>
+    internal IReadOnlyDictionary<string, object?> GetGlobalArguments(ViewMode viewMode)
+    {
+        return this.GetToolbarContents(viewMode).SelectMany(x => x.Globals).ToDictionary(x => x.Key, x => x.Value);
     }
 
     /// <summary>

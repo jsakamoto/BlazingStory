@@ -24,11 +24,9 @@ public class NavigationHistory
 
     private async ValueTask EnsureInitializeAsync()
     {
-        if (!this._Initialized)
-        {
-            this._Initialized = true;
-            this._HistoryItems = await this._JSRuntime.LoadObjectFromLocalStorageAsync(StorageKey, new LinkedList<NavigationListItem>());
-        }
+        if (this._Initialized) return;
+        this._Initialized = true;
+        this._HistoryItems = await this._JSRuntime.LoadObjectFromLocalStorageAsync(StorageKey, new LinkedList<NavigationListItem>());
     }
 
     internal async ValueTask<IEnumerable<NavigationListItem>> GetItemsAsync()
@@ -37,46 +35,25 @@ public class NavigationHistory
         return this._HistoryItems;
     }
 
-    internal async ValueTask AddAsync(NavigationTreeItem root, NavigationTreeItem active)
+    internal async ValueTask AddAsync(NavigationTreeItem active)
     {
         if (!active.IsPage) return;
 
-        var componentItem = root.FindParentOf(active);
-        if (componentItem == null) return;
-
         await this.EnsureInitializeAsync();
-        var nextId = Enumerable.Range(0, int.MaxValue).Where(n => this._HistoryItems.All(item => item.Id != n)).First();
-        var historyItem = active.Type switch
+
+        // A story is listed as its component, and opens the first page of the component.
+        var isStory = active.Type == NavigationItemType.Story;
+        var listedItem = isStory ? active.Parent! : active;
+        var historyItem = new NavigationListItem
         {
-            NavigationItemType.Story => new NavigationListItem()
-            {
-                Id = nextId,
-                Caption = componentItem.Caption,
-                Type = active.Type,
-                NavigationPath = componentItem.SubItems.First(item => item.Type is NavigationItemType.Docs or NavigationItemType.Story).NavigationPath,
-                Segments = componentItem.PathSegments
-            },
-            NavigationItemType.Docs => new NavigationListItem()
-            {
-                Id = nextId,
-                Caption = active.Caption,
-                Type = active.Type,
-                NavigationPath = active.NavigationPath,
-                Segments = active.PathSegments
-            },
-            NavigationItemType.CustomPage => new NavigationListItem()
-            {
-                Id = nextId,
-                Caption = active.Caption,
-                Type = active.Type,
-                NavigationPath = active.NavigationPath,
-                Segments = active.PathSegments
-            },
-            _ => throw new NotImplementedException()
+            Id = Enumerable.Range(0, int.MaxValue).First(n => this._HistoryItems.All(item => item.Id != n)),
+            Caption = listedItem.Caption,
+            Type = active.Type,
+            NavigationPath = isStory ? listedItem.SubItems.First(item => item.Type is NavigationItemType.Docs or NavigationItemType.Story).NavigationPath : active.NavigationPath,
+            Segments = listedItem.PathSegments
         };
 
-        var latestHistoryItem = this._HistoryItems.FirstOrDefault();
-        if (historyItem.Equals(latestHistoryItem)) return;
+        if (historyItem.Equals(this._HistoryItems.FirstOrDefault())) return;
 
         while (this._HistoryItems.Count >= MAX_HISTORY_ITEMS) this._HistoryItems.RemoveLast();
         this._HistoryItems.AddFirst(historyItem);

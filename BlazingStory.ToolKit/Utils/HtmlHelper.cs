@@ -5,7 +5,7 @@ namespace BlazingStory.ToolKit.Utils;
 /// </summary>
 internal static class HtmlHelper
 {
-    internal static readonly HashSet<string> HtmlTags = new HashSet<string>
+    private static readonly HashSet<string> HtmlTags = new(StringComparer.OrdinalIgnoreCase)
     {
         // Document metadata
         "html", "head", "title", "base", "link", "meta", "style", "script", "noscript",
@@ -38,25 +38,15 @@ internal static class HtmlHelper
         "details", "summary", "dialog", "menu", "menuitem",
 
         // Scripting
-        "template", "script", "noscript",
+        "template",
 
         // Deprecated tags
         "applet", "acronym", "bgsound", "dir", "frame", "frameset", "noframes",
-        "isindex", "keygen", "listing", "marquee", "menuitem", "nextid", "plaintext",
+        "isindex", "keygen", "listing", "marquee", "nextid", "plaintext",
         "rb", "rtc", "strike", "xmp", "big", "blink", "center", "font", "spacer",
-        "tt", "basefont", "u1", "u2", "u3", "nobr", "noframes", "noembed",
-        "layer", "ilayer", "nolayer", "blink", "b", "i", "tt", "small", "big",
-        "object", "param", "applet", "s", "strike", "u", "spacer", "acronym",
-        "menuitem", "listing", "plaintext", "xmp",
-
-        // Others you may encounter in specific contexts
-        "caption", "colgroup", "col", "tbody", "thead", "tfoot", "tr", "td", "th"
+        "tt", "basefont", "u1", "u2", "u3", "nobr", "noembed",
+        "layer", "ilayer", "nolayer"
     };
 
-    internal static bool IsHtmlTag(this string tagName)
-    {
-        var isHtmlTag = HtmlTags.Contains(tagName.ToLower());
-
-        return isHtmlTag;
-    }
+    internal static bool IsHtmlTag(this string tagName) => HtmlTags.Contains(tagName);
 }
