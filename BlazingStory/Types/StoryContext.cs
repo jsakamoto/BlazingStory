@@ -57,6 +57,16 @@ internal class StoryContext : IStoryContext
         }
     }
 
+    /// <summary>
+    /// Gets the value that the argument has right after the story is opened or reset. Returns false when it has no value there.
+    /// </summary>
+    internal bool TryGetInitialValue(string name, out object? value)
+    {
+        if (this._DefaultArgs.TryGetValue(name, out value)) return true;
+        value = this.Parameters.FirstOrDefault(p => p.Name == name)?.DefaultValue;
+        return value is not null;
+    }
+
     public async ValueTask ResetArgumentsAsync()
     {
         this._Args.Clear();

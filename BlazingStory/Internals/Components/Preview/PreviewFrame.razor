@@ -91,10 +91,17 @@
     private async ValueTask<string> GetPreviewFrameUrlAsync()
     {
         // "Stringify" the component args to encode them to the URL query string.
+        // The story in the preview frame has the same initial values, so the URL has only the args that differ from them.
+        var context = (StoryContext)this.Story.Context;
         var args = new Dictionary<string, object?>();
         foreach (var arg in this.Args?.AsEnumerable() ?? [])
         {
-            args[arg.Key] = await this.ConvertParameterValueToStringAsync(arg.Key, arg.Value);
+            var hasInitialValue = context.TryGetInitialValue(arg.Key, out var initialValue);
+            if (hasInitialValue && Equals(arg.Value, initialValue)) continue;
+
+            var text = await this.ConvertParameterValueToStringAsync(arg.Key, arg.Value);
+            if (hasInitialValue && text == await this.ConvertParameterValueToStringAsync(arg.Key, initialValue)) continue;
+            args[arg.Key] = text;
         }
 
         return UriParameterKit.GetUri(

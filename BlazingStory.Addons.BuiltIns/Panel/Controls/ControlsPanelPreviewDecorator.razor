@@ -11,14 +11,18 @@
 
     private string _PrevArgsString = "";
 
+    private IStory? _PrevStory;
+
     protected override async Task OnParametersSetAsync()
     {
         await base.OnParametersSetAsync();
 
         // Detect changes to Args by encoding them into a string and comparing with the previous value.
+        // Compare the story too, because this frame is reused, and another story can have the same Args.
         var argsString = UriParameterKit.EncodeKeyValues(this.Args);
-        if (argsString == this._PrevArgsString) return;
+        if (argsString == this._PrevArgsString && Object.ReferenceEquals(this.Story, this._PrevStory)) return;
         this._PrevArgsString = argsString;
+        this._PrevStory = this.Story;
 
         if (this.Story is null) return;
 

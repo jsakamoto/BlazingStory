@@ -7,26 +7,39 @@ place.
 
 The manager window shows the sidebar and the Controls panel. The preview frame is an iframe in it, and it
 renders the story. Each of them runs its own copy of the Blazor app, so they cannot share a .NET object. The
-manager window sends all the arguments of a story as text in the URL of the preview frame. A
-`RenderFragment` is a delegate, so it has to become text, and then a `RenderFragment` again.
+manager window sends the arguments that the user edited as text in the URL of the preview frame. A
+`RenderFragment` is a delegate, so an edited one has to become text, and then a `RenderFragment` again.
 
-## How it works
+## Which arguments go to the URL
+
+Both copies of the app run the same `.stories.razor` file, so the preview frame already has the initial values of
+the story. They are the values of `<Arg>`, and the `DefaultValue` of `<ArgType>` for a parameter without `<Arg>`.
+`PreviewFrame.razor` puts only the arguments that differ from them into the URL, as Storybook does. An argument
+that the user changed back to its initial value is not in the URL either.
+
+An older version sent every argument. A value that does not survive the trip as text was then broken as soon as
+the story opened. For example, a list of objects of a custom class became a list of `null` (issue #179).
+
+- **A list of objects of a custom class cannot be edited.** The Controls panel shows its buttons, but
+  `TypeUtility.TryConvertType` returns `false` for such a list, and the preview keeps the initial one.
+- **An initial value that is different each time does not match.** With `DateTime.Now` or `Guid.NewGuid()`, the
+  Controls panel and the preview show different values, because each copy of the app makes its own.
+
+## How an edited RenderFragment travels
 
 ```
-[manager window] PreviewFrame.razor turns each argument into text with
-                 RenderFragmentKit.TryToMarkupStringAsync.
-                 - A RenderFragment of the story is rendered to HTML with HtmlRenderer of Blazor.
-                 - Text that the user typed into the Controls panel is a string, and it stays as it is.
-[manager window] The text goes into the "args" query parameter of the URL of the preview frame.
+[manager window] The Controls panel renders the RenderFragment of the story to HTML, and shows it in a text
+                 box. When the user edits it, the argument becomes a string.
+[manager window] PreviewFrame.razor puts the string into the "args" query parameter of the URL of the
+                 preview frame.
 [preview frame]  ControlsPanelPreviewDecorator passes the text to TypeUtility.TryConvertType, which calls
                  ToRenderFragment.
 [preview frame]  HtmlParser makes a tree of elements and text nodes, and HtmlParserToRenderFragment makes
                  a RenderFragment from the tree.
 ```
 
-This happens to every argument on the first view of a story too, not only after an edit. So the preview
-always shows a rebuilt `RenderFragment`. It uses the original one of the story only when the URL has no `args`,
-for example when someone opens `iframe.html` directly.
+To find out whether the edited text is the same as the initial value, `PreviewFrame.razor` also renders the
+`RenderFragment` of the story to HTML with `RenderFragmentKit.TryToMarkupStringAsync`. It does this only after an edit.
 
 Three other places also turn a `RenderFragment` into HTML with `RenderFragmentKit`, to show it as text. They are
 the Controls panel, the "Show code" view (`StoriesRazorSource.cs`), and the `getComponentStories` tool of the MCP
@@ -74,20 +87,20 @@ The components in a `RenderFragment` really run while `HtmlRenderer` makes the H
 
 These were checked in December 2026.
 
-- **The markup loses its event handlers.** The preview gets only the HTML, so an `@onclick` inside the
-  `RenderFragment` of a story does nothing.
+- **The markup loses its event handlers after an edit.** The preview then gets only the HTML, so an `@onclick` inside
+  the `RenderFragment` of a story does nothing until the user resets the arguments.
 - **An exception in the `RenderFragment` stops the page.** When a component in it throws, the preview stays empty,
   and the page shows "An unhandled error has occurred". The fix of issue #177 covers only the missing services,
   and the maintainer decided to leave other exceptions as they are.
-- **The components also run in the manager window.** The preview, the Controls panel, and "Show code" each render
-  the `RenderFragment` to HTML, with the real services of the app. So a component in it runs several times, and
+- **The components also run in the manager window.** The Controls panel and "Show code" each render the
+  `RenderFragment` to HTML, with the real services of the app. So a component in it runs several times, and
   "Show code" runs it even while its view is closed.
 - **These renders can overlap.** If a component uses a scoped service asynchronously, and the service cannot be
   used twice at the same time, it may throw. This was found by reading the code, and no one has reported it.
 - **A transient service with a `Dispose` method stays until the app or the Blazor Server circuit ends.** Each
   render makes a new one. This is the normal behavior of Blazor for every component that injects such a service.
-- **`RenderFragment<T>` is rendered with the default value of `T`.** The preview shows this one result for every
-  item. If `T` is a class, the context is `null`, and a fragment that reads its members throws.
+- **`RenderFragment<T>` is rendered to HTML with the default value of `T`.** After an edit, the preview shows this one
+  result for every item. If `T` is a class, the context is `null`, and a fragment that reads its members throws.
 - **An attribute name with a colon, such as `xlink:href`, is not read.** The start tag then becomes text. The
   preview still shows it as an element when it is alone, but its closing tag is ignored. This is rare, because
   `href` replaced `xlink:href` in SVG.
@@ -97,8 +110,6 @@ These were checked in December 2026.
 
 ## Ideas that were rejected
 
-- **Leaving the arguments that the user did not edit out of the URL.** The preview would then use the original
-  `RenderFragment`. The maintainer decided in December 2026 to keep every argument in the URL.
 - **Making a new service scope for each render to HTML.** This would dispose the transient services early. But the
   `NavigationManager` and `IJSRuntime` of Blazor Server belong to the scope of the circuit, and new ones in another
   scope are not connected to the browser.
