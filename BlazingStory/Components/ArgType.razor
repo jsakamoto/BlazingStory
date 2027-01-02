@@ -1,3 +1,4 @@
+@using System.Globalization;
 @using System.Linq.Expressions;
 @typeparam TComponent where TComponent : notnull
 @typeparam TParameter
@@ -30,9 +31,19 @@
         if (parameter != null)
         {
             parameter.Control = this.Control;
-            parameter.DefaultValue = this.DefaultValue;
+            parameter.DefaultValue = ConvertToParameterType(this.DefaultValue, parameter);
             parameter.UserControllerFragment = this.ChildContent;
             parameter.Hidden = this.Hidden;
         }
+    }
+
+    // DefaultValue is an object, so 5 for a double parameter arrives as an int. A value that cannot be converted stays as it is.
+    private static object? ConvertToParameterType(object? value, ComponentParameter parameter)
+    {
+        var type = parameter.TypeStructure.PrimaryType;
+        if (value is not IConvertible || type.IsInstanceOfType(value)) return value;
+        if (type != typeof(string) && type.IsAssignableTo(typeof(System.Collections.IEnumerable))) return value;
+        var text = Convert.ToString(value, CultureInfo.InvariantCulture) ?? "";
+        return TypeUtility.TryConvertType(parameter.TypeStructure, text, out var converted, CultureInfo.InvariantCulture) ? converted : value;
     }
 }

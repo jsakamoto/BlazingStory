@@ -18,6 +18,14 @@ internal class ArgTypeTest
         [Parameter] public string? Text { get; set; }
 
         [Parameter] public string? Color { get; set; }
+
+        [Parameter] public double Number { get; set; }
+
+        [Parameter] public decimal? NullableNumber { get; set; }
+
+        [Parameter] public DayOfWeek Day { get; set; }
+
+        [Parameter] public int[]? Items { get; set; }
     }
 
     private static void AddArgType<TParameter>(RenderTreeBuilder builder, Expression<Func<TestComponent, TParameter>> parameter, object? defaultValue)
@@ -130,5 +138,55 @@ internal class ArgTypeTest
         // Then
         (story.RenderCount > renderCount).IsTrue();
         Dump(context).Is("Color=(null), Text=Edited");
+    }
+
+    // ArgType.DefaultValue is an object, so the compiler does not convert a value such as 5 to the type of a double parameter.
+    [Test, SetCulture("de-DE")]
+    public async Task DefaultValue_IsConvertedToTheParameterType_Test()
+    {
+        // Given
+        await using var host = new TestHost();
+        var storiesStore = new StoriesStore();
+
+        // When
+        RenderStories(host, storiesStore, builder =>
+        {
+            AddArgType(builder, _ => _.Text, 123);
+            AddArgType(builder, _ => _.Number, 5);
+            AddArgType(builder, _ => _.NullableNumber, 1.5);
+            AddArgType(builder, _ => _.Day, "Friday");
+            AddStory(builder, "NoArgs");
+        });
+
+        // Then
+        var args = GetContext(storiesStore, "NoArgs").Args;
+        args["Text"].Is("123");
+        args["Number"].Is(5.0);
+        args["NullableNumber"].Is(1.5m);
+        args["Day"].Is(DayOfWeek.Friday);
+    }
+
+    [Test]
+    public async Task DefaultValue_IsKeptAsIs_WhenItCannotBeConverted_Test()
+    {
+        // Given
+        await using var host = new TestHost();
+        var storiesStore = new StoriesStore();
+        var items = new List<int> { 1, 2 };
+
+        // When
+        RenderStories(host, storiesStore, builder =>
+        {
+            AddArgType(builder, _ => _.Number, "abc");
+            AddArgType(builder, _ => _.NullableNumber, 1.5m);
+            AddArgType(builder, _ => _.Items, items);
+            AddStory(builder, "NoArgs");
+        });
+
+        // Then
+        var args = GetContext(storiesStore, "NoArgs").Args;
+        args["Number"].Is("abc");
+        args["NullableNumber"].Is(1.5m);
+        args["Items"].IsSameReferenceAs(items);
     }
 }
