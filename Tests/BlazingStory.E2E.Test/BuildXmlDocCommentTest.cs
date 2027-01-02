@@ -1,4 +1,4 @@
-using System.Net;
+using System.IO.Compression;
 using System.Xml.Linq;
 using System.Xml.XPath;
 using BlazingStory.E2E.Test.Shared;
@@ -66,8 +66,12 @@ internal class BuildXmlDocCommentTest
         success.IsTrue(message: dotnetRun.Output);
 
         // Then: the compressed response, which a browser gets, must have the new content (Issue #164).
-        using var httpClient = new HttpClient(new HttpClientHandler { AutomaticDecompression = DecompressionMethods.GZip });
-        var xdocCommentForLib = await httpClient.GetStringAsync($"{listenUrl}/_framework/RazorClassLib1.xml");
+        using var httpClient = new HttpClient();
+        httpClient.DefaultRequestHeaders.AcceptEncoding.Add(new("gzip"));
+        var stream = await httpClient.GetStreamAsync($"{listenUrl}/_framework/RazorClassLib1.xml");
+        if (sdkVersion > 8) stream = new GZipStream(stream, CompressionMode.Decompress); // It throws when the response is not compressed. The SDK 8 does not compress it.
+        using var reader = new StreamReader(stream);
+        var xdocCommentForLib = await reader.ReadToEndAsync();
         xdocCommentForLib.Contains("Set a changed caption.").IsTrue(message: xdocCommentForLib);
 
         dotnetRun.Process.Kill(entireProcessTree: true);
