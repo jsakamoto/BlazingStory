@@ -44,7 +44,6 @@ internal class AddonManager : IAddonBuilder, IDisposable
     void IAddonBuilder.AddPanel<[DynamicallyAccessedMembers(All)] TPanelComponent>(int order, Func<ViewMode, bool> match)
     {
         var panelDescriptor = new PanelDescriptor(order, match, typeof(TPanelComponent));
-        //panelDescriptor.Globals.ArgumentsChanged += this.OnGlobalArgumentsChanged;
         this._panels.Add(panelDescriptor);
     }
 
