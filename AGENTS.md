@@ -156,3 +156,4 @@ documents below explain the reasons. Read the matching one before you change the
 | Where "Show code" gets the source code of a story (JSON resources made at build time) | [docs/design/story-templates.md](docs/design/story-templates.md) |
 | How code blocks are highlighted with Prismizor, and why there are two language registries | [docs/design/syntax-highlighting.md](docs/design/syntax-highlighting.md) |
 | Why the libraries refer to the ASP.NET Core packages as `8.0.0`, `9.0.0`, `10.0.0`, and `11.0.0` (on purpose, so do not raise them), and why a security warning of any package, also an indirect one, is left to the app | [docs/design/aspnetcore-package-versions.md](docs/design/aspnetcore-package-versions.md) |
+| Why `:` and `;` are not escaped in the URL of the preview frame, and why `UriParameterKit.GetUri` uses the obsolete `Uri.EscapeUriString` | [docs/design/preview-url-format.md](docs/design/preview-url-format.md) |
