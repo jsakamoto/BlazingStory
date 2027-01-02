@@ -47,6 +47,7 @@ build/                         - Custom MSBuild .targets files
 js/                            - Shared TypeScript types, and the npm package list (axe-core only)
 docs/                          - Detailed procedures (see "Task Guides" below)
   design/                      - Reasons behind the design (see "Design Notes" below)
+  plans/                       - Plans of features that are not finished yet
 ```
 
 ## Task Guides
@@ -59,6 +60,7 @@ Read the matching document before you start one of these tasks.
 | Re-releasing only the project templates package with a branch number, such as `1.0.0-preview.105.1` | [docs/release-templates-only.md](docs/release-templates-only.md) |
 | Running the E2E tests, or writing a new one | [docs/e2e-tests.md](docs/e2e-tests.md) |
 | Updating the npm packages of the VRT project template, or testing it | [docs/vrt-project-template.md](docs/vrt-project-template.md) |
+| Implementing the stdio MCP server, a .NET tool that reads a Blazing Story app through a headless browser | [docs/plans/stdio-mcp-server.md](docs/plans/stdio-mcp-server.md) |
 
 ## Build and Test
 
