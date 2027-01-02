@@ -4,7 +4,11 @@
 @attribute [CascadingTypeParameter(nameof(TComponent))]
 
 <div class="display:none;">
-    <CascadingValue Value="this._StoryContext">
+    @{
+        // Not in OnInitialized, because an ArgType written after this story is not initialized yet there. The Arg components come later and win.
+        this._StoryContext?.ApplyDefaultValues();
+    }
+    <CascadingValue TValue="IStoryContext" Value="this._StoryContext">
         @Arguments
     </CascadingValue>
 </div>
@@ -56,7 +60,7 @@
     /// </summary>
     [Parameter] public RenderFragment? Description { get; set; }
 
-    private IStoryContext? _StoryContext;
+    private StoryContext? _StoryContext;
 
     protected override void OnInitialized()
     {

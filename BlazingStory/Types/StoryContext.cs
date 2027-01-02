@@ -46,15 +46,23 @@ internal class StoryContext : IStoryContext
         this._Args[name] = value;
     }
 
+    /// <summary>
+    /// Sets the default value of each parameter to the arguments that have no value yet.
+    /// </summary>
+    internal void ApplyDefaultValues()
+    {
+        foreach (var param in this.Parameters.Where(p => p.DefaultValue is not null))
+        {
+            this._Args.TryAdd(param.Name, param.DefaultValue);
+        }
+    }
+
     public async ValueTask ResetArgumentsAsync()
     {
         this._Args.Clear();
         await this.ArgumentsReset.InvokeAsync();
 
-        foreach (var param in this.Parameters.Where(p => p.DefaultValue is not null))
-        {
-            this._Args[param.Name] = param.DefaultValue;
-        }
+        this.ApplyDefaultValues();
         foreach (var arg in this._DefaultArgs)
         {
             this._Args[arg.Key] = arg.Value;
