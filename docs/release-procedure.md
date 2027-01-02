@@ -52,6 +52,9 @@ curl -s https://api.nuget.org/v3-flatcontainer/microsoft.aspnetcore.components.w
 Update them in the same files as step 2, plus `ProjectTemplate/Content/BlazingStoryWasm/Server/StoryWasmApp.1.Server.csproj`.
 Always do this step when the project template is updated, so that new projects start with the latest patches.
 
+Do not raise the versions in the library projects, such as `BlazingStory.csproj`. They stay at `8.0.0`, `9.0.0`, and so
+on, on purpose. See [aspnetcore-package-versions.md](design/aspnetcore-package-versions.md) for the reason.
+
 Also update the NuGet packages of the test projects (`Tests/*/*.csproj`, not the fixtures) to the latest stable
 versions, so that step 7 runs with them. This is not a part of the release itself, so commit it separately,
 before the release commit.
