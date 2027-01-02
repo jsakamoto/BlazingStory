@@ -15,7 +15,7 @@ Each library has one `ItemGroup` for each target framework, with these packages.
 When the libraries support a new major version of .NET, add its `x.0.0` version in the same way.
 
 Packages that are not a part of .NET, such as `Toolbelt.Blazor.HotKeys2` and `ModelContextProtocol.AspNetCore`, do not
-follow this rule.
+have to stay at `x.0.0`. The section about security warnings below still applies to them.
 
 ## Why they stay at x.0.0
 
@@ -30,12 +30,14 @@ These packages are the core of the app. So the developer of the app decides when
 
 ## Security warnings
 
-When you build this repository, NuGet can show the warning `NU1903`, because an `x.0.0` version, or a package that it
-depends on, has a known vulnerability. This is not a reason to raise the version in the libraries. The app gets the fix
-when it raises its own version.
+When you build this repository, NuGet can show the warning `NU1903`, because a package has a known vulnerability. Do not
+raise a version in the libraries for this reason. This is the same for every package, also for one that comes only
+through another package. For example, `System.Text.Json` comes into `BlazingStory.McpServer` through
+`ModelContextProtocol.AspNetCore`.
 
-If the warning is about a package that comes from somewhere else, this rule does not cover it. Run
-`dotnet nuget why <project> <package>` to see where the package comes from.
+The developer of the app is responsible for these warnings. The app can raise any of these packages by itself. For a
+package that comes through another one, it adds its own `PackageReference` with the fixed version. The libraries only
+ask for a low version, so that the app is free to choose.
 
 ## Projects that use the latest versions
 
