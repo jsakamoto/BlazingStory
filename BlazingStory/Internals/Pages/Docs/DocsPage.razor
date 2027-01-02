@@ -16,9 +16,7 @@
         <ShowSideBarButton Command="this._Commands.ShowSidebar" />
 
         @* -- Render Add-On's Toolbar Contents -- *@
-        <CascadingValue TValue="INavigationItem" Value="this._CurrentNavigationItem">
-            <AddonToolbarContents ViewMode="ViewMode.Docs" />
-        </CascadingValue>
+        <AddonToolbarContents ViewMode="ViewMode.Docs" />
 
         <Spacer />
 
@@ -114,8 +112,6 @@
 
     private string? _CurrentNavigationPath;
 
-    private INavigationItem? _CurrentNavigationItem;
-
     private ElementReference _DocsMainElement;
 
     private bool _ResetScrollTopRequired = false;
@@ -146,7 +142,6 @@
             }
 
             this._CurrentNavigationPath = this.RouteData.Parameter;
-            this._CurrentNavigationItem = this.Services.GetRequiredService<NavigationService>().TryGetActiveNavigationItem(this.RouteData, out var item, out var _) ? item : null;
             var navigationPath = Regex.Replace(this.RouteData.Parameter, "--docs$", "");
             if (!this.StoriesStore.TryGetComponentByPath(navigationPath, out var component)) return;
 

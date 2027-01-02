@@ -1,15 +1,17 @@
-@* Renders the toolbar contents of the addons. Each of them gets its own global arguments. *@
+@* Renders the toolbar contents of the addons. Each of them gets its own global arguments and the navigation item of the current page. *@
 @using BlazingStory.Addons
 @using BlazingStory.Addons.Internals
 @{
 #pragma warning disable IL2111
 }
-@foreach (var toolbarContent in this.Services.GetRequiredService<AddonManager>().GetToolbarContents(this.ViewMode))
-{
-    <CascadingValue @key="toolbarContent.Id" Value="toolbarContent.Globals">
-        <DynamicComponent Type="toolbarContent.ComponentType" />
-    </CascadingValue>
-}
+<CascadingValue TValue="INavigationItem" Value="this._NavigationItem">
+    @foreach (var toolbarContent in this.Services.GetRequiredService<AddonManager>().GetToolbarContents(this.ViewMode))
+    {
+        <CascadingValue @key="toolbarContent.Id" Value="toolbarContent.Globals">
+            <DynamicComponent Type="toolbarContent.ComponentType" />
+        </CascadingValue>
+    }
+</CascadingValue>
 @{
 #pragma warning restore IL2111
 }
@@ -19,6 +21,16 @@
     [CascadingParameter]
     protected IServiceProvider Services { get; init; } = default!;
 
+    [CascadingParameter]
+    protected QueryRouteData RouteData { get; init; } = default!;
+
     [Parameter, EditorRequired]
     public ViewMode ViewMode { get; set; }
+
+    private INavigationItem? _NavigationItem;
+
+    protected override void OnParametersSet()
+    {
+        this._NavigationItem = this.Services.GetRequiredService<NavigationService>().TryGetActiveNavigationItem(this.RouteData, out var item, out var _) ? item : null;
+    }
 }
