@@ -364,6 +364,7 @@
     public async ValueTask DisposeAsync()
     {
         await this._EventMonitorSubscriber.DisposeIfConnectedAsync("dispose");
+        await this._JSModule.DisposeAsync();
         this._This.Dispose();
     }
 }
