@@ -20,10 +20,8 @@
     private async Task OnClickAsync()
     {
         if (this.Text is null || this.Services?.GetService<HelperScript>() is not { } helperScript) return;
+        if (!await helperScript.TryCopyTextToClipboardAsync(this.Text)) return;
 
-        // The browser rejects it on a plain HTTP page or without the clipboard permission, and that must not stop the app.
-        try { await helperScript.CopyTextToClipboardAsync(this.Text); }
-        catch (JSException) { return; }
         this._Copied = true;
         this.StateHasChanged();
 

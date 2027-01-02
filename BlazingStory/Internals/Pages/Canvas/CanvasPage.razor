@@ -231,7 +231,7 @@
     {
         var canvalLinkUrl = this._PreviewFrame!.CurrentPreviewFrameUrl.TrimStart('.', '/');
         var absoluteCanvalLinkUrl = this.NavigationManager.ToAbsoluteUri(canvalLinkUrl);
-        await this.HelperScript.CopyTextToClipboardAsync(absoluteCanvalLinkUrl.AbsoluteUri);
+        await this.HelperScript.TryCopyTextToClipboardAsync(absoluteCanvalLinkUrl.AbsoluteUri);
     }
 
     private async Task OnClickReload() => await this._PreviewFrame!.ReloadAsync();

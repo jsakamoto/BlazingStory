@@ -16,7 +16,12 @@ internal class HelperScript : IAsyncDisposable
 
     internal ValueTask InvokeVoidAsync(string id, params object?[]? args) => this._JSModule.InvokeVoidAsync(id, args);
 
-    internal ValueTask CopyTextToClipboardAsync(string text) => this.InvokeVoidAsync("copyTextToClipboard", text);
+    /// <summary>Copies the text to the clipboard. Returns false when the browser rejects it, such as on a plain HTTP page or without the permission.</summary>
+    internal async ValueTask<bool> TryCopyTextToClipboardAsync(string text)
+    {
+        try { await this.InvokeVoidAsync("copyTextToClipboard", text); return true; }
+        catch (JSException) { return false; }
+    }
 
     internal ValueTask SetupKeyDownReceiverAsync() => this.InvokeVoidAsync("setupMessageReceiverFromIFrame");
 
