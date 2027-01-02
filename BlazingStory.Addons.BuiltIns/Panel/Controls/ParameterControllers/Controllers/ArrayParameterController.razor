@@ -1,4 +1,5 @@
 @using System.Collections
+@using System.Globalization
 @using static System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes
 @inherits ParameterControllerBase
 
@@ -42,7 +43,7 @@ else if (this._elementType is not null)
                             }
                             else if (this._elementType is not null && TypeUtility.IsNumericType(this._elementType))
                             {
-                                <NumberInput Value="@(_arrayItems[index]?.ToString() ?? "")" PlaceHolder="Enter number..."
+                                <NumberInput Value="@Convert.ToString(_arrayItems[index], CultureInfo.InvariantCulture)" PlaceHolder="Enter number..."
                                              AllowDecimalPoint="@TypeUtility.IsDecimalPointType(this._elementType)"
                                              OnInput="@(e => UpdateItem(index, e.Value?.ToString()))" />
                             }
@@ -169,7 +170,7 @@ else
             primaryType: this._elementType,
             secondaryTypes: []);
 #pragma warning restore IL2077
-        return TypeUtility.TryConvertType(typeStructure, value.ToString() ?? "", out var converted)
+        return TypeUtility.TryConvertType(typeStructure, value.ToString() ?? "", out var converted, CultureInfo.InvariantCulture)
             ? converted
             : this.GetDefaultValue();
     }

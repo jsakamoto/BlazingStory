@@ -1,3 +1,4 @@
+@using System.Globalization
 <input @ref="_ElementRef"
        class="bs-basic-inputs number-input"
        type="number"
@@ -75,9 +76,9 @@
             var hasDecimalPoint = parts.Length == 2;
             var decimalPartLen = (hasDecimalPoint ? parts[1] : "").Length;
 
-            if (decimalPartLen < this._PrevDecimalPartLen && decimal.TryParse(this._PrevValue, out var prevValue) && decimal.TryParse(this.Value, out var value))
+            if (decimalPartLen < this._PrevDecimalPartLen && decimal.TryParse(this._PrevValue, CultureInfo.InvariantCulture, out var prevValue) && decimal.TryParse(this.Value, CultureInfo.InvariantCulture, out var value))
             {
-                var stepValue = decimal.Parse(this._Step);
+                var stepValue = decimal.Parse(this._Step, CultureInfo.InvariantCulture);
                 if (prevValue + stepValue == value || prevValue - stepValue == value)
                 {
                     decimalPartLen = this._PrevDecimalPartLen;

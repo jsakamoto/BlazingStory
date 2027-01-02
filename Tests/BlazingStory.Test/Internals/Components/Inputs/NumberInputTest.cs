@@ -109,4 +109,21 @@ public class NumberInputTest
         cut.Render(builder => builder.Add(_ => _.Value, "1.19"));
         cut.Find("input").GetAttribute("step").Is("0.01");
     }
+
+    [Test, SetCulture("de-DE")]
+    public void NumberInput_Step_KeepPrecision_InCommaDecimalCulture_Test()
+    {
+        // Given
+        using var ctx = new Bunit.BunitContext();
+        var cut = ctx.Render<BlazingStory.ToolKit.Inputs.NumberInput>(builder => builder
+            .Add(_ => _.AllowDecimalPoint, true)
+            .Add(_ => _.Value, "1.29"));
+        cut.Find("input").GetAttribute("step").Is("0.01");
+
+        // When: emulate incremental spin button
+        cut.Render(builder => builder.Add(_ => _.Value, "1.3"));
+
+        // Then: keep the step even though the decimal part got shorter.
+        cut.Find("input").GetAttribute("step").Is("0.01");
+    }
 }
