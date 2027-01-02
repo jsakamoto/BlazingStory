@@ -11,9 +11,7 @@
             <div class="code-view-content">
                 <CodeBlock CodeText="@this._CodeText" Language="razor" />
 
-                <CornerButton Class="copy-button" OnClick="OnClickCopyButton">
-                    @(this._Copied ? "Copied" : "Copy")
-                </CornerButton>
+                <CopyButton Class="copy-button" Text="@this._CodeText" />
             </div>
         }
     </div>
@@ -21,9 +19,6 @@
 
 @code
 {
-    [CascadingParameter]
-    internal IServiceProvider Services { get; init; } = default!;
-
     [Parameter]
     public IStory? Story { get; set; }
 
@@ -33,8 +28,6 @@
     private Task<string>? _SourceCodeTextTask = null;
 
     private string? _CodeText;
-
-    private bool _Copied = false;
 
     private bool _ContentRendered = false;
 
@@ -62,18 +55,6 @@
         if (this.Story == null || this._SourceCodeTextTask == null) return;
         this._CodeText = await this._SourceCodeTextTask;
         this._CodeText = await StoriesRazorSource.UpdateSourceTextWithArgumentAsync(this.Story, this._CodeText, this.AppServices);
-    }
-
-    private async Task OnClickCopyButton()
-    {
-        if (this._CodeText == null) return;
-
-        await Services.GetRequiredService<HelperScript>().CopyTextToClipboardAsync(this._CodeText);
-        this._Copied = true;
-        this.StateHasChanged();
-
-        await Task.Delay(1500);
-        this._Copied = false;
     }
 
     public async ValueTask DisposeAsync()

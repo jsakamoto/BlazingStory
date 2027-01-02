@@ -1,0 +1,33 @@
+@* Copies a text to the clipboard, and says "Copied" for a moment. *@
+<CornerButton Class="@this.Class" OnClick="this.OnClickAsync">
+    @(this._Copied ? "Copied" : "Copy")
+</CornerButton>
+
+@code
+{
+    // It is null when the page is not in a Blazing Story app, such as a Markdown page that the MCP server renders.
+    [CascadingParameter]
+    internal IServiceProvider? Services { get; init; }
+
+    [Parameter, EditorRequired]
+    public string? Text { get; set; }
+
+    [Parameter]
+    public string? Class { get; set; }
+
+    private bool _Copied;
+
+    private async Task OnClickAsync()
+    {
+        if (this.Text is null || this.Services?.GetService<HelperScript>() is not { } helperScript) return;
+
+        // The browser rejects it on a plain HTTP page or without the clipboard permission, and that must not stop the app.
+        try { await helperScript.CopyTextToClipboardAsync(this.Text); }
+        catch (JSException) { return; }
+        this._Copied = true;
+        this.StateHasChanged();
+
+        await Task.Delay(1500);
+        this._Copied = false;
+    }
+}
