@@ -1,7 +1,8 @@
 # Implementation Plan of the stdio MCP Server
 
 This document is the plan for a new way to give AI agents access to a Blazing Story app. The plan was made on
-January 2, 2027. Nothing is implemented yet. Update the status table below when a phase is done.
+January 2, 2027. Only small experiments were done, and nothing is implemented yet. Update the status table below
+when a phase is done.
 
 An MCP (Model Context Protocol) server gives tools to an AI agent. Today, the BlazingStory.McpServer package
 adds an MCP server to a Blazing Story app. It runs inside the ASP.NET Core server of the app and talks over HTTP,
@@ -13,7 +14,7 @@ browser, which is a browser without a window, and asks the app for information t
 
 | Phase | Status |
 |---|---|
-| 0. Check the risky parts with small experiments | Not started |
+| 0. Check the risky parts with small experiments | Mostly done, see the results in phase 0 |
 | 1. Move the data collection code into the BlazingStory package | Not started |
 | 2. Extend the JavaScript API | Not started |
 | 3. Make the stdio tool with the information tools | Not started |
@@ -55,8 +56,8 @@ These points are agreed. Do not change them without asking the owner of this rep
   Microsoft.Playwright is about 242 MB, and nuget.org accepts packages only up to about 250 MB. The package of
   PuppeteerSharp is about 5 MB.
 - **An option can replace the browser.** Small headless browsers for AI agents, such as Moli and Obscura, speak the
-  same protocol as Chrome (CDP). Try Moli first, and then Obscura, only as an experiment. Lightpanda is not a
-  candidate, because it does not run natively on Windows and its license is AGPL.
+  same protocol as Chrome (CDP). A small experiment was good for Moli, but not for Obscura (see phase 0).
+  Lightpanda is not a candidate, because it does not run natively on Windows and its license is AGPL.
 
 ### The BlazingStory.McpServer package
 
@@ -118,27 +119,56 @@ Each phase ends with a state that builds and passes all the tests. Write the tes
 
 ### Before phase 1
 
-The branch `refactor/compact-code`, which is not on GitHub yet, changes `StoriesTool.cs`, `CustomPagesTool.cs`, and other files of
-BlazingStory.McpServer. Wait until it is merged into `main`, and then merge `main` into this branch. Phase 1 moves
-the same code, so the other order makes large conflicts.
+The branch `refactor/compact-code`, which is not on GitHub yet, changes `StoriesTool.cs`, `CustomPagesTool.cs`,
+and other files of BlazingStory.McpServer. Wait until it is merged into `main`, and then merge `main` into this
+branch. Phase 1 moves the same code, so the other order makes large conflicts.
 
 ### Phase 0. Check the risky parts with small experiments
 
-Do these checks outside the repository, and throw the code away. Write the results into this document. If one of
-them fails, the later phases change.
+Most of these checks were done on January 2, 2027, on Windows, with PuppeteerSharp 26.3.0 and Chrome and Edge 159.
+The code was outside the repository and is not kept. The WebAssembly app was the live demo on GitHub Pages. The
+Blazor Server app was made from the project template of version 1.0.0-preview.109.
 
-1. PuppeteerSharp can open a Blazor WebAssembly app and a Blazor Server app, and can call
-   `BlazingStory.getStoryIndex()`. Check it with a published app and with `dotnet run`.
-2. A page in a headless browser reaches `BlazingStory.readyView()`. It waits for the end of a CSS transition, which
-   may not run in a tab in the background.
-3. `https://localhost` with the development certificate works. If the browser has to ignore certificate errors,
-   allow that only for localhost.
-4. Custom pages can be rendered to HTML inside WebAssembly. `CustomStaticHtmlRenderer` needs `IServer` of ASP.NET
-   Core only to get the URL of the app, so `NavigationManager` may be able to replace it. If this does not work,
-   the tool can open the custom page in a browser tab and read its HTML.
-5. AI agents on Windows can start `dnx`. It may be a `.cmd` file, and some programs cannot start such a file
-   directly.
-6. Moli and Obscura can run a Blazor WebAssembly app. The result does not stop the other phases.
+| Check | Result |
+|---|---|
+| PuppeteerSharp calls `getStoryIndex()` on the main page of both kinds of apps | It works, with Chrome and with Edge on the live demo. |
+| Time until `getStoryIndex()` answers on the live demo | About 2 to 3 seconds for the first load, and about 1 second for a reload. On the small Blazor Server app on the same machine, a reload took about 0.2 seconds. |
+| `getStoryIndex()` on the page of one story (`iframe.html`) | **It never answers.** It waits for the navigation tree, and only the sidebar builds that tree. This page has no sidebar. |
+| `readyView()` in a hidden tab | **It never answers**, because the CSS transition does not run there. It works when the tab turns on `Emulation.setFocusEmulationEnabled` of CDP, or when the tab has its own browser context. |
+| `https://localhost` | It works with the trusted development certificate. With a certificate that is not trusted, the page does not open, unless the `AcceptInsecureCerts` option of PuppeteerSharp is on. |
+| Rendering a component to HTML inside WebAssembly, without `IServer` | It works in a small app without IL trimming. The component used `NavigationManager`, `HttpClient`, and an asynchronous `OnInitializedAsync`. |
+| Starting `dnx` on Windows | On Windows, `dnx` is a `.cmd` file. Node.js cannot start it directly. `dotnet dnx <package>` does the same, and Node.js can start it. It also works with the .NET 10 SDK. It was not tried with a real AI agent or on other systems. |
+| A story ID that does not exist | The page shows an error message, and `readyView()` still answers. So the tool must check by itself that the story is there. |
+| The Blazor Server app stops and starts again | While it is stopped, a call does not answer (the test waited 8 seconds). Five seconds after the restart, a call from the same open page worked again. |
+
+One check is left.
+
+- Render a real custom page to HTML in a published WebAssembly app, which trims the IL. Do it at the start of phase 2.
+  If it does not work, the tool can open the custom page in a browser tab and read its HTML.
+
+#### Small headless browsers
+
+Moli 1.1.39 and Obscura 0.3.0 were also tried on January 2, 2027, with their official Windows builds. PuppeteerSharp
+connected to each of them in the same way as to Chrome. The memory is the sum of all processes with four pages
+open, measured once.
+
+| Check | Chrome 159 | Moli | Obscura |
+|---|---|---|---|
+| `getStoryIndex()` on the WebAssembly app | Works | Works | Works |
+| `readyView()` | Works | Works | Never answers |
+| Blazor Server app | Works | Works | Does not work. The circuit does not start. |
+| Screenshot of one story (a simple button) | Right | Almost the same | The corners of the button are wrong |
+| axe on one story | 4 rules passed | The same 4 rules | 3 rules passed, without `color-contrast` |
+| Main window with the sidebar and the panels | Right | The story in the preview frame is missing | The story is missing, and the layout of the panel is broken |
+| Memory | 1003 MB | 404 MB | 315 MB |
+
+Moli passed every check that this plan needs. Its problem with the main window does not matter, because the tool opens
+the page of one story directly. Obscura is not ready yet. Chrome and Edge stay the default, because a
+screenshot has to show what the users see. Only simple stories were tried, so compare more of them before the
+documentation mentions Moli.
+
+The Chrome screenshot of the Blazor Server app was taken before `readyView()` answered, and it was half covered by the
+fading background. So the tool must wait for `readyView()` before it takes a screenshot.
 
 ### Phase 1. Move the data collection code into the BlazingStory package
 
@@ -169,6 +199,8 @@ Compare the size of a published WebAssembly app before and after this phase.
 
 - Be careful with the IL trimming. The trimmer can remove the constructors and the properties of the result types,
   and then the promise of the function never settles. `getStoryIndex()` can fail in the same way.
+- Read the stories from `StoriesStore` and the custom pages from `CustomPageStore`, not from `NavigationService`. The
+  functions then also work on the page of one story, where `getStoryIndex()` never answers (see phase 0).
 - Keep `getStoryIndex()` and `readyView()` as they are. The VRT project template uses them.
 
 **How to check.** Extend `StoryIndexAPITest` to all of the functions, on a published WebAssembly app. Add the same
@@ -185,6 +217,10 @@ test for a Blazor Server app, because no test checks the JavaScript API there to
   inside the tool.
 - Start the browser on the first call, and close it when the tool ends, also when the AI agent stops the tool
   suddenly.
+- Open each tab with focus emulation turned on. Otherwise a hidden tab never gets ready (see phase 0).
+- Give every call to the JavaScript API a time limit, because a call to a stopped Blazor Server app never answers.
+- Accept a certificate that is not trusted only when the URL is on localhost. `AcceptInsecureCerts` works for the
+  whole browser, so the tool must not open other sites in it.
 - Write all logs to the standard error. The standard output is only for MCP messages.
 - Return an error that says what to do in each of these cases. The app is not running, the URL is not a Blazing
   Story app, the JavaScript API is too old, or there is no Chrome or Edge.
@@ -202,6 +238,7 @@ test can give the Chromium of Playwright to the tool, so that it does not depend
   without the package.
 - Remove `McpServerSettingsAddon` from BlazingStory.McpServer. `IAddon` services in the container of the app stay
   supported, because other packages can use them.
+- In the settings, start the tool with `dotnet dnx`, not with `dnx`, which some programs on Windows cannot start.
 - Show the settings for the stdio tool as JSON with a copy button. Build it from `NavigationManager.BaseUri` and the
   version of BlazingStory.
 
@@ -231,6 +268,7 @@ WebAssembly app too.
   with the method of phase 5. Use the axe code in `AccessibilityPanelPreviewDecorator.razor.ts` again. It looks only
   at the DOM, so it does not need the panel.
 - Accept argument values for the story, in the same format as the URL of the preview frame.
+- Return an error when the story does not exist. The page still gets ready in that case (see phase 0).
 - Write one piece of code that waits until the page settles, and use it for both tools. Waiting only for
   `readyView()` is not enough, because a story can load data after that.
 - Return only the problems in the accessibility result. For each one, give the rule, the impact, the help URL, and a
@@ -262,7 +300,7 @@ Ask the owner of this repository before the phase that needs the answer.
 | Question | Needed in | Proposal |
 |---|---|---|
 | What is the name of the package of the stdio tool? | Phase 3 | `BlazingStory.McpServer.Stdio` |
-| How does the tool notice that the app was built again? A page that is already open keeps the old code of a WebAssembly app, so the AI agent would get old information. | Phase 3 | Load the page again when the last call was more than a few seconds ago. Measure the time of a reload in phase 0 first. |
+| How does the tool notice that the app was built again? A page that is already open keeps the old code of a WebAssembly app, so the AI agent would get old information. | Phase 3 | Load the page again when the last call was more than a few seconds ago. A reload takes about 1 second on the live demo, so this is acceptable. |
 | Does the first release wait for phases 5 and 6? | Phase 4 | No |
 | Which functions can an addon register in the first version, only those that read, or also those that change something? | Phase 5 | Both. The hint in the metadata tells them apart. |
 
