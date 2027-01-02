@@ -53,12 +53,12 @@ internal class StoriesTool
         This is especially useful for dynamically generating documentation, building design systems, or enabling component-level code generation.
         """)]
     public async Task<ComponentParameterResult> GetComponentParametersAsync(
-        [Description("The name of the component to retrieve parameters for.")]
+        [Description("The name of the component to retrieve parameters for (e.g., \"Button\"), or its full type name, which is the `componentType` in the result of `getComponents`. Use the full type name when several components have the same name.")]
         string componentName)
     {
         using var scope = this._services.CreateScope();
         var storiesStore = await IndexPageRenderer.RenderAndGetStoreAsync<StoriesStore>(scope);
-        var container = storiesStore.StoryContainers.FirstOrDefault(c => c.TargetComponentType.Name == componentName);
+        var container = FindContainer(storiesStore, componentName);
         if (container is null) throw new McpException($"Component '{componentName}' not found or parameter info not available.");
 
         var story = container.Stories.FirstOrDefault();
@@ -91,12 +91,12 @@ internal class StoriesTool
         It helps to provide concrete, contextual usage guidance beyond the raw parameter definitions, making it easier to understand the component’s behavior in real-world UI scenarios.
         """)]
     public async Task<ComponentStoriesResult> GetComponentStoriesAsync(
-        [Description("The name of the component to retrieve stories for.")]
+        [Description("The name of the component to retrieve stories for (e.g., \"Button\"), or its full type name, which is the `componentType` in the result of `getComponents`. Use the full type name when several components have the same name.")]
         string componentName)
     {
         using var scope = this._services.CreateScope();
         var storiesStore = await IndexPageRenderer.RenderAndGetStoreAsync<StoriesStore>(scope);
-        var container = storiesStore.StoryContainers.FirstOrDefault(c => c.TargetComponentType.Name == componentName);
+        var container = FindContainer(storiesStore, componentName);
         if (container is null) throw new McpException($"Component '{componentName}' not found or has no stories.");
 
         // One by one, because the components in the stories share the scoped services.
@@ -121,4 +121,8 @@ internal class StoriesTool
 
         return new(stories);
     }
+
+    private static BlazingStory.Internals.Models.StoryContainer? FindContainer(StoriesStore storiesStore, string componentName) =>
+        storiesStore.StoryContainers.FirstOrDefault(c => c.TargetComponentType.FullName == componentName) ??
+        storiesStore.StoryContainers.FirstOrDefault(c => c.TargetComponentType.Name == componentName);
 }

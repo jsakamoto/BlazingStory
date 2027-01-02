@@ -35,7 +35,7 @@ internal class StoriesToolTest
         alertBox.Obsolete.Is(new ObsoleteStatus(false, null));
 
         // An obsolete component tells its message, which often tells what to use instead.
-        components.Single(c => c.ComponentName == "LegacyBanner").Obsolete.Is(new ObsoleteStatus(true, "Use the AlertBox component instead."));
+        components.Single(c => c.ComponentType == "BlazingStoryMcpApp1.Components.LegacyBanner").Obsolete.Is(new ObsoleteStatus(true, "Use the AlertBox component instead."));
     }
 
     [Test]
@@ -86,6 +86,22 @@ internal class StoriesToolTest
         // A story inherits the tags of its component, and "!" removes an inherited one.
         stories.Single(s => s.Name == "Info").Tags.Is("beta");
         warning.Tags.Is("stable");
+    }
+
+    // Two components in different namespaces can have the same name.
+    [TestCase("BlazingStoryMcpApp1.Components.LegacyBanner", "Text", "Default")]
+    [TestCase("BlazingStoryMcpApp1.Components.Admin.LegacyBanner", "Message", "Admin Default")]
+    public async Task GetComponentParametersAndStories_ByFullTypeName_Test(string fullTypeName, string expectedParameter, string expectedStory)
+    {
+        await using var host = await McpServerTestHost.StartAsync();
+        await using var client = await host.CreateMcpClientAsync();
+        var arguments = new Dictionary<string, object?> { ["componentName"] = fullTypeName };
+
+        var parameters = await client.CallToolAsync("getComponentParameters", arguments);
+        McpServerTestHost.GetStructuredContent<ComponentParameterResult>(parameters).Parameters.Select(p => p.Name).Is(expectedParameter);
+
+        var stories = await client.CallToolAsync("getComponentStories", arguments);
+        McpServerTestHost.GetStructuredContent<ComponentStoriesResult>(stories).Stories.Select(s => s.Name).Is(expectedStory);
     }
 
     [Test]
