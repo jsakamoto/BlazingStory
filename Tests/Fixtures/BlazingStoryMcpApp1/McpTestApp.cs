@@ -21,7 +21,8 @@ public static class McpTestApp
     /// An optional action to configure the MCP HTTP transport, allowing tests to exercise
     /// non-default session modes.
     /// </param>
-    public static WebApplication Create(Action<HttpServerTransportOptions>? configureHttpServerTransportOptions = null)
+    /// <param name="configureApp">An optional action that runs before the Blazing Story components are mapped.</param>
+    public static WebApplication Create(Action<HttpServerTransportOptions>? configureHttpServerTransportOptions = null, Action<WebApplication>? configureApp = null)
     {
         var builder = WebApplication.CreateSlimBuilder();
         builder.Logging.ClearProviders();
@@ -36,6 +37,7 @@ public static class McpTestApp
         app.MapBlazingStoryMcp();
         app.UseRouting();
         app.UseAntiforgery();
+        configureApp?.Invoke(app);
         app.MapRazorComponents<BlazingStoryServerComponent<IndexPage, IFramePage>>()
             .AddInteractiveServerRenderMode();
 

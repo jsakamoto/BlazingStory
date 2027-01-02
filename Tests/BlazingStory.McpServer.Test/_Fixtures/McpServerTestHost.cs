@@ -29,9 +29,9 @@ internal sealed class McpServerTestHost : IAsyncDisposable
 
     internal Uri McpEndpoint => new(this.BaseAddress, "/mcp/blazingstory");
 
-    internal static async ValueTask<McpServerTestHost> StartAsync(Action<HttpServerTransportOptions>? configureHttpServerTransportOptions = null)
+    internal static async ValueTask<McpServerTestHost> StartAsync(Action<HttpServerTransportOptions>? configureHttpServerTransportOptions = null, Action<WebApplication>? configureApp = null)
     {
-        var app = McpTestApp.Create(configureHttpServerTransportOptions);
+        var app = McpTestApp.Create(configureHttpServerTransportOptions, configureApp);
         await app.StartAsync();
 
         var addresses = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>();

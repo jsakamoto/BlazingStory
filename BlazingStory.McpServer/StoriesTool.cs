@@ -1,13 +1,9 @@
 using System.ComponentModel;
 using System.Reflection;
-using BlazingStory.Components;
 using BlazingStory.Internals.Services;
 using BlazingStory.Internals.Services.Docs;
 using BlazingStory.McpServer.Internals;
 using BlazingStory.McpServer.ResultTypes;
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Endpoints;
-using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol;
 using ModelContextProtocol.Server;
@@ -34,11 +30,8 @@ internal class StoriesTool
     public async Task<ComponentSummariesResult> GetComponentsAsync()
     {
         using var scope = this._services.CreateScope();
-        var storiesStore = await this.BuildStoriesStoreAsync(scope);
-        await Parallel.ForEachAsync(storiesStore.StoryContainers, async (container, token) =>
-        {
-            await container.UpdateSummaryFromXmlDocCommentAsync();
-        });
+        var storiesStore = await IndexPageRenderer.RenderAndGetStoreAsync<StoriesStore>(scope);
+        await Parallel.ForEachAsync(storiesStore.StoryContainers, (container, _) => container.UpdateSummaryFromXmlDocCommentAsync());
 
         var components = storiesStore.StoryContainers.Select(c => new ComponentSummary
         (
@@ -64,17 +57,14 @@ internal class StoriesTool
         string componentName)
     {
         using var scope = this._services.CreateScope();
-        var storiesStore = await this.BuildStoriesStoreAsync(scope);
+        var storiesStore = await IndexPageRenderer.RenderAndGetStoreAsync<StoriesStore>(scope);
         var container = storiesStore.StoryContainers.FirstOrDefault(c => c.TargetComponentType.Name == componentName);
         if (container is null) throw new McpException($"Component '{componentName}' not found or parameter info not available.");
 
         var story = container.Stories.FirstOrDefault();
         if (story is null) throw new McpException($"Parameter info of the component '{componentName}' not available since it has no stories.");
 
-        await Parallel.ForEachAsync(story.Context.Parameters, async (parameter, token) =>
-        {
-            await parameter.UpdateSummaryFromXmlDocCommentAsync();
-        });
+        await Parallel.ForEachAsync(story.Context.Parameters, (parameter, _) => parameter.UpdateSummaryFromXmlDocCommentAsync());
 
         var parameters = story.Context.Parameters.Select(p =>
         {
@@ -105,7 +95,7 @@ internal class StoriesTool
         string componentName)
     {
         using var scope = this._services.CreateScope();
-        var storiesStore = await this.BuildStoriesStoreAsync(scope);
+        var storiesStore = await IndexPageRenderer.RenderAndGetStoreAsync<StoriesStore>(scope);
         var container = storiesStore.StoryContainers.FirstOrDefault(c => c.TargetComponentType.Name == componentName);
         if (container is null) throw new McpException($"Component '{componentName}' not found or has no stories.");
 
@@ -130,27 +120,5 @@ internal class StoriesTool
         }
 
         return new(stories);
-    }
-
-    private async ValueTask<StoriesStore> BuildStoriesStoreAsync(IServiceScope scope)
-    {
-        var endpointDataSource = this._services.GetRequiredService<EndpointDataSource>();
-
-        var indexComponentType = endpointDataSource.Endpoints
-            .SelectMany(endpoint => endpoint.Metadata)
-            .OfType<RootComponentMetadata>()
-            .Where(metaData => metaData.Type.GetGenericTypeDefinition() == typeof(BlazingStoryServerComponent<,>))
-            .Select(metaData => metaData.Type.GenericTypeArguments.First())
-            .FirstOrDefault();
-
-        var scopedServices = scope.ServiceProvider;
-
-        // Render the index component to retrieve stories
-        if (indexComponentType is not null)
-        {
-            await CustomStaticHtmlRenderer.RenderToHtmlStringAsync(indexComponentType, scopedServices, ParameterView.Empty);
-        }
-
-        return scopedServices.GetRequiredService<StoriesStore>();
     }
 }

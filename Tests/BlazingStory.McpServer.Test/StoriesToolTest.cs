@@ -1,10 +1,24 @@
 using BlazingStory.McpServer.ResultTypes;
 using BlazingStory.McpServer.Test._Fixtures;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Components;
 
 namespace BlazingStory.McpServer.Test;
 
 internal class StoriesToolTest
 {
+    // An app can map its own Razor components next to Blazing Story.
+    [Test]
+    public async Task GetComponents_WithAnotherRootComponent_Test()
+    {
+        await using var host = await McpServerTestHost.StartAsync(configureApp: app => app.MapRazorComponents<OtherRootComponent>());
+        await using var client = await host.CreateMcpClientAsync();
+
+        var result = await client.CallToolAsync("getComponents");
+
+        McpServerTestHost.GetStructuredContent<ComponentSummariesResult>(result).Components.Select(c => c.ComponentName).Is(names => names.Contains("AlertBox"));
+    }
+
     [Test]
     public async Task GetComponents_ReturnsTheCatalogedComponentWithItsXmlDocSummary_Test()
     {
@@ -87,3 +101,7 @@ internal class StoriesToolTest
             .Any(block => block.Text.Contains("NoSuchComponent")).IsTrue();
     }
 }
+
+// It is not a nested class, because Blazor finds only the exported types of an assembly.
+[Route("/other")]
+public class OtherRootComponent : ComponentBase { }
