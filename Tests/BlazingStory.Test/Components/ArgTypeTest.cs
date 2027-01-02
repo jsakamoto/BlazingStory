@@ -19,6 +19,8 @@ internal class ArgTypeTest
 
         [Parameter] public string? Color { get; set; }
 
+        [Parameter] public string? Date { get; set; }
+
         [Parameter] public double Number { get; set; }
 
         [Parameter] public decimal? NullableNumber { get; set; }
@@ -26,6 +28,8 @@ internal class ArgTypeTest
         [Parameter] public DayOfWeek Day { get; set; }
 
         [Parameter] public int[]? Items { get; set; }
+
+        [Parameter] public List<int>? OtherItems { get; set; }
     }
 
     private static void AddArgType<TParameter>(RenderTreeBuilder builder, Expression<Func<TestComponent, TParameter>> parameter, object? defaultValue)
@@ -155,6 +159,9 @@ internal class ArgTypeTest
             AddArgType(builder, _ => _.Number, 5);
             AddArgType(builder, _ => _.NullableNumber, 1.5);
             AddArgType(builder, _ => _.Day, "Friday");
+            AddArgType(builder, _ => _.Color, new Guid("6f9619ff-8b86-d011-b42d-00c04fc964ff"));
+            AddArgType(builder, _ => _.Date, new DateOnly(2027, 1, 2));
+            AddArgType(builder, _ => _.Items, "1,2");
             AddStory(builder, "NoArgs");
         });
 
@@ -164,6 +171,9 @@ internal class ArgTypeTest
         args["Number"].Is(5.0);
         args["NullableNumber"].Is(1.5m);
         args["Day"].Is(DayOfWeek.Friday);
+        args["Color"].Is("6f9619ff-8b86-d011-b42d-00c04fc964ff");
+        args["Date"].Is("01/02/2027");
+        args["Items"].IsInstanceOf<int[]>().Is(1, 2);
     }
 
     [Test]
@@ -180,6 +190,7 @@ internal class ArgTypeTest
             AddArgType(builder, _ => _.Number, "abc");
             AddArgType(builder, _ => _.NullableNumber, 1.5m);
             AddArgType(builder, _ => _.Items, items);
+            AddArgType(builder, _ => _.OtherItems, "1,abc");
             AddStory(builder, "NoArgs");
         });
 
@@ -188,5 +199,6 @@ internal class ArgTypeTest
         args["Number"].Is("abc");
         args["NullableNumber"].Is(1.5m);
         args["Items"].IsSameReferenceAs(items);
+        args["OtherItems"].Is("1,abc");
     }
 }

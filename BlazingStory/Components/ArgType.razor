@@ -41,8 +41,7 @@
     private static object? ConvertToParameterType(object? value, ComponentParameter parameter)
     {
         var type = parameter.TypeStructure.PrimaryType;
-        if (value is not IConvertible || type.IsInstanceOfType(value)) return value;
-        if (type != typeof(string) && type.IsAssignableTo(typeof(System.Collections.IEnumerable))) return value;
+        if (value is not (IConvertible or IFormattable) || type.IsInstanceOfType(value)) return value;
         var text = Convert.ToString(value, CultureInfo.InvariantCulture) ?? "";
         return TypeUtility.TryConvertType(parameter.TypeStructure, text, out var converted, CultureInfo.InvariantCulture) ? converted : value;
     }
