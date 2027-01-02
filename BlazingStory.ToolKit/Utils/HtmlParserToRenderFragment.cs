@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.Linq.Expressions;
 using System.Reflection;
 using Microsoft.AspNetCore.Components;
@@ -151,6 +152,6 @@ internal static class HtmlParserToRenderFragment
         if (type == typeof(bool) && value is "") return true;
         if (type == typeof(Uri) && Uri.TryCreate(value, UriKind.RelativeOrAbsolute, out var uri)) return uri;
         if (type == typeof(Version) && Version.TryParse(value, out var version)) return version;
-        return TypeUtility.TryParseSimpleValue(type, value, formatProvider: null, out var parsedValue) ? parsedValue : value;
+        return TypeUtility.TryParseSimpleValue(type, value, CultureInfo.InvariantCulture, out var parsedValue) ? parsedValue : value;
     }
 }

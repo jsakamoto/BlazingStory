@@ -1,3 +1,4 @@
+using System.Globalization;
 using BlazingStory.ToolKit.Buttons;
 using BlazingStory.ToolKit.Icons;
 using BlazingStory.ToolKit.Utils;
@@ -182,9 +183,12 @@ internal class HtmlParserToRenderFragmentTest
         return ctx.Render($"<AttributeTypesComponent {attribute} />".ToRenderFragment()).FindComponent<AttributeTypesComponent>().Instance;
     }
 
-    [Test, SetCulture("en-US")]
-    public void ToRenderFragment_ComponentAttributes_AreConvertedToParameterTypes_Test()
+    // The text is a part of the markup, so "1.5" is the same number also where a comma is the decimal separator, such as in German.
+    [TestCase("en-US"), TestCase("de-DE")]
+    public void ToRenderFragment_ComponentAttributes_AreConvertedToParameterTypes_Test(string cultureName)
     {
+        CultureInfo.CurrentCulture = new(cultureName);
+
         RenderAttributeTypesComponent("Number=\"5\"").Number.Is(5);
         RenderAttributeTypesComponent("Ratio=\"1.5\"").Ratio.Is(1.5);
         RenderAttributeTypesComponent("Letter=\"x\"").Letter.Is('x');
