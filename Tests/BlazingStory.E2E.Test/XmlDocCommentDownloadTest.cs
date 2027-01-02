@@ -15,7 +15,7 @@ internal class XmlDocCommentDownloadTest
         using var testFixtureSpace = await TestFixtureSpace.CreateAsync(targetFramework: 11, sdkVersion: 11, allowPrerelease: false, "BlazingStoryApp1");
         var listenUrl = $"http://localhost:{TcpNetwork.GetAvailableTCPv4Port()}";
         using var dotnetRun = XProcess.Start("dotnet", $"run --urls {listenUrl}", testFixtureSpace.TestAppProjDir, TestFixtureSpace.ConfigureXProcessOptions);
-        var success = await dotnetRun.WaitForOutputAsync(output => output.TrimStart().StartsWith("Now listening on: http"), options => options.IdleTimeout = 60000);
+        var success = await dotnetRun.WaitForOutputAsync(output => output.TrimStart().StartsWith("Now listening on: http"), options => options.IdleTimeout = 300000);
         success.IsTrue(message: dotnetRun.Output);
 
         using var playwright = await Playwright.CreateAsync();

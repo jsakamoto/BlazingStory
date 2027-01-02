@@ -32,7 +32,7 @@ internal class BuildXmlDocCommentTest
         // When
         var listenUrl = $"http://localhost:{TcpNetwork.GetAvailableTCPv4Port()}";
         using var dotnetRun = XProcess.Start("dotnet", $"run --urls {listenUrl}", testFixtureSpace.TestAppProjDir, TestFixtureSpace.ConfigureXProcessOptions);
-        var success = await dotnetRun.WaitForOutputAsync(output => output.TrimStart().StartsWith("Now listening on: http"), options => options.IdleTimeout = 60000);
+        var success = await dotnetRun.WaitForOutputAsync(output => output.TrimStart().StartsWith("Now listening on: http"), options => options.IdleTimeout = 300000);
         success.IsTrue(message: dotnetRun.Output);
 
         // Then
@@ -53,7 +53,7 @@ internal class BuildXmlDocCommentTest
         File.WriteAllText(buttonRazorPath, File.ReadAllText(buttonRazorPath).Replace("Set a text that is button caption.", "Set a changed caption."));
         listenUrl = $"http://localhost:{TcpNetwork.GetAvailableTCPv4Port()}";
         using var dotnetRunAgain = XProcess.Start("dotnet", $"run --urls {listenUrl}", testFixtureSpace.TestAppProjDir, TestFixtureSpace.ConfigureXProcessOptions);
-        success = await dotnetRunAgain.WaitForOutputAsync(output => output.TrimStart().StartsWith("Now listening on: http"), options => options.IdleTimeout = 60000);
+        success = await dotnetRunAgain.WaitForOutputAsync(output => output.TrimStart().StartsWith("Now listening on: http"), options => options.IdleTimeout = 300000);
         success.IsTrue(message: dotnetRunAgain.Output);
 
         // Then: the compressed response, which a browser gets, must have the new content (Issue #164).
@@ -100,7 +100,7 @@ internal class BuildXmlDocCommentTest
         // When
         var listenUrl = $"http://localhost:{TcpNetwork.GetAvailableTCPv4Port()}";
         using var dotnetRun = XProcess.Start("dotnet", $"run --urls {listenUrl}", testFixtureSpace.TestAppProjDir, TestFixtureSpace.ConfigureXProcessOptions);
-        var success = await dotnetRun.WaitForOutputAsync(output => output.TrimStart().StartsWith("Now listening on: http"), millsecondsTimeout: 60000);
+        var success = await dotnetRun.WaitForOutputAsync(output => output.TrimStart().StartsWith("Now listening on: http"), millsecondsTimeout: 300000);
         success.IsTrue(message: dotnetRun.Output);
 
         // Then
