@@ -29,7 +29,7 @@ internal class TagFilterTest
         host.BunitContext.Services.AddSingleton(jsRuntime);
 
         var root = host.Services.GetRequiredService<NavigationService>()
-            .BuildNavigationTree(TestHelper.GetExampleStories1(host.Services), TestHelper.GetExampleCustomPages1(host.Services), [], null);
+            .BuildNavigationTree(TestHelper.GetExampleStories1(host.Services), TestHelper.GetExampleCustomPages1(host.Services), []);
         host.BunitContext.RenderTree.Add<CascadingValue<IServiceProvider>>(p => p.Add(p => p.Value, host.Services));
         var cut = host.BunitContext.Render<TagFilter>(p => p.Add(x => x.NavigationRoot, root));
         await cut.Find(".popup-menu-trigger-content").ClickAsync();

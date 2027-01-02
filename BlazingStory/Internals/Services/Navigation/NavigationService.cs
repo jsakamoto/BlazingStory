@@ -54,10 +54,9 @@ internal class NavigationService
     /// <param name="storyContainers">Story containers to include in the navigation tree.</param>
     /// <param name="customPageContainers">Custom page containers to include in the navigation tree.</param>
     /// <param name="customOrderings">Custom ordering rules for navigation tree items, or <c>null</c> for default ordering.</param>
-    /// <param name="expandedNavigationPath">Navigation path of the item that should be expanded, or <c>null</c> to expand none.</param>
-    internal NavigationTreeItem BuildNavigationTree(IEnumerable<StoryContainer> storyContainers, IEnumerable<CustomPageContainer> customPageContainers, IList<NavigationTreeOrderEntry>? customOrderings, string? expandedNavigationPath)
+    internal NavigationTreeItem BuildNavigationTree(IEnumerable<StoryContainer> storyContainers, IEnumerable<CustomPageContainer> customPageContainers, IList<NavigationTreeOrderEntry>? customOrderings)
     {
-        this._Root = new NavigationTreeBuilder().Build(storyContainers, customPageContainers, customOrderings, expandedNavigationPath);
+        this._Root = new NavigationTreeBuilder().Build(storyContainers, customPageContainers, customOrderings);
         this._RootCompletionSource.TrySetResult(this._Root);
         return this._Root;
     }
@@ -94,7 +93,7 @@ internal class NavigationService
         var firstStory = storyItems.FirstOrDefault(item => !item.Hidden) ?? storyItems.FirstOrDefault();
         if (firstStory == null) return;
 
-        this._Root.EnsureExpandedTo(firstStory);
+        firstStory.ExpandAncestors();
         this.NavigateTo(firstStory);
     }
 
@@ -106,18 +105,9 @@ internal class NavigationService
     /// <param name="navigatableItems">All navigatable items (stories, docs, and custom pages) in the tree.</param>
     internal bool TryGetActiveNavigationItem(QueryRouteData? routeData, [NotNullWhen(true)] out NavigationTreeItem? activeItem, out IEnumerable<NavigationTreeItem> navigatableItems)
     {
-        activeItem = null;
-        navigatableItems = this._Root.EnumAll()
-            .Where(item => item.IsPage)
-            .ToArray();
-
-        var navigationPath = routeData?.Path;
-        if (string.IsNullOrEmpty(navigationPath)) return false;
-
-        activeItem = navigatableItems.FirstOrDefault(item => item.NavigationPath == navigationPath);
-        if (activeItem == null) return false;
-
-        return true;
+        navigatableItems = [.. this._Root.EnumAll().Where(item => item.IsPage)];
+        activeItem = navigatableItems.FirstOrDefault(item => item.NavigationPath == routeData?.Path);
+        return activeItem != null;
     }
 
     /// <summary>
@@ -165,17 +155,9 @@ internal class NavigationService
     /// </summary>
     internal void BackToLastNavigated()
     {
-        if (!this._LastNavigatedWasunknown)
-        {
-            if (this._LastNavigated != null)
-            {
-                this.NavigateTo(this._LastNavigated);
-            }
-            else
-            {
-                this.NavigateToDefaultStory(null);
-            }
-        }
+        if (this._LastNavigatedWasunknown) return;
+        if (this._LastNavigated != null) this.NavigateTo(this._LastNavigated);
+        else this.NavigateToDefaultStory(null);
     }
 
     /// <summary>
@@ -200,7 +182,7 @@ internal class NavigationService
     internal async ValueTask AddHistoryAsync(NavigationTreeItem active)
     {
         this._LastNavigated = active;
-        await this._NavigationHistory.AddAsync(this._Root, active);
+        await this._NavigationHistory.AddAsync(active);
     }
 
     /// <summary>
@@ -217,7 +199,7 @@ internal class NavigationService
     /// <param name="keywords">The keywords to search for, or <c>null</c> to return no results.</param>
     internal IEnumerable<NavigationListItem> Search(IEnumerable<string>? keywords)
     {
-        if (keywords == null || keywords.Where(word => !string.IsNullOrEmpty(word)).Any() == false) return Enumerable.Empty<NavigationListItem>();
+        if (keywords?.Any(word => !string.IsNullOrEmpty(word)) != true) return [];
         var results = new List<NavigationListItem>();
         this.SearchCore(this._Root, keywords, results);
         return results;
@@ -227,13 +209,10 @@ internal class NavigationService
     {
         if (item.Hidden) return;
 
-        if (item.IsPage || item.Type is NavigationItemType.Component)
+        if ((item.IsPage || item.Type is NavigationItemType.Component) && keywords.Any(word => item.Caption.Contains(word, StringComparison.InvariantCultureIgnoreCase)))
         {
-            if (keywords.Any(word => item.Caption.Contains(word, StringComparison.InvariantCultureIgnoreCase)))
-            {
-                results.Add(NavigationListItem.CreateFrom(this._SearchResultSequence++, item));
-                return;
-            }
+            results.Add(NavigationListItem.CreateFrom(this._SearchResultSequence++, item));
+            return;
         }
 
         foreach (var subItem in item.SubItems)

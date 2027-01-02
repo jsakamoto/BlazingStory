@@ -99,7 +99,7 @@
             return;
         }
 
-        this.NavigationRoot.EnsureExpandedTo(activeItem);
+        activeItem.ExpandAncestors();
         this.StateHasChanged();
         this._NavigationService.AddHistoryAsync(activeItem).AndLogException(this.Logger);
     }

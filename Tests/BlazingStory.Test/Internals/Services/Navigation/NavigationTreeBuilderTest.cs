@@ -22,7 +22,7 @@ internal class NavigationTreeBuilderTest
         var storyContainers = Array.Empty<StoryContainer>();
 
         // When
-        var root = builder.Build(storyContainers, [], [], null);
+        var root = builder.Build(storyContainers, [], []);
 
         // Then
         root.Type.Is(NavigationItemType.Container);
@@ -46,7 +46,8 @@ internal class NavigationTreeBuilderTest
         };
 
         // When
-        var root = builder.Build(storyContainers, [], [], expandedNavigationPath: "/story/examples-button--primary");
+        var root = builder.Build(storyContainers, [], []);
+        root.EnumAll().Single(item => item.NavigationPath == "/story/examples-button--primary").ExpandAncestors();
 
         // Then
         root.Type.Is(NavigationItemType.Container);
@@ -116,7 +117,7 @@ internal class NavigationTreeBuilderTest
         await using var host = new TestHost();
 
         // When
-        var root = new NavigationTreeBuilder().Build(GetExampleStories1(host.Services), [], [], null);
+        var root = new NavigationTreeBuilder().Build(GetExampleStories1(host.Services), [], []);
 
         // Then
         INavigationItem examplesItem = root.SubItems[0];
@@ -156,7 +157,7 @@ internal class NavigationTreeBuilderTest
         };
 
         // When
-        var root = builder.Build(storyContainers, [], [], null);
+        var root = builder.Build(storyContainers, [], []);
 
         // Then
         var componentsNode = root.SubItems[0];
@@ -184,7 +185,7 @@ internal class NavigationTreeBuilderTest
         };
 
         // When
-        var root = builder.Build(storyContainers, [], [], null);
+        var root = builder.Build(storyContainers, [], []);
 
         // Then
         root.SubItems.Count.Is(1);
@@ -211,7 +212,7 @@ internal class NavigationTreeBuilderTest
         };
 
         // When
-        var root = builder.Build(storyContainers, customPageContainers, [], null);
+        var root = builder.Build(storyContainers, customPageContainers, []);
 
         // Then
         root.SubItems.Count.Is(2);
@@ -252,7 +253,7 @@ internal class NavigationTreeBuilderTest
 
         // When
         var builder = new NavigationTreeBuilder();
-        var root = builder.Build(storyContainers, customPageContainers, [], expandedNavigationPath: null);
+        var root = builder.Build(storyContainers, customPageContainers, []);
 
         // Then: The 1st level nodes were alphabetically sorted, but custom pages are prioritized.
         root.SubItems.Captions().Is("For Your Team", "Examples", "UI Components");
@@ -326,7 +327,7 @@ internal class NavigationTreeBuilderTest
             ],
             "Welcome",
             "Templates"];
-        var root = builder.Build(storyContainers, customPageContainers, customOrdering, expandedNavigationPath: null);
+        var root = builder.Build(storyContainers, customPageContainers, customOrdering);
 
         // Then
         root.SubItems.Captions().Is("Components", "Welcome", "Templates", "Getting Started", "Overview", "Others"); // The 1st level nodes were sorted in the custom order.

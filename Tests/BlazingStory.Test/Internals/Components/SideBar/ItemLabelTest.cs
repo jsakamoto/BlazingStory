@@ -68,7 +68,7 @@ internal class ItemLabelTest
     {
         var host = new TestHost(services => services.AddScoped<AddonManager>());
         addItemLabels(host.Services.GetRequiredService<AddonManager>());
-        host.Services.GetRequiredService<NavigationService>().BuildNavigationTree(TestHelper.GetExampleStories1(host.Services), [], [], null);
+        host.Services.GetRequiredService<NavigationService>().BuildNavigationTree(TestHelper.GetExampleStories1(host.Services), [], []);
         host.BunitContext.RenderTree.Add<CascadingValue<IServiceProvider>>(p => p.Add(p => p.Value, host.Services));
         return host;
     }
@@ -145,7 +145,7 @@ internal class ItemLabelTest
         // The navigation tree subscribes to these commands, which the main layout registers in the app.
         CommandType[] commandTypes = [CommandType.PreviousComponent, CommandType.NextComponent, CommandType.PreviousStory, CommandType.NextStory, CommandType.CollapseAll];
         await host.Services.GetRequiredService<CommandService>().Commands.EnsureInitializedAsync(() => commandTypes.Select(type => (type, new Command(type.ToString()))));
-        var root = host.Services.GetRequiredService<NavigationService>().BuildNavigationTree(TestHelper.GetExampleStories1(host.Services), [], [], null);
+        var root = host.Services.GetRequiredService<NavigationService>().BuildNavigationTree(TestHelper.GetExampleStories1(host.Services), [], []);
         host.BunitContext.RenderTree.Add<CascadingValue<IServiceProvider>>(p => p.Add(p => p.Value, host.Services));
         host.BunitContext.RenderTree.Add<CascadingValue<QueryRouteData>>(p => p.Add(p => p.Value, new QueryRouteData("docs", "examples-button--docs")));
 

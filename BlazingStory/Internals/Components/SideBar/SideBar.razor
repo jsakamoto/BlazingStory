@@ -54,14 +54,12 @@
 
     protected override void OnInitialized()
     {
-        var expandedNavigationPath = this.RouteData.RouteToStoryDocsOrCustom ? this.RouteData.Parameter : null;
         var navigationService = this.Services.GetRequiredService<NavigationService>();
         var options = this.Services.GetRequiredService<BlazingStoryOptions>();
 
         this._NavigationRoot = navigationService.BuildNavigationTree(
             this.StoriesStore.StoryContainers, 
             this.CustomPageStore.CustomPageContainers, 
-            options.NavigationTreeOrder,
-            expandedNavigationPath);
+            options.NavigationTreeOrder);
     }
 }

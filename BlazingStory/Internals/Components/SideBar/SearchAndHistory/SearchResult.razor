@@ -38,8 +38,7 @@
 
         if (this._NavigationService == null) return;
 
-        var seachKeywords = (this.SearchText ?? "").Split(' ').Select(word => word.Trim()).Where(word => !string.IsNullOrEmpty(word)).ToArray();
-        this._SearchKeywords = seachKeywords;
+        this._SearchKeywords = (this.SearchText ?? "").Split(' ', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
         this._Results = this._NavigationService.Search(this._SearchKeywords);
     }
 

@@ -15,24 +15,13 @@ internal class NavigationTreeBuilder
     /// <param name="components">A collection of <see cref="StoryContainer"/> that is the source of the navigation item tree.</param>
     /// <param name="customPages">A collection of <see cref="CustomPageContainer"/> that is the source of the navigation item tree.</param>
     /// <param name="customOrderings">A collection of <see cref="NavigationTreeOrderEntry"/> that reprents specifications of ordering navigation tree items.</param>
-    /// <param name="expandedNavigationPath">A navigation path string to specify the tree item node that should be expanded (ex."/story/examples-button--primary")</param>
-    /// <returns></returns>
-    internal NavigationTreeItem Build(IEnumerable<StoryContainer> components, IEnumerable<CustomPageContainer> customPages, IList<NavigationTreeOrderEntry>? customOrderings, string? expandedNavigationPath)
+    internal NavigationTreeItem Build(IEnumerable<StoryContainer> components, IEnumerable<CustomPageContainer> customPages, IList<NavigationTreeOrderEntry>? customOrderings)
     {
         var root = new NavigationTreeItem { Type = NavigationItemType.Container };
 
         this.BuildStories(components, root);
         this.BuildCustomPages(customPages, root);
         root.SortSubItemsRecurse(customOrderings ?? []);
-
-        if (!string.IsNullOrEmpty(expandedNavigationPath))
-        {
-            var expansionPath = new Stack<NavigationTreeItem>();
-            if (FindExpansionPathTo(expansionPath, root, expandedNavigationPath))
-            {
-                foreach (var expansion in expansionPath) { expansion.Expanded = true; }
-            }
-        }
 
         root.SubItems.ForEach(story => story.Expanded = true);
 
@@ -116,17 +105,4 @@ internal class NavigationTreeBuilder
 
         return this.CreateOrGetNavigationTreeItem(subItem, pathSegments.Append(head).ToArray(), tails);
     }
-
-    private static bool FindExpansionPathTo(Stack<NavigationTreeItem> expansionPath, NavigationTreeItem item, string expandedNavigationPath)
-    {
-        expansionPath.Push(item);
-        if (item.NavigationPath == expandedNavigationPath) return true;
-        foreach (var subItem in item.SubItems)
-        {
-            if (FindExpansionPathTo(expansionPath, subItem, expandedNavigationPath)) return true;
-        }
-        expansionPath.Pop();
-        return false;
-    }
-
 }

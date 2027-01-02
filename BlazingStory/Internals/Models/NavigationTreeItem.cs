@@ -69,7 +69,7 @@ public class NavigationTreeItem : INavigationPath, INavigationItem
     /// <list type="bullet">
     /// <item>Items of type <see cref="NavigationItemType.Docs"/> or <see cref="NavigationItemType.Story"/> are preserved in their default order and placed before other item types.</item>
     /// <item>Items matching the custom ordering rules are added to the sorted list in the specified order. If a custom ordering specifies sub-items, those sub-items are recursively sorted using the same logic.</item>
-    /// <item>Any remaining items not covered by the custom ordering rules are sorted using the default comparer (<see cref="NavigationTreeItemComparer.Instance"/>) and appended to the sorted list. </item>
+    /// <item>Any remaining items not covered by the custom ordering rules are sorted with the custom pages first and then by the caption, and appended to the sorted list. </item>
     /// </list>
     /// After sorting, the sub-items of the current navigation tree item are replaced with the newly sorted list.</remarks>
     /// <param name="customOrderings">A list of <see cref="NavigationTreeOrderEntry"/> objects that define the custom ordering rules for sorting. Each ordering specifies the desired sequence of items and sub-items within the navigation tree.</param>
@@ -103,7 +103,7 @@ public class NavigationTreeItem : INavigationPath, INavigationItem
         }
 
         // Sort remains recursively
-        var sortedRemains = itemSourceSet.Values.Order(comparer: NavigationTreeItemComparer.Instance).ToArray();
+        var sortedRemains = itemSourceSet.Values.OrderBy(item => item.Type != NavigationItemType.CustomPage).ThenBy(item => item.Caption).ToArray();
         foreach (var item in sortedRemains) item.SortSubItemsRecurse([]);
         sortedItems.AddRange(sortedRemains);
 
@@ -154,43 +154,11 @@ public class NavigationTreeItem : INavigationPath, INavigationItem
         this.SubItems.ForEach(item => item.ApplyExpansionRecursively(expanded));
     }
 
-    internal void EnsureExpandedTo(NavigationTreeItem item) => this.EnsureExpandedToCore(item);
-
-    private bool EnsureExpandedToCore(NavigationTreeItem item)
+    /// <summary>
+    /// Expands all the items above this item, so that this item is shown in the navigation tree.
+    /// </summary>
+    internal void ExpandAncestors()
     {
-        if (Object.ReferenceEquals(this, item)) return true;
-        foreach (var subItem in this.SubItems)
-        {
-            if (subItem.EnsureExpandedToCore(item))
-            {
-                this.Expanded = true;
-                return true;
-            }
-        }
-        return false;
-    }
-
-    internal NavigationTreeItem? FindParentOf(NavigationTreeItem item)
-    {
-        foreach (var subItem in this.SubItems)
-        {
-            if (subItem == item) return this;
-            var parent = subItem.FindParentOf(item);
-            if (parent != null) return parent;
-        }
-        return null;
-    }
-
-    internal class NavigationTreeItemComparer : IComparer<NavigationTreeItem>
-    {
-        internal static readonly NavigationTreeItemComparer Instance = new();
-
-        int IComparer<NavigationTreeItem>.Compare(NavigationTreeItem? a, NavigationTreeItem? b)
-        {
-            if (a is null || b is null) return 0;
-            if (a.Type == NavigationItemType.CustomPage && b.Type != NavigationItemType.CustomPage) return -1;
-            if (a.Type != NavigationItemType.CustomPage && b.Type == NavigationItemType.CustomPage) return 1;
-            return a.Caption.CompareTo(b.Caption);
-        }
+        for (var item = this.Parent; item is not null; item = item.Parent) item.Expanded = true;
     }
 }
