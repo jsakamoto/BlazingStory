@@ -1,26 +1,25 @@
+using BlazingStory.E2E.Test._Fixtures;
 using BlazingStory.E2E.Test.Shared;
 using Microsoft.Playwright;
 using Toolbelt.Diagnostics;
 
 namespace BlazingStory.E2E.Test;
 
+[Parallelizable]
 internal class XmlDocCommentDownloadTest
 {
     [Test]
     public async Task BlazorWasm_DotNetRun_DownloadsOnlyNeededXmlDocComments_Test()
     {
         // Given
-        var exitCode = Microsoft.Playwright.Program.Main(["install", "chromium"]);
-        exitCode.Is(0);
-
         using var testFixtureSpace = await TestFixtureSpace.CreateAsync(targetFramework: 11, sdkVersion: 11, allowPrerelease: false, "BlazingStoryApp1");
         var listenUrl = $"http://localhost:{TcpNetwork.GetAvailableTCPv4Port()}";
         using var dotnetRun = XProcess.Start("dotnet", $"run --urls {listenUrl}", testFixtureSpace.TestAppProjDir, TestFixtureSpace.ConfigureXProcessOptions);
-        var success = await dotnetRun.WaitForOutputAsync(output => output.TrimStart().StartsWith("Now listening on: http"), options => options.IdleTimeout = 30000);
+        var success = await dotnetRun.WaitForOutputAsync(output => output.TrimStart().StartsWith("Now listening on: http"), options => options.IdleTimeout = 60000);
         success.IsTrue(message: dotnetRun.Output);
 
         using var playwright = await Playwright.CreateAsync();
-        await using var browser = await playwright.Chromium.LaunchAsync();
+        await using var browser = await TestBrowser.LaunchAsync(playwright);
         var page = await browser.NewPageAsync();
         var browserLogs = new List<string>();
         page.Console += (_, message) => browserLogs.Add($"[{message.Type}] {message.Text}");

@@ -129,7 +129,7 @@ of each project below. They can run at the same time.
 - `Tests/BlazingStory.Test`
 - `Tests/BlazingStory.Addons.BuiltIns.Test`
 - `Tests/BlazingStory.McpServer.Test`
-- `Tests/BlazingStory.E2E.Test` (add `--settings .settings/4-test-workers.runsettings`)
+- `Tests/BlazingStory.E2E.Test`
 - `Tests/BlazingStory.VRTTemplate.Test` (needs Docker)
 
 With all of them at the same time, this takes about 10 minutes. See [e2e-tests.md](e2e-tests.md) and

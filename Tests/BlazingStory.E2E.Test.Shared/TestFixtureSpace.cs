@@ -15,6 +15,11 @@ public class TestFixtureSpace : IDisposable
         "CustomAfterMicrosoftCommonTargets", "CustomAfterMicrosoftCommonCrossTargetingTargets",
         "EnableProjectDataOnBuild", "EnableProjectDataInProjectFolder", "CSDEVKIT_PROJECTDATA_TASKS_ASSEMBLY"];
 
+    // When too many builds compete for the CPU, the tests that wait for the output of "dotnet run" time out.
+    private static readonly SemaphoreSlim _BuildSlots = new(Math.Max(2, Environment.ProcessorCount / 3));
+
+    private Action? _EndBuild;
+
     /// <summary>
     /// Configures the options of a child process that runs the .NET CLI in a fixture project.
     /// </summary>
@@ -27,23 +32,51 @@ public class TestFixtureSpace : IDisposable
     }
 
     /// <summary>
-    /// Creates a working directory that contains the fixture test project files, and makes the specified project target the specified framework and use the specified SDK.
+    /// Creates a working directory that contains the fixture test project files, and makes the specified project target the specified framework and use the specified SDK. It waits for its turn to build, which ends with <see cref="EndBuild"/> or <see cref="Dispose"/>.
     /// </summary>
     public static async ValueTask<TestFixtureSpace> CreateAsync(int targetFramework, int sdkVersion, bool allowPrerelease, string projectName)
     {
         var testFixtureSpace = new TestFixtureSpace(projectName);
+        try { await testFixtureSpace.PrepareAsync(targetFramework, sdkVersion, allowPrerelease); }
+        catch { testFixtureSpace.Dispose(); throw; }
+        return testFixtureSpace;
+    }
 
+    private async ValueTask PrepareAsync(int targetFramework, int sdkVersion, bool allowPrerelease)
+    {
         // Rewrite the test app's .csproj to set TargetFramework and to refer to the BlazingStory project and MSBuild targets by absolute paths.
-        var appProjDir = testFixtureSpace.TestAppProjDir;
-        CsprojTools.Rewrite(appProjDir, $"net{targetFramework}.0", testFixtureSpace.BlazingStoryProjDir);
+        CsprojTools.Rewrite(this.TestAppProjDir, $"net{targetFramework}.0", this.BlazingStoryProjDir);
+
+        var projectText = File.ReadAllText(Directory.EnumerateFiles(this.TestAppProjDir, "*.csproj").Single());
+        if (projectText.Contains("BlazingStory.csproj"))
+        {
+            this._EndBuild = (await this.LockLibrarySourcesAsync()).Dispose;
+        }
+        else
+        {
+            await _BuildSlots.WaitAsync();
+            this._EndBuild = () => _BuildSlots.Release();
+        }
 
         // Create global.json to set SDK version, and verify the used SDK version number.
-        testFixtureSpace.CreateGlobalJson($"{sdkVersion}.0.0", "latestMinor", allowPrerelease);
-        var dotnetVersion = await XProcess.Start("dotnet", "--version", appProjDir, ConfigureXProcessOptions).WaitForExitAsync();
+        this.CreateGlobalJson($"{sdkVersion}.0.0", "latestMinor", allowPrerelease);
+        var dotnetVersion = await XProcess.Start("dotnet", "--version", this.TestAppProjDir, ConfigureXProcessOptions).WaitForExitAsync();
         var foundOutput = await dotnetVersion.WaitForOutputAsync(output => output.StartsWith($"{sdkVersion}.0"), millsecondsTimeout: 3000);
         foundOutput.IsTrue(message: $"dotnetVersion.Output is: \"{dotnetVersion.Output}\"");
         dotnetVersion.ExitCode.Is(0, message: dotnetVersion.Output);
-        return testFixtureSpace;
+    }
+
+    // A build of the libraries writes files, such as CSS and JavaScript, into their source folders, so only one can run at a time.
+    // It is a file, because the test projects that use this class can run at the same time.
+    private async ValueTask<FileStream> LockLibrarySourcesAsync()
+    {
+        var objDir = Directory.CreateDirectory(Path.Combine(this.BlazingStoryProjDir, "obj"));
+        var lockFilePath = Path.Combine(objDir.FullName, "library-build.lock");
+        while (true)
+        {
+            try { return new FileStream(lockFilePath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None); }
+            catch (IOException) { await Task.Delay(500); }
+        }
     }
 
     /// <summary>
@@ -90,15 +123,22 @@ public class TestFixtureSpace : IDisposable
         // The ApplyCompressionNegotiation task of SDK 11.0.100 sometimes fails with a duplicate key while building BlazingStory.csproj, so turn compression off.
         var artifactsPath = Path.Combine(this.WorkDir, "artifacts");
         using var dotnetPublish = XProcess.Start("dotnet", $"publish -c Release -p:CompressionEnabled=false --artifacts-path \"{artifactsPath}\"", this.TestAppProjDir, ConfigureXProcessOptions);
-        await dotnetPublish.WaitForExitAsync();
+        try { await dotnetPublish.WaitForExitAsync(); }
+        finally { this.EndBuild(); }
         dotnetPublish.ExitCode.Is(0, message: dotnetPublish.Output);
 
         var projectName = Path.GetFileName(this.TestAppProjDir);
         return Path.Combine(artifactsPath, "publish", projectName, "release", "wwwroot");
     }
 
+    /// <summary>
+    /// Lets the next test build.
+    /// </summary>
+    public void EndBuild() => Interlocked.Exchange(ref this._EndBuild, null)?.Invoke();
+
     public void Dispose()
     {
+        this.EndBuild();
         this.WorkDir.Dispose();
     }
 }

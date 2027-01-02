@@ -6,7 +6,7 @@ using Toolbelt.Diagnostics;
 
 namespace BlazingStory.E2E.Test;
 
-[Parallelizable(ParallelScope.Children)]
+[Parallelizable(ParallelScope.All)]
 internal class BuildXmlDocCommentTest
 {
     // targetFramework, sdkVersion, allowPrerelease
@@ -32,7 +32,7 @@ internal class BuildXmlDocCommentTest
         // When
         var listenUrl = $"http://localhost:{TcpNetwork.GetAvailableTCPv4Port()}";
         using var dotnetRun = XProcess.Start("dotnet", $"run --urls {listenUrl}", testFixtureSpace.TestAppProjDir, TestFixtureSpace.ConfigureXProcessOptions);
-        var success = await dotnetRun.WaitForOutputAsync(output => output.TrimStart().StartsWith("Now listening on: http"), options => options.IdleTimeout = 30000);
+        var success = await dotnetRun.WaitForOutputAsync(output => output.TrimStart().StartsWith("Now listening on: http"), options => options.IdleTimeout = 60000);
         success.IsTrue(message: dotnetRun.Output);
 
         // Then
@@ -46,24 +46,15 @@ internal class BuildXmlDocCommentTest
         xdocCommentForFramework.XPathSelectElement("/doc/assembly/name").IsNotNull().Value.Is("Microsoft.AspNetCore.Components.Web");
 
         dotnetRun.Process.Kill(entireProcessTree: true);
-    }
+        await dotnetRun.Process.WaitForExitAsync();
 
-    [TestCaseSource(nameof(TestCases))]
-    public async Task BlazorWasm_IncrementalBuild_DotNetRun_Test(int targetFramework, int sdkVersion, bool allowPrerelease)
-    {
-        // Given
-        using var testFixtureSpace = await TestFixtureSpace.CreateAsync(targetFramework, sdkVersion, allowPrerelease, "EmptyBlazorWasmApp1");
-        await BuildAsync(testFixtureSpace.TestAppProjDir);
-
-        // When
+        // When: change a comment, and run the app again with an incremental build.
         var buttonRazorPath = Path.Combine(testFixtureSpace.WorkDir, "RazorClassLib1", "Components", "Button", "Button.razor");
         File.WriteAllText(buttonRazorPath, File.ReadAllText(buttonRazorPath).Replace("Set a text that is button caption.", "Set a changed caption."));
-        await BuildAsync(testFixtureSpace.TestAppProjDir);
-
-        var listenUrl = $"http://localhost:{TcpNetwork.GetAvailableTCPv4Port()}";
-        using var dotnetRun = XProcess.Start("dotnet", $"run --no-build --urls {listenUrl}", testFixtureSpace.TestAppProjDir, TestFixtureSpace.ConfigureXProcessOptions);
-        var success = await dotnetRun.WaitForOutputAsync(output => output.TrimStart().StartsWith("Now listening on: http"), options => options.IdleTimeout = 30000);
-        success.IsTrue(message: dotnetRun.Output);
+        listenUrl = $"http://localhost:{TcpNetwork.GetAvailableTCPv4Port()}";
+        using var dotnetRunAgain = XProcess.Start("dotnet", $"run --urls {listenUrl}", testFixtureSpace.TestAppProjDir, TestFixtureSpace.ConfigureXProcessOptions);
+        success = await dotnetRunAgain.WaitForOutputAsync(output => output.TrimStart().StartsWith("Now listening on: http"), options => options.IdleTimeout = 60000);
+        success.IsTrue(message: dotnetRunAgain.Output);
 
         // Then: the compressed response, which a browser gets, must have the new content (Issue #164).
         using var httpClient = new HttpClient();
@@ -71,17 +62,10 @@ internal class BuildXmlDocCommentTest
         var stream = await httpClient.GetStreamAsync($"{listenUrl}/_framework/RazorClassLib1.xml");
         if (sdkVersion > 8) stream = new GZipStream(stream, CompressionMode.Decompress); // It throws when the response is not compressed. The SDK 8 does not compress it.
         using var reader = new StreamReader(stream);
-        var xdocCommentForLib = await reader.ReadToEndAsync();
-        xdocCommentForLib.Contains("Set a changed caption.").IsTrue(message: xdocCommentForLib);
+        var changedXdocComment = await reader.ReadToEndAsync();
+        changedXdocComment.Contains("Set a changed caption.").IsTrue(message: changedXdocComment);
 
-        dotnetRun.Process.Kill(entireProcessTree: true);
-    }
-
-    private static async ValueTask BuildAsync(string projectDir)
-    {
-        using var dotnetBuild = XProcess.Start("dotnet", "build", projectDir, TestFixtureSpace.ConfigureXProcessOptions);
-        await dotnetBuild.WaitForExitAsync();
-        dotnetBuild.ExitCode.Is(0, message: dotnetBuild.Output);
+        dotnetRunAgain.Process.Kill(entireProcessTree: true);
     }
 
     [TestCaseSource(nameof(TestCases))]
@@ -91,7 +75,7 @@ internal class BuildXmlDocCommentTest
         using var testFixtureSpace = await TestFixtureSpace.CreateAsync(targetFramework, sdkVersion, allowPrerelease, "EmptyBlazorWasmApp1");
 
         // When
-        using var dotnetPublish = XProcess.Start("dotnet", "publish -c Release -p BlazorEnableCompression=false", testFixtureSpace.TestAppProjDir, TestFixtureSpace.ConfigureXProcessOptions);
+        using var dotnetPublish = XProcess.Start("dotnet", "publish -c Release -p:CompressionEnabled=false", testFixtureSpace.TestAppProjDir, TestFixtureSpace.ConfigureXProcessOptions);
         await dotnetPublish.WaitForExitAsync();
         dotnetPublish.ExitCode.Is(0, message: dotnetPublish.Output);
 
@@ -116,7 +100,7 @@ internal class BuildXmlDocCommentTest
         // When
         var listenUrl = $"http://localhost:{TcpNetwork.GetAvailableTCPv4Port()}";
         using var dotnetRun = XProcess.Start("dotnet", $"run --urls {listenUrl}", testFixtureSpace.TestAppProjDir, TestFixtureSpace.ConfigureXProcessOptions);
-        var success = await dotnetRun.WaitForOutputAsync(output => output.TrimStart().StartsWith("Now listening on: http"), millsecondsTimeout: 30000);
+        var success = await dotnetRun.WaitForOutputAsync(output => output.TrimStart().StartsWith("Now listening on: http"), millsecondsTimeout: 60000);
         success.IsTrue(message: dotnetRun.Output);
 
         // Then

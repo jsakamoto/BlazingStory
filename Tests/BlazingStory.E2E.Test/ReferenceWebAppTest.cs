@@ -8,7 +8,7 @@ namespace BlazingStory.E2E.Test;
 /// <summary>
 /// Tests a Blazing Story app on Blazor WebAssembly that references a project of the Web SDK (Issue #171).
 /// </summary>
-[Parallelizable(ParallelScope.Children)]
+[Parallelizable(ParallelScope.All)]
 internal class ReferenceWebAppTest
 {
     [TestCaseSource(typeof(BuildXmlDocCommentTest), nameof(BuildXmlDocCommentTest.TestCases))]
@@ -34,9 +34,8 @@ internal class ReferenceWebAppTest
     {
         // Given
         var app = await SharedPublishedApp.GetAsync("BlazingStoryApp4", targetFramework: 11, sdkVersion: 11);
-        Microsoft.Playwright.Program.Main(["install", "chromium"]).Is(0);
         using var playwright = await Playwright.CreateAsync();
-        await using var browser = await playwright.Chromium.LaunchAsync();
+        await using var browser = await TestBrowser.LaunchAsync(playwright);
         var page = await browser.NewPageAsync();
         var browserLogs = new List<string>();
         page.Console += (_, message) => browserLogs.Add($"[{message.Type}] {message.Text}");

@@ -3,6 +3,7 @@ using Microsoft.Playwright;
 
 namespace BlazingStory.E2E.Test;
 
+[Parallelizable]
 internal class BuiltInLayoutTest
 {
     private IPlaywright _Playwright = default!;
@@ -14,16 +15,12 @@ internal class BuiltInLayoutTest
     [OneTimeSetUp]
     public async Task OneTimeSetUp()
     {
-        // It downloads the browser only when it is not installed yet.
-        var exitCode = Microsoft.Playwright.Program.Main(["install", "chromium"]);
-        exitCode.Is(0);
-
         // Publishing trims the IL, which removed the constructors of the built-in layouts (issue #170).
         var app = await SharedPublishedApp.GetAsync("BlazingStoryApp3", targetFramework: 11, sdkVersion: 11);
         this._ListenUrl = app.ListenUrl;
 
         this._Playwright = await Playwright.CreateAsync();
-        this._Browser = await this._Playwright.Chromium.LaunchAsync();
+        this._Browser = await TestBrowser.LaunchAsync(this._Playwright);
     }
 
     [OneTimeTearDown]

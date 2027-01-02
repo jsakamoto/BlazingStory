@@ -66,8 +66,7 @@ Read the matching document before you start one of these tasks.
 - Edit the `.scss` files, not the `.css` and `.min.css` files. The build makes those two, and they are committed.
 - For the unit tests, run `dotnet test` in the folder of `Tests/BlazingStory.Test`,
   `Tests/BlazingStory.Addons.BuiltIns.Test`, or `Tests/BlazingStory.McpServer.Test`. GitHub runs only these three.
-- For the E2E tests, run `dotnet test --settings .settings/4-test-workers.runsettings` in
-  `Tests/BlazingStory.E2E.Test`. Without the option, the builds compete for the CPU and some tests time out.
+- For the E2E tests, run `dotnet test` in `Tests/BlazingStory.E2E.Test`. This takes about 4 minutes.
 - For the tests of the VRT project template, run `dotnet test` in `Tests/BlazingStory.VRTTemplate.Test`. They need
   Docker.
 
