@@ -182,6 +182,7 @@ internal class NavigationService
     internal async ValueTask AddHistoryAsync(NavigationTreeItem active)
     {
         this._LastNavigated = active;
+        this._LastNavigatedWasunknown = false;
         await this._NavigationHistory.AddAsync(active);
     }
 

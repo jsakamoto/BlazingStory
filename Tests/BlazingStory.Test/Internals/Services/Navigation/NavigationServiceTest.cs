@@ -269,4 +269,25 @@ internal class NavigationServiceTest
                 "Docs | Examples/Select | Docs | /docs/examples-select--docs | Docs",
                 "CustomPage |  | Welcome | /custom/welcome | Welcome");
     }
+
+    [Test]
+    public async Task BackToLastNavigated_Test()
+    {
+        // Given
+        await using var host = new TestHost();
+        var navMan = host.Services.GetRequiredService<NavigationManager>();
+        var navService = host.Services.GetRequiredService<NavigationService>();
+        var root = navService.BuildNavigationTree(TestHelper.GetExampleStories1(host.Services), [], []);
+        var initialUri = navMan.Uri;
+
+        // When / Then: it stays when the last story was unknown.
+        navService.NotifyLastVisitedWasUnknown();
+        navService.BackToLastNavigated();
+        navMan.Uri.Is(initialUri);
+
+        // When / Then: an existing story was opened after that.
+        await navService.AddHistoryAsync(root.EnumAll().Single(item => item.NavigationPath == "/story/examples-button--primary-button"));
+        navService.BackToLastNavigated();
+        navMan.Uri.Is("http://localhost/?path=/story/examples-button--primary-button");
+    }
 }

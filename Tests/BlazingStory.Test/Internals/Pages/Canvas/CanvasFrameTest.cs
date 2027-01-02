@@ -37,7 +37,7 @@ internal class CanvasFrameTest
     };
 
     /// <summary>Renders the preview of a story that has an initial value only for the "Number" parameter.</summary>
-    private static (IRenderedComponent<CanvasFrame> Cut, StoryContext Context) RenderCanvasFrame(TestHost host)
+    private static (IRenderedComponent<CascadingValue<QueryRouteData>> Cut, StoryContext Context) RenderCanvasFrame(TestHost host)
     {
         var context = new StoryContext(ParameterExtractor.GetParametersFromComponentType(typeof(TestComponent), XmlDocComment.Dummy));
         context.InitArgument(nameof(TestComponent.Number), 1);
@@ -46,11 +46,12 @@ internal class CanvasFrameTest
         var storiesStore = new StoriesStore();
         storiesStore.RegisterStoryContainer(container);
 
-        var cut = host.BunitContext.Render<CanvasFrame>(parameters => parameters
+        var cut = host.BunitContext.Render<CascadingValue<QueryRouteData>>(parameters => parameters
             .AddCascadingValue(storiesStore)
-            .AddCascadingValue(new QueryRouteData("story", "examples-test--default"))
             .AddCascadingValue<IServiceProvider>(host.Services)
-            .AddCascadingValue(new BlazingStoryApp()));
+            .AddCascadingValue(new BlazingStoryApp())
+            .Add(p => p.Value, new QueryRouteData("story", "examples-test--default"))
+            .AddChildContent<CanvasFrame>());
         return (cut, context);
     }
 
@@ -126,5 +127,20 @@ internal class CanvasFrameTest
         // Then
         component.Text.Is("Edited");
         cut.FindComponent<TestComponent>().Instance.IsSameReferenceAs(component);
+    }
+
+    [Test]
+    public async Task UnknownStory_AfterExistingStory_ShowsNothing_Test()
+    {
+        // Given
+        await using var host = new TestHost(services => services.AddScoped<AddonManager>());
+        var (cut, _) = RenderCanvasFrame(host);
+        cut.FindAll(".preview-story-area").Count.Is(1);
+
+        // When
+        cut.Render(parameters => parameters.Add(p => p.Value, new QueryRouteData("story", "examples-test--unknown")).AddChildContent<CanvasFrame>());
+
+        // Then
+        cut.FindAll(".preview-story-area").Count.Is(0);
     }
 }

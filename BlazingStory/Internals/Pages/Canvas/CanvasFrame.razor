@@ -83,10 +83,9 @@ else
 
     protected override void OnParametersSet()
     {
-        if (!this.StoriesStore.TryGetStoryByPath(this.RouteData.Parameter, out var story)) return;
         if (this._Story != null) this._Story.Context.ShouldRender -= StoryContext_ShouldRender;
-        this._Story = story;
-        this._Story.Context.ShouldRender += StoryContext_ShouldRender;
+        this._Story = this.StoriesStore.TryGetStoryByPath(this.RouteData.Parameter, out var story) ? story : null;
+        if (this._Story != null) this._Story.Context.ShouldRender += StoryContext_ShouldRender;
         this.UpdateComponentStates();
     }
 

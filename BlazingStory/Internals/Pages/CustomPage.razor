@@ -4,7 +4,7 @@
 
 <PageTitle>@_PageTitle</PageTitle>
 
-@if (this._CustomPage?.CustomPageRazorDescriptor != null)
+@if (this._CustomPage != null)
 {
     <div class="custom-page stack vertical">
         <ToolBar Visible="this._Commands.ToolbarVisible.Flag == true">
@@ -58,9 +58,8 @@
     protected override void OnParametersSet()
     {
         var navigationPath = Regex.Replace(this.RouteData.Parameter, "--custom$", "");
-        if (!this.CustomPageStore.TryGetCustomPageContainerByPath(navigationPath, out var customPage)) return;
-        this._PageTitle = string.Join(" / ", customPage.Title.Split('/')) + " - " + this.BlazingStoryApp.Title;
-        this._CustomPage = customPage;
+        this._CustomPage = this.CustomPageStore.TryGetCustomPageContainerByPath(navigationPath, out var customPage) ? customPage : null;
+        this._PageTitle = (customPage is null ? "" : string.Join(" / ", customPage.Title.Split('/')) + " - ") + this.BlazingStoryApp.Title;
     }
 
     protected override void OnInitialized()
