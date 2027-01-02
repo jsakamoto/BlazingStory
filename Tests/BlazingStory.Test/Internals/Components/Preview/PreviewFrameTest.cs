@@ -33,16 +33,22 @@ internal class PreviewFrameTest
         [Parameter] public RenderFragment? ChildContent { get; set; }
     }
 
-    /// <summary>Returns the arguments in the URL of the preview frame after the given changes.</summary>
-    private static async Task<IReadOnlyDictionary<string, string>> GetArgsInUrlAsync(Dictionary<string, object?> initialArgs, Dictionary<string, object?> changes, string? defaultText = null)
+    private static BunitContext CreateBunitContext()
     {
         var jsRuntime = Substitute.For<IJSRuntime>();
         jsRuntime
             .InvokeAsync<IJSObjectReference>("import", Arg.Any<object?[]?>())
             .Returns(_ => new ValueTask<IJSObjectReference>(Substitute.For<IJSObjectReference>()));
-        using var ctx = new BunitContext();
+        var ctx = new BunitContext();
         ctx.Services.AddScoped(_ => jsRuntime);
         ctx.ComponentFactories.AddStub<PooledIFrame>();
+        return ctx;
+    }
+
+    /// <summary>Returns the arguments in the URL of the preview frame after the given changes.</summary>
+    private static async Task<IReadOnlyDictionary<string, string>> GetArgsInUrlAsync(Dictionary<string, object?> initialArgs, Dictionary<string, object?> changes, string? defaultText = null)
+    {
+        using var ctx = CreateBunitContext();
 
         var story = TestHelper.CreateStory<TestComponent>(title: "Examples/Test", name: "Default");
         story.Context.Parameters.Single(p => p.Name == nameof(TestComponent.Text)).DefaultValue = defaultText;
@@ -80,6 +86,17 @@ internal class PreviewFrameTest
         // When, Then: the values are the same as the initial values, but they are other instances.
         args = await GetArgsInUrlAsync(initialArgs, new() { ["Numbers"] = new List<int> { 1, 2 }, ["ChildContent"] = "Hello" }, defaultText: "Default");
         args.Count.Is(0);
+    }
+
+    // The canvas page has no story when the URL has the ID of a story that does not exist. The preview frame then shows that it was not found.
+    [Test]
+    public void Url_WithoutStory_Test()
+    {
+        using var ctx = CreateBunitContext();
+
+        var cut = ctx.Render<PreviewFrame>(parameters => parameters.Add(p => p.Id, "unknown--story").Add(p => p.ViewMode, "story"));
+
+        cut.Instance.CurrentPreviewFrameUrl.Is("./iframe.html?viewMode=story&id=unknown--story&args=&globals=");
     }
 
     [Test]
