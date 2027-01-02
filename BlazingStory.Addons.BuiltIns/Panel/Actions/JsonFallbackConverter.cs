@@ -33,7 +33,7 @@ internal class JsonFallbackConverter<[DynamicallyAccessedMembers(PublicPropertie
 
     private const string _fallbackMessageFormat = "Serialization of {0} is not supported.";
 
-#pragma warning disable IL2026, IL2027, IL2072
+#pragma warning disable IL2026, IL2027, IL2067, IL2070, IL2072
     /// <summary>
     /// Serializes <paramref name="value"/> to JSON, substituting unsupported or cyclic values with a descriptive fallback string.
     /// </summary>
@@ -42,10 +42,12 @@ internal class JsonFallbackConverter<[DynamicallyAccessedMembers(PublicPropertie
     /// <param name="options">The serializer options in effect.</param>
     public override void Write(Utf8JsonWriter writer, T value, JsonSerializerOptions options)
     {
-        var typeCode = value is null ? TypeCode.Empty : Type.GetTypeCode(typeof(T));
+        // Use the type of the value, because T can be "object" or a nullable type.
+        var type = value?.GetType();
+        var typeCode = Type.GetTypeCode(type);
 
         // Serialize null-thy values
-        if (value is null || typeCode is TypeCode.Empty or TypeCode.DBNull)
+        if (value is null || type is null || typeCode is TypeCode.DBNull)
         {
             writer.WriteNullValue();
             return;
@@ -69,15 +71,14 @@ internal class JsonFallbackConverter<[DynamicallyAccessedMembers(PublicPropertie
             default: // Handle other primitive types, like strings, numbers, etc.
                 if (typeCode is not TypeCode.Object)
                 {
-                    JsonSerializer.Serialize(writer, value, typeof(T));
+                    JsonSerializer.Serialize(writer, value, type);
                     return;
                 }
                 break;
         }
 
         // Handle cyclic references and unsupported types
-        var isClass = value.GetType().IsClass;
-        if (isClass)
+        if (type.IsClass)
         {
             if (this._visited.Any(visited => Object.ReferenceEquals(visited, value)))
             {
@@ -87,62 +88,72 @@ internal class JsonFallbackConverter<[DynamicallyAccessedMembers(PublicPropertie
             this._visited.Push(value);
         }
 
-        // Serialize properties of the object
+        if (!this.TryWriteCollection(writer, value, options)) this.WriteProperties(writer, value, type, options);
+        if (type.IsClass) this._visited.Pop();
+    }
+
+    private bool TryWriteCollection(Utf8JsonWriter writer, object? value, JsonSerializerOptions options)
+    {
+        if (value is IDictionary dictionary)
+        {
+            writer.WriteStartObject();
+            foreach (DictionaryEntry entry in dictionary)
+            {
+                writer.WritePropertyName(entry.Key.ToString() ?? "");
+                this.WriteItem(writer, entry.Value, options);
+            }
+            writer.WriteEndObject();
+            return true;
+        }
+
+        if (value is IEnumerable enumerable and not string)
+        {
+            writer.WriteStartArray();
+            foreach (var item in enumerable) this.WriteItem(writer, item, options);
+            writer.WriteEndArray();
+            return true;
+        }
+
+        return false;
+    }
+
+    private void WriteItem(Utf8JsonWriter writer, object? item, JsonSerializerOptions options)
+    {
+        var itemType = item?.GetType() ?? typeof(object);
+        JsonSerializer.Serialize(writer, item, itemType, this.PrepareJsonSerializerOptions(options, itemType));
+    }
+
+    private void WriteProperties(Utf8JsonWriter writer, object value, Type type, JsonSerializerOptions options)
+    {
         writer.WriteStartObject();
 
-        var properties = typeof(T)
-            .GetProperties(BindingFlags.Public | BindingFlags.Instance)
-            .Where(p => p.CanRead && p.GetIndexParameters().Length == 0);
-
-        foreach (var property in properties)
+        foreach (var property in type.GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(p => p.CanRead && p.GetIndexParameters().Length == 0))
         {
             writer.WritePropertyName(property.Name);
 
-            var propValue = property.GetValue(value);
-            var propType = propValue?.GetType() ?? property.PropertyType;
+            var propType = property.PropertyType;
+            try
+            {
+                var propValue = property.GetValue(value);
+                propType = propValue?.GetType() ?? propType;
 
-            if (IsUnsupportedType(propType))
-            {
-                writer.WriteStringValue(string.Format(_fallbackMessageFormat, $"type '{TypeUtility.GetTypeDisplayText(propType).First()}'"));
+                if (IsUnsupportedType(propType)) WriteUnsupported(writer, propType);
+                else if (!this.TryWriteCollection(writer, propValue, options)) JsonSerializer.Serialize(writer, propValue, propType, this.PrepareJsonSerializerOptions(options, propType));
             }
-            else if (propValue is IDictionary dictionary)
+            catch (Exception)
             {
-                writer.WriteStartObject();
-                foreach (DictionaryEntry entry in dictionary)
-                {
-                    writer.WritePropertyName(entry.Key.ToString() ?? "");
-                    var valueType = entry.Value?.GetType() ?? typeof(object);
-                    JsonSerializer.Serialize(writer, entry.Value, valueType, this.PrepareJsonSerializerOptions(options, valueType));
-                }
-                writer.WriteEndObject();
-            }
-            else if (propValue is IEnumerable enumerable && propValue is not string)
-            {
-                writer.WriteStartArray();
-                foreach (var item in enumerable)
-                {
-                    var valueType = item?.GetType() ?? typeof(object);
-                    JsonSerializer.Serialize(writer, item, valueType, this.PrepareJsonSerializerOptions(options, valueType));
-                }
-                writer.WriteEndArray();
-            }
-            else
-            {
-                try
-                {
-                    JsonSerializer.Serialize(writer, propValue, propType, this.PrepareJsonSerializerOptions(options, propType));
-                }
-                catch (Exception)
-                {
-                    writer.WriteStringValue(string.Format(_fallbackMessageFormat, $"type '{TypeUtility.GetTypeDisplayText(propType).First()}'"));
-                }
+                WriteUnsupported(writer, propType);
             }
         }
 
         writer.WriteEndObject();
-        if (isClass) this._visited.Pop();
     }
-#pragma warning restore IL2026, IL2027, IL2072
+
+    private static void WriteUnsupported(Utf8JsonWriter writer, Type type)
+    {
+        writer.WriteStringValue(string.Format(_fallbackMessageFormat, $"type '{TypeUtility.GetTypeDisplayText(type).First()}'"));
+    }
+#pragma warning restore IL2026, IL2027, IL2067, IL2070, IL2072
 
     /// <summary>
     /// Returns a <see cref="JsonSerializerOptions"/> instance augmented with a <see cref="JsonFallbackConverter{T}"/> for the given value type if it is a plain object type.
