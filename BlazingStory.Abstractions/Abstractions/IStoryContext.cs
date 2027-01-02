@@ -1,4 +1,3 @@
-using System.ComponentModel;
 
 namespace BlazingStory.Abstractions;
 
@@ -55,9 +54,6 @@ public interface IStoryContext
     /// <param name="name">The parameter name.</param>
     /// <param name="newValue">The new value to set.</param>
     ValueTask AddOrUpdateArgumentAsync(string name, object? newValue);
-
-    [Obsolete("This method is no longer used and will be removed in a future version."), EditorBrowsable(EditorBrowsableState.Never)]
-    string ConvertParameterValueToString(string name, object? value);
 
     /// <summary>
     /// This method is used to notify the story that it should re-render.
