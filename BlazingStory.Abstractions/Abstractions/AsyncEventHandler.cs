@@ -17,6 +17,6 @@ public static class AsyncEventHandlerExtensions
     public static async ValueTask InvokeAsync(this AsyncEventHandler? handler)
     {
         if (handler == null) return;
-        foreach (var invocation in handler.GetInvocationList().Cast<AsyncEventHandler>()) await invocation();
+        foreach (AsyncEventHandler invocation in handler.GetInvocationList()) await invocation();
     }
 }

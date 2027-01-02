@@ -67,13 +67,13 @@ internal class StoryContext : IStoryContext
     public async ValueTask ResetArgumentsAsync()
     {
         this._Args.Clear();
-        await this.ArgumentsReset.InvokeAsync();
-
         this.ApplyDefaultValues();
         foreach (var arg in this._DefaultArgs)
         {
             this._Args[arg.Key] = arg.Value;
         }
+
+        await this.ArgumentsReset.InvokeAsync();
         await this.ArgumentChanged.InvokeAsync();
     }
 
