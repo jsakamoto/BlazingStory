@@ -81,7 +81,8 @@ All of these open a Blazor WebAssembly app in a browser. `XmlDocCommentDownloadT
   injects a service, so this also finds a problem of the IL trimming.
 - `BrowserHistoryTest` opens stories one after another, and moves back and forward in the browser history. It
   checks that the manager window and the preview frame always show the same story, also after an argument is
-  edited and after a visit to the Docs page.
+  edited and after a visit to the Docs page. It also opens the URL of a story that does not exist, and checks that the
+  preview shows a message, that other stories open after that, and that the settings page closes.
 
 ## When you write a new test
 

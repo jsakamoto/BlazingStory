@@ -87,6 +87,31 @@ internal class BrowserHistoryTest
         await AssertStoryAsync(page, "primary", "primary");
     }
 
+    [Test]
+    public async Task UnknownStory_ShowsMessageAndKeepsAppWorking_Test()
+    {
+        // Given: the URL has the ID of a story that does not exist.
+        var page = await this._Browser.NewPageAsync();
+        await page.GotoAsync($"{this._ListenUrl}/?path=/story/unknown--story");
+        var message = page.FrameLocator(".pooled-iframe iframe").Locator(".nothing-to-address");
+        await Assertions.Expect(message).ToContainTextAsync("unknown--story", new() { Timeout = 30000 });
+
+        // When, Then: an existing story opens, and the browser history goes back to the message, not to the story.
+        await page.Locator("button.action[title='UI']").ClickAsync();
+        await page.Locator("button.action[title='Button']").ClickAsync(); // This also opens the Docs page.
+        await ClickStoryAsync(page, "primary", "primary");
+        await page.EvaluateAsync("() => { history.go(-2); }");
+        await Assertions.Expect(message).ToContainTextAsync("unknown--story");
+
+        // When, Then: the settings page closes to the last story that was open.
+        await ClickStoryAsync(page, "danger", "danger!");
+        await page.Locator(".settings-popup-menu .popup-menu-trigger-content").ClickAsync();
+        await page.Locator(".settings-popup-menu .command-menu-item", new() { HasText = "Sample Tab" }).ClickAsync();
+        await page.Locator(".sample-settings-tab").WaitForAsync();
+        await page.GetByTitle("Close settings page").ClickAsync();
+        await AssertStoryAsync(page, "danger", "danger!");
+    }
+
     private async Task<IPage> OpenStoryAsync(string storyName, string buttonText)
     {
         var page = await this._Browser.NewPageAsync();
